@@ -1,5 +1,4 @@
--- Script consolidado de inicialización para Docker Compose (RutasVenezuela)
--- Generado desde database/install_all.sql - Autor: Gabriel López (C.I. 30.821.466)
+-- Generado a partir de database/install_all.sql. PostgreSQL 19.
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -21,6 +20,9 @@ DROP PROCEDURE IF EXISTS sp_registrar_comercio_aliado(VARCHAR, TEXT, VARCHAR, VA
 DROP PROCEDURE IF EXISTS sp_parametrizar_idiomas_zona_guia(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[], TEXT[]);
 DROP PROCEDURE IF EXISTS sp_registrar_guia_turistico(VARCHAR, VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, INTEGER, NUMERIC, VARCHAR, VARCHAR, TEXT[], TEXT[], VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR);
 DROP PROCEDURE IF EXISTS sp_registrar_visitante(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[]);
+
+DROP FUNCTION IF EXISTS fn_iniciar_sesion_web(VARCHAR, TEXT, VARCHAR);
+DROP FUNCTION IF EXISTS fn_sesion_web_activa(VARCHAR, VARCHAR, VARCHAR);
 
 -- 2. Funciones de consulta, cálculo y triggers (HU-01 a HU-14)
 DROP FUNCTION IF EXISTS fn_catalogo_hitos(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR);
@@ -73,7 +75,6 @@ DROP TABLE IF EXISTS estado CASCADE;
 DROP TABLE IF EXISTS ente_publico CASCADE;
 DROP TABLE IF EXISTS comercio_aliado CASCADE;
 DROP TABLE IF EXISTS visitante CASCADE;
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -159,7 +160,6 @@ CREATE TABLE punto_anclaje_ra (
     escala_visual      NUMERIC(6,3)  NOT NULL,
     PRIMARY KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, codigo_recurso_3d)
 );
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -260,7 +260,6 @@ CREATE TABLE paso_itinerario (
     nombre_hito             VARCHAR(150) NULL,
     PRIMARY KEY (nombre_estado_origen, nombre_municipio_origen, nombre_ruta, nro_orden_secuencia)
 );
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -455,7 +454,6 @@ CREATE TABLE reporte_incidencia (
     nombre_parroquia_hito    VARCHAR(100) NULL,
     nombre_hito_afectado     VARCHAR(150) NULL
 );
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -703,7 +701,6 @@ ALTER TABLE reporte_incidencia
     REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     MATCH FULL ON DELETE SET NULL ON UPDATE CASCADE;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/02_constraints/02_chk_dominio_usuarios_perfiles.sql
@@ -813,7 +810,6 @@ ALTER TABLE ente_publico
     ADD CONSTRAINT uq_ente_correo_contacto
         UNIQUE (correo_contacto);
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/02_constraints/03_chk_dominio_hitos_territorial.sql
@@ -884,7 +880,6 @@ ALTER TABLE horario_hito
 ALTER TABLE cronograma_evento_hito
     ADD CONSTRAINT chk_cronograma_evento_no_vacio
         CHECK (BTRIM(cronograma_eventos) <> '');
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -1015,7 +1010,6 @@ ALTER TABLE credencial_acceso
             monto_abonado >= 0 AND
             cantidad_beneficiarios >= 1
         );
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -1175,7 +1169,6 @@ BEGIN
 END;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/03_functions/02_fn_consultar_perfil_usuario.sql
@@ -1322,7 +1315,6 @@ AS $$
     ORDER BY g.anos_trayectoria DESC, g.tarifa_horaria ASC, g.apellidos ASC;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/03_functions/03_fn_jerarquia_territorial.sql
@@ -1372,7 +1364,6 @@ AS $$
     GROUP BY e.nombre_estado, m.nombre_municipio, p.nombre_parroquia
     ORDER BY e.nombre_estado, m.nombre_municipio, p.nombre_parroquia;
 $$;
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -1464,7 +1455,6 @@ AS $$
     ) <= p_radio_max_m
     ORDER BY distancia_3d_m ASC, h.nombre_hito ASC;
 $$;
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -1634,6 +1624,36 @@ AS $$
     ORDER BY h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito;
 $$;
 
+-- Adaptadores de autenticación del login técnico web.
+CREATE FUNCTION public.fn_iniciar_sesion_web(
+    p_id varchar, p_contrasena text, p_licencia varchar
+) RETURNS TABLE (tipo_actor varchar, nombre_mostrar varchar)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+    SELECT a.tipo_actor, a.nombre_mostrar
+    FROM public.fn_autenticar_usuario(p_id, p_contrasena, p_licencia) a
+    WHERE a.autenticado
+$$;
+
+CREATE FUNCTION public.fn_sesion_web_activa(p_tipo varchar, p_id varchar, p_licencia varchar)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+    SELECT CASE p_tipo
+        WHEN 'VISITANTE' THEN EXISTS (
+            SELECT FROM public.visitante WHERE cedula_pasaporte = p_id AND estado_cuenta = 'activa')
+        WHEN 'GUIA_TURISTICO' THEN EXISTS (
+            SELECT FROM public.guia_turistico WHERE nro_rtn = p_id AND cod_licencia = p_licencia
+            AND estado_cuenta = 'activa')
+        WHEN 'COMERCIO_ALIADO' THEN EXISTS (
+            SELECT FROM public.comercio_aliado WHERE rif = p_id AND estado_cuenta = 'activa')
+        WHEN 'ENTE_PUBLICO' THEN EXISTS (
+            SELECT FROM public.ente_publico WHERE rif_gubernamental = p_id AND estado_cuenta = 'activa')
+        ELSE false
+    END
+$$;
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -1733,7 +1753,6 @@ CREATE TRIGGER trg_ente_preparar
     FOR EACH ROW
     EXECUTE FUNCTION trg_fn_preparar_registro_usuario();
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/04_triggers/02_trg_disyuncion_usuarios_rm12.sql
@@ -1809,7 +1828,6 @@ CREATE TRIGGER trg_rm12_disyuncion_ente
     BEFORE INSERT OR UPDATE ON ente_publico
     FOR EACH ROW
     EXECUTE FUNCTION trg_fn_validar_disyuncion_usuarios();
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -1902,7 +1920,6 @@ CREATE CONSTRAINT TRIGGER trg_rm02_parroquia_minima
     FOR EACH ROW
     EXECUTE FUNCTION trg_fn_validar_rm02_municipio_parroquia();
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/04_triggers/04_trg_guia_acompana_ruta_rm13.sql
@@ -1955,7 +1972,6 @@ CREATE CONSTRAINT TRIGGER trg_rm13_acompana_ruta_minimo
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
     EXECUTE FUNCTION trg_fn_validar_rm13_guia_ruta();
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -2094,7 +2110,6 @@ CREATE CONSTRAINT TRIGGER trg_horario_hito_coherencia
     FOR EACH ROW
     EXECUTE FUNCTION trg_fn_validar_hito_horario_y_categoria();
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/01_sp_registrar_visitante.sql
@@ -2159,7 +2174,6 @@ BEGIN
     END IF;
 END;
 $$;
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -2323,7 +2337,6 @@ BEGIN
 END;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/03_sp_registrar_comercio_aliado.sql
@@ -2378,7 +2391,6 @@ BEGIN
 END;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/04_sp_registrar_ente_publico.sql
@@ -2426,7 +2438,6 @@ BEGIN
     );
 END;
 $$;
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -2496,7 +2507,6 @@ BEGIN
         v_tipo, v_id, v_estado, COALESCE(NULLIF(BTRIM(p_motivo), ''), 'No especificado');
 END;
 $$;
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -2607,7 +2617,6 @@ BEGIN
 END;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/07_sp_registrar_territorio.sql
@@ -2641,7 +2650,6 @@ BEGIN
     ON CONFLICT DO NOTHING;
 END;
 $$;
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -2792,7 +2800,6 @@ BEGIN
 END;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/06_security/01_roles_y_privilegios.sql
@@ -2941,14 +2948,44 @@ GRANT EXECUTE ON PROCEDURE
     sp_actualizar_estado_operativo_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[])
 TO rol_admin_patrimonial, rol_ente_publico, rol_admin_sistema;
 
--- 10. Concesión integral al usuario técnico de la aplicación (Spring Boot / db_user)
-GRANT rol_admin_sistema, rol_admin_patrimonial, rol_visitante, rol_guia_turistico, rol_comercio_aliado, rol_ente_publico TO db_user;
-GRANT ALL PRIVILEGES ON SCHEMA public TO db_user;
-GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO db_user;
-GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO db_user;
-GRANT ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public TO db_user;
-GRANT ALL PRIVILEGES ON ALL PROCEDURES IN SCHEMA public TO db_user;
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rvz_auth_owner') THEN
+        CREATE ROLE rvz_auth_owner NOLOGIN;
+    END IF;
+    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rvz_app') THEN
+        CREATE ROLE rvz_app LOGIN;
+    END IF;
+END
+$$;
 
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+REVOKE EXECUTE ON ALL ROUTINES IN SCHEMA public FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON ROUTINES FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO rvz_auth_owner, rvz_app;
+
+GRANT SELECT (cedula_pasaporte, contrasena, nombres, apellidos, estado_cuenta)
+    ON visitante TO rvz_auth_owner;
+GRANT SELECT (nro_rtn, cod_licencia, contrasena, nombres, apellidos, estado_cuenta)
+    ON guia_turistico TO rvz_auth_owner;
+GRANT SELECT (rif, contrasena, razon_social, estado_cuenta)
+    ON comercio_aliado TO rvz_auth_owner;
+GRANT SELECT (rif_gubernamental, contrasena, denominacion_oficial, estado_cuenta)
+    ON ente_publico TO rvz_auth_owner;
+GRANT EXECUTE ON FUNCTION fn_autenticar_usuario(varchar, text, varchar),
+    fn_hash_contrasena(text) TO rvz_auth_owner;
+
+ALTER FUNCTION fn_iniciar_sesion_web(varchar, text, varchar) OWNER TO rvz_auth_owner;
+ALTER FUNCTION fn_sesion_web_activa(varchar, varchar, varchar) OWNER TO rvz_auth_owner;
+GRANT EXECUTE ON FUNCTION fn_iniciar_sesion_web(varchar, text, varchar),
+    fn_sesion_web_activa(varchar, varchar, varchar) TO rvz_app;
+
+\getenv app_password DB_PASSWORD
+\if :{?app_password}
+SELECT format('ALTER ROLE rvz_app PASSWORD %L', :'app_password')
+WHERE :'app_password' <> ''
+\gexec
+\endif
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)

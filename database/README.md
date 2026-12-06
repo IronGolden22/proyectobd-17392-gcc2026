@@ -28,16 +28,34 @@ Este directorio contiene el esquema relacional completo (31 tablas), restriccion
 | `HU-09`..`HU-14`, `RM-01`, `RM-02`, `RM-13` | Funciones, Triggers y SPs | `03_functions/03_*.sql`..`05_*.sql`, `04_triggers/03_*.sql`..`05_*.sql`, `05_procedures/07_*.sql`, `08_*.sql` | `fn_listar_jerarquia_territorial`, `fn_calcular_distancia_3d_m`, `fn_buscar_hitos_cercanos_3d`, `fn_consultar_ficha_integral_hito`, `fn_catalogo_hitos`, triggers diferibles `RM-01`/`RM-02`/`RM-13` y coherencia de hitos, `sp_registrar_jerarquia_territorial`, `sp_registrar_hito_completo`, `sp_actualizar_estado_operativo_hito` |
 | Seguridad Lógica | Roles y Grants | `06_security/01_roles_y_privilegios.sql` | `rol_admin_sistema`, `rol_admin_patrimonial`, `rol_visitante`, `rol_guia_turistico`, `rol_comercio_aliado`, `rol_ente_publico`, `db_user` |
 
-## Ejecución Local (PostgreSQL nativo)
+## Ejecución local con PostgreSQL 19
 
-```powershell
-$env:PGPASSWORD='admin'
-psql -h localhost -U postgres -d proyectobd --set client_encoding=UTF8 -v ON_ERROR_STOP=1 -f database/install_all.sql
+Use un clúster nuevo por agente. Para Docker Compose, copie `.env.example` a `.env`,
+asigne claves locales distintas a `POSTGRES_OWNER_PASSWORD` y `DB_PASSWORD`, y ejecute
+`docker compose -p rvz-a1 up -d`. Cambie `DB_PORT` entre agentes (5541 a 5543)
+y use un proyecto Compose distinto en cada worktree. El volumen `pgdata19`
+se inicializa una sola vez. Para conservar datos de versiones anteriores, use
+una migración mayor de PostgreSQL. El contenedor escucha únicamente en loopback.
+
+Si el daemon Docker del sistema no está disponible y Podman funciona sin
+privilegios, inicie su API compatible en una terminal:
+
+```bash
+podman system service --time 0 "unix://$XDG_RUNTIME_DIR/rvz-podman.sock"
 ```
 
-Credenciales de aplicación (`.env.example` / Spring Boot):
-- **Host**: `localhost`
-- **Puerto**: `5432`
-- **Database**: `proyectobd`
-- **Usuario**: `db_user`
-- **Contraseña**: `db_password`
+En la terminal de trabajo, exporte `DOCKER_HOST="unix://$XDG_RUNTIME_DIR/rvz-podman.sock"`
+y ejecute el comando Compose anterior con su proyecto. Un mismo socket local
+sirve a los tres proyectos aislados.
+
+Con servidor PostgreSQL 19 nativo, cree antes una base desechable, exporte
+`DB_PASSWORD` y ejecute con una cuenta instaladora autorizada:
+
+```bash
+psql -X -h 127.0.0.1 -p 5541 -U postgres -d rvz_a1 -v ON_ERROR_STOP=1 -f database/install_all.sql
+```
+
+El instalador reconstruye el esquema y configura el login `rvz_app`. Su contraseña
+se toma de `DB_PASSWORD` cuando está definida. Spring usa ese login, sin DDL ni
+acceso a tablas de actores. Mantenga separados los roles de instalación y de
+aplicación. El instalador SQL y el SQL consolidado son variantes del mismo orden.

@@ -145,11 +145,3 @@ GRANT EXECUTE ON PROCEDURE
     sp_registrar_hito_completo(VARCHAR, VARCHAR, VARCHAR, VARCHAR, NUMERIC, NUMERIC, NUMERIC, VARCHAR, BOOLEAN, TEXT, TEXT[], TEXT[], TEXT[]),
     sp_actualizar_estado_operativo_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[])
 TO rol_admin_patrimonial, rol_ente_publico, rol_admin_sistema;
-
--- 10. Concesión integral al usuario técnico de la aplicación (Spring Boot / db_user)
-GRANT rol_admin_sistema, rol_admin_patrimonial, rol_visitante, rol_guia_turistico, rol_comercio_aliado, rol_ente_publico TO db_user;
-GRANT ALL PRIVILEGES ON SCHEMA public TO db_user;
-GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO db_user;
-GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO db_user;
-GRANT ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public TO db_user;
-GRANT ALL PRIVILEGES ON ALL PROCEDURES IN SCHEMA public TO db_user;

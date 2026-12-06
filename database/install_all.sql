@@ -23,6 +23,7 @@
 \ir 03_functions/03_fn_jerarquia_territorial.sql
 \ir 03_functions/04_fn_distancia_3d_hitos.sql
 \ir 03_functions/05_fn_ficha_integral_hito.sql
+\ir 03_functions/06_fn_sesion_web.sql
 
 \ir 04_triggers/01_trg_normalizar_y_hash_usuarios.sql
 \ir 04_triggers/02_trg_disyuncion_usuarios_rm12.sql
@@ -40,5 +41,6 @@
 \ir 05_procedures/08_sp_registrar_y_actualizar_hito.sql
 
 \ir 06_security/01_roles_y_privilegios.sql
+\ir 06_security/02_sesion_web.sql
 
 \ir 07_seeds/01_datos_prueba_venezuela.sql

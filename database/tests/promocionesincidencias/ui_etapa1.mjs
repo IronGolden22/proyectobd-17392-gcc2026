@@ -70,6 +70,23 @@ try {
     input.dispatchEvent(new Event('input', { bubbles: true }));
   }, selector, valor);
 
+  const escoger = async (indice, etiqueta) => {
+    await evaluar((i) => {
+      const selector = document.querySelectorAll('app-selector-promocion')[i];
+      selector.querySelector('details').open = true;
+      [...selector.querySelectorAll('button')].find((boton) => boton.textContent.trim() === 'Consultar catálogo').click();
+    }, indice);
+    await esperar('No se cargaron las opciones del selector', (i, nombre) =>
+      [...document.querySelectorAll('app-selector-promocion')[i].querySelectorAll('option')]
+        .some((item) => item.textContent.includes(nombre)), indice, etiqueta);
+    await evaluar((i, nombre) => {
+      const selector = document.querySelectorAll('app-selector-promocion')[i];
+      const item = [...selector.querySelectorAll('option')].find((opcion) => opcion.textContent.includes(nombre));
+      item.closest('select').value = item.value;
+      item.closest('select').dispatchEvent(new Event('change', { bubbles: true }));
+    }, indice, etiqueta);
+  };
+
   await cdp('Page.navigate', { url: 'http://127.0.0.1:4203/experiencias' });
   await esperar('No apareció Angular', () => !!document.querySelector('[formcontrolname="identificador"]'));
   await llenar('[formcontrolname="identificador"]', 'J-40123456-7');
@@ -81,16 +98,16 @@ try {
   await pulsar('Editar');
   const descripcion = await evaluar(() => document.querySelector('[formcontrolname="descripcion"]').value);
   const titulo = 'Promoción de prueba Angular ' + Date.now();
-  const hoy = new Date().toISOString().slice(0, 10);
-  const fin = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
+  const formatoFecha = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Caracas' });
+  const hoy = formatoFecha.format(new Date());
+  const fin = formatoFecha.format(new Date(Date.now() + 7 * 86400000));
   await pulsar('Cancelar');
   await pulsar('Nueva experiencia');
   for (const [campo, valor] of Object.entries({
     titulo, fechaActivacion: hoy, fechaVencimiento: fin, descripcion, precioBase: '230.25',
-    nroRtn: 'RTN-CCS-1042', codLicencia: 'LIC-MINTUR-881', estadoOrigen: 'Distrito Capital',
-    municipioOrigen: 'Libertador', nombreRuta: 'Catedral y cacao en San Jacinto',
-    estado: 'Distrito Capital', municipio: 'Libertador', parroquia: 'Catedral', nombreHito: 'Plaza Bolívar de Caracas',
   })) await llenar('[formcontrolname="' + campo + '"]', valor);
+  await escoger(0, 'Catedral y cacao en San Jacinto');
+  await escoger(1, 'Plaza Bolívar de Caracas');
   await pulsar('Guardar experiencia');
   await esperar('No se guardó el alta', (nombre) => [...document.querySelectorAll('h2')].some((h) => h.textContent === nombre), titulo);
   await evaluar(() => { window.name = 'rvz-a3-prueba'; document.documentElement.dataset.antesDeRecargar = 'si'; });
@@ -125,6 +142,31 @@ try {
   await pulsar('Cerrar sesión');
   await esperar('No se cerró la sesión', () => !!document.querySelector('[formcontrolname="identificador"]'));
   console.log('Chromium: sesión, alta, recarga, búsqueda, ordenamiento, validación, edición y baja correctos.');
+  if (process.env.RVZ_VISITANTE_CLAVE) {
+    await llenar('[formcontrolname="identificador"]', 'V-28451902');
+    await llenar('[formcontrolname="contrasena"]', process.env.RVZ_VISITANTE_CLAVE);
+    await pulsar('Entrar');
+    await esperar('No se inició la sesión del visitante', () => !!document.querySelector('[formcontrolname="q"]'));
+    await llenar('[formcontrolname="q"]', 'Cata de Barlovento');
+    await pulsar('Buscar');
+    await esperar('No se cargó la oferta de cotización', () =>
+      document.body.innerText.includes('Cata de Barlovento en San Jacinto'));
+    await pulsar('Cata de Barlovento en San Jacinto');
+    await esperar('No apareció el formulario de cotización', () => !!document.querySelector('app-cotizacion'));
+    await pulsar('Calcular cotización');
+    await esperar('No aparece el precio sin código', () =>
+      document.querySelector('app-cotizacion dd strong')?.textContent.includes('640.00 Bs'));
+    await llenar('app-cotizacion [formcontrolname="codigo"]', 'errado');
+    await pulsar('Calcular cotización');
+    await esperar('No se rechazó el código inválido', () =>
+      document.querySelector('app-cotizacion [role="alert"]')?.textContent.includes('no es válido'));
+    await llenar('app-cotizacion [formcontrolname="codigo"]', ' cacao-san-jacinto ');
+    await pulsar('Calcular cotización');
+    await esperar('No aparece el precio con descuento', () =>
+      document.querySelector('app-cotizacion dd strong')?.textContent.includes('544.00 Bs'));
+    await pulsar('Cerrar sesión');
+    console.log('Chromium: selectores, cotización sin código, código inválido y cotización normalizada correctos.');
+  }
 } finally {
   ws?.close();
   if (chrome.exitCode === null && chrome.pid) {

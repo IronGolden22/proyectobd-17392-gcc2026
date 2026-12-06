@@ -2,7 +2,10 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Routes } from '@angular/router';
-import { finalize, Observable, Subscription } from 'rxjs';
+import { finalize, map, Observable, Subscription } from 'rxjs';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { CotizacionExperiencia } from './cotizacion';
+import { OpcionPromocion, SelectorPromocion } from './selector-promocion';
 import { apiPrefix, ExperienciaKey, GuiaKey, HitoKey, Pagina, RutaKey } from '../../shared/api';
 import { Actor, Sesion } from '../../shared/sesion';
 
@@ -27,7 +30,7 @@ interface Detalle extends Experiencia {
 
 @Component({
   selector: 'app-experiencias',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, CotizacionExperiencia, SelectorPromocion],
   templateUrl: './experiencias.html',
   styleUrl: './experiencias.css',
 })
@@ -76,6 +79,27 @@ export class Experiencias {
     }),
     hitos: this.fb.array([this.grupoHito()]),
   });
+
+  readonly rutaSeleccionada = toSignal(this.formulario.controls.ruta.valueChanges.pipe(
+    map(() => this.formulario.controls.ruta.getRawValue())
+  ), { initialValue: this.formulario.controls.ruta.getRawValue() });
+
+  elegirRuta(opcion: OpcionPromocion) {
+    if (!opcion.ruta || !opcion.guia) return;
+    const anterior = this.rutaSeleccionada();
+    if (anterior.estadoOrigen !== opcion.ruta.estadoOrigen || anterior.municipioOrigen !== opcion.ruta.municipioOrigen
+        || anterior.nombreRuta !== opcion.ruta.nombreRuta) {
+      const hitos = this.formulario.controls.hitos;
+      hitos.clear();
+      this.agregarHito();
+    }
+    this.formulario.controls.ruta.setValue(opcion.ruta);
+    this.formulario.controls.guia.setValue(opcion.guia);
+  }
+
+  elegirHito(indice: number, opcion: OpcionPromocion) {
+    if (opcion.hito) this.formulario.controls.hitos.at(indice).setValue(opcion.hito);
+  }
 
   constructor() {
     this.sesion.consultar().subscribe({

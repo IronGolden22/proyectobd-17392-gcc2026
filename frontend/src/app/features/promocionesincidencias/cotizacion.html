@@ -1,0 +1,25 @@
+<section aria-label="Cotización por grupo">
+  <h3>Cotizar experiencia</h3>
+  <form [formGroup]="formulario" (ngSubmit)="cotizar()">
+    <label>Fecha programada
+      <input type="date" formControlName="fechaProgramada" [min]="hoy" [max]="vencimiento()" required>
+    </label>
+    <label>Beneficiarios (máx. {{ cupo() }})
+      <input type="number" min="1" step="1" [max]="cupo()" formControlName="beneficiarios" required>
+    </label>
+    <label>Código promocional (opcional)
+      <input formControlName="codigo" maxlength="80">
+    </label>
+    <button [disabled]="enviando()">Calcular cotización</button>
+  </form>
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (enviando()) { <p role="status">Calculando…</p> }
+  @if (resultado(); as precio) {
+    <dl aria-live="polite">
+      <dt>Grupo</dt><dd>{{ precio.beneficiarios }} · {{ precio.fechaProgramada }}</dd>
+      <dt>Precio base</dt><dd>{{ precio.precioBase }} {{ precio.moneda }}</dd>
+      <dt>Descuento ({{ precio.porcentajeAplicado }} %)</dt><dd>{{ precio.descuento }} {{ precio.moneda }}</dd>
+      <dt><strong>Total por grupo</strong></dt><dd><strong>{{ precio.total }} {{ precio.moneda }}</strong></dd>
+    </dl>
+  }
+</section>

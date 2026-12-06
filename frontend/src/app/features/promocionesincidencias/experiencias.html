@@ -94,6 +94,9 @@
             <li>{{ hito.nombreHito }} · {{ hito.parroquia }}, {{ hito.municipio }}, {{ hito.estado }}</li>
           }
         </ul>
+        @if (actor()?.tipo === 'VISITANTE' && exp.ofertable) {
+          <app-cotizacion [clave]="exp.clave" [vencimiento]="exp.fechaVencimiento" [cupo]="exp.cupo" />
+        }
         <div class="acciones">
           <button (click)="detalle.set(null)">Cerrar detalle</button>
           @if (exp.gestionable) {
@@ -120,6 +123,7 @@
           <label>Código opcional <input formControlName="codigo" maxlength="40"></label>
           <label>RIF del comercio <input formControlName="rifComercio" maxlength="20" [readonly]="!!claveEdicion() || actor()?.tipo === 'COMERCIO_ALIADO'" required></label>
         </div>
+        <app-selector-promocion tipo="ruta" (elegido)="elegirRuta($event)" />
         <fieldset formGroupName="guia" class="campos">
           <legend>Guía director</legend>
           <label>RTN <input formControlName="nroRtn" [readonly]="actor()?.tipo === 'GUIA_TURISTICO'" required></label>
@@ -139,6 +143,7 @@
               <label>Municipio <input formControlName="municipio" required></label>
               <label>Parroquia <input formControlName="parroquia" required></label>
               <label>Nombre del hito <input formControlName="nombreHito" required></label>
+              <app-selector-promocion tipo="hito" [ruta]="rutaSeleccionada()" (elegido)="elegirHito(i, $event)" />
               <button type="button" (click)="quitarHito(i)" [disabled]="formulario.controls.hitos.length === 1">Quitar hito</button>
             </fieldset>
           }

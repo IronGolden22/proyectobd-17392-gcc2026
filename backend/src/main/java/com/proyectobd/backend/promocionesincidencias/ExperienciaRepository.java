@@ -1,6 +1,7 @@
 package com.proyectobd.backend.promocionesincidencias;
 
 import com.proyectobd.backend.shared.api.Claves.ExperienciaKey;
+import com.proyectobd.backend.shared.api.Claves.RutaKey;
 import com.proyectobd.backend.shared.auth.Actor;
 import java.math.BigDecimal;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -30,6 +31,25 @@ class ExperienciaRepository {
     void eliminar(Actor actor, ExperienciaKey clave) {
         ejecutar("CALL public.sp_eliminar_experiencia(?, ?, ?, ?, ?)", actor.tipo().name(),
             actor.identificador(), actor.codigoLicencia(), clave.titulo(), clave.fechaActivacion());
+    }
+
+    String cotizar(ExperienciaKey clave, CotizacionEntrada entrada) {
+        return jdbc.queryForObject("""
+            SELECT jsonb_build_object(
+                'clave', jsonb_build_object('titulo', c.titulo_experiencia, 'fechaActivacion', c.fecha_activacion),
+                'fechaProgramada', c.fecha_programada, 'beneficiarios', c.beneficiarios, 'moneda', 'Bs',
+                'precioBase', c.precio_base::text, 'porcentajeAplicado', c.porcentaje_aplicado::text,
+                'descuento', c.descuento::text, 'total', c.total::text)::text
+            FROM public.fn_cotizar_experiencia(?, ?, ?, ?, ?) c
+            """, String.class, clave.titulo(), clave.fechaActivacion(), entrada.beneficiarios().intValueExact(),
+            entrada.fechaProgramada(), entrada.codigo());
+    }
+
+    String opciones(Actor actor, RutaKey ruta, int page, int size, String q, boolean descendente) {
+        return jdbc.queryForObject("""
+            SELECT public.fn_opciones_experiencia(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)::text
+            """, String.class, actor.tipo().name(), actor.identificador(), actor.codigoLicencia(),
+            ruta.estadoOrigen(), ruta.municipioOrigen(), ruta.nombreRuta(), q, page, size, descendente);
     }
 
     private void ejecutar(String sql, Object... argumentos) {

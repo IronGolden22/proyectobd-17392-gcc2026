@@ -1,6 +1,7 @@
 package com.proyectobd.backend.promocionesincidencias;
 
 import com.proyectobd.backend.shared.api.Claves.ExperienciaKey;
+import com.proyectobd.backend.shared.api.Claves.RutaKey;
 import com.proyectobd.backend.shared.auth.Actor;
 import com.proyectobd.backend.shared.auth.SesionService;
 import jakarta.servlet.http.HttpServletRequest;
@@ -33,6 +34,22 @@ public class ExperienciaController {
     @GetMapping("/{titulo}/{fechaActivacion}")
     public String detalle(HttpServletRequest request, @PathVariable String titulo, @PathVariable LocalDate fechaActivacion) {
         return experiencias.detalle(sesiones.exigirActor(request), new ExperienciaKey(titulo, fechaActivacion));
+    }
+
+    @PostMapping("/{titulo}/{fechaActivacion}/cotizaciones")
+    public String cotizar(HttpServletRequest request, @PathVariable String titulo, @PathVariable LocalDate fechaActivacion,
+                          @Valid @RequestBody CotizacionEntrada entrada) {
+        sesiones.exigirTipo(request, Actor.Tipo.VISITANTE);
+        return experiencias.cotizar(new ExperienciaKey(titulo, fechaActivacion), entrada);
+    }
+
+    @GetMapping("/opciones")
+    public String opciones(HttpServletRequest request, @RequestParam(required = false) String estadoOrigen,
+                           @RequestParam(required = false) String municipioOrigen, @RequestParam(required = false) String nombreRuta,
+                           @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
+                           @RequestParam(defaultValue = "") String q, @RequestParam(defaultValue = "etiqueta,asc") String sort) {
+        var ruta = new RutaKey(estadoOrigen, municipioOrigen, nombreRuta);
+        return experiencias.opciones(editor(request), ruta, page, size, q, sort);
     }
 
     @PostMapping

@@ -60,3 +60,14 @@ try:
     assert sql("SELECT count(*) FROM experiencia_promocional WHERE codigo_promocional='EJEMPLO-A3'") == "1"
 finally:
     sql(f"UPDATE experiencia_promocional SET codigo_promocional='CACAO-SAN-JACINTO' WHERE {TITULO}")
+
+# La futura transacción toma el bloqueo y vuelve a consultar en una sentencia posterior.
+try:
+    carrera(f"UPDATE experiencia_promocional SET codigo_promocional='CACAO-RENOVADO' WHERE {TITULO}",
+            "SELECT public.fn_bloquear_promociones(); "
+            "SELECT c.total FROM experiencia_promocional e CROSS JOIN LATERAL "
+            "public.fn_cotizar_experiencia(e.titulo_experiencia, e.fecha_activacion, 1, "
+            "(statement_timestamp() AT TIME ZONE 'America/Caracas')::date, 'CACAO-SAN-JACINTO') c "
+            f"WHERE e.{TITULO}", "RV030")
+finally:
+    sql(f"UPDATE experiencia_promocional SET codigo_promocional='CACAO-SAN-JACINTO' WHERE {TITULO}")

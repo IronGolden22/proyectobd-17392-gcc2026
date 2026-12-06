@@ -2,6 +2,7 @@ package com.proyectobd.backend.promocionesincidencias;
 
 import com.proyectobd.backend.shared.api.ApiException;
 import com.proyectobd.backend.shared.api.Claves.ExperienciaKey;
+import com.proyectobd.backend.shared.api.Claves.RutaKey;
 import com.proyectobd.backend.shared.auth.Actor;
 import java.sql.SQLException;
 import java.util.Set;
@@ -60,6 +61,46 @@ public class ExperienciaService {
             throw formato("Revisa la búsqueda, la paginación y el orden.");
         }
         return repository.listar(actor, page, size, q.strip(), orden[0], orden[1].equals("desc"), mias);
+    }
+
+    public String cotizar(ExperienciaKey clave, CotizacionEntrada entrada) {
+        validarClave(clave);
+        try {
+            return repository.cotizar(clave, entrada);
+        } catch (DataAccessException error) {
+            if (error.getMostSpecificCause() instanceof SQLException sql) {
+                switch (sql.getSQLState()) {
+                    case "RV025" -> throw ausente();
+                    case "RV027" -> throw reglaCotizacion("FUERA_DE_VIGENCIA",
+                        "La experiencia debe estar vigente hoy y la fecha programada debe estar entre hoy y su vencimiento.");
+                    case "RV028" -> throw reglaCotizacion("EXPERIENCIA_NO_DISPONIBLE",
+                        "Hay hitos de la experiencia que no están disponibles.");
+                    case "RV029" -> throw reglaCotizacion("CUPO_INVALIDO",
+                        "Indica al menos un beneficiario y respeta el cupo máximo del grupo.");
+                    case "RV030" -> throw reglaCotizacion("CODIGO_INVALIDO",
+                        "El código promocional no es válido para esta experiencia.");
+                    default -> throw error;
+                }
+            }
+            throw error;
+        }
+    }
+
+    public String opciones(Actor actor, RutaKey ruta, int page, int size, String q, String sort) {
+        if (page < 0 || size < 1 || size > 100 || q.length() > 200
+            || !Set.of("etiqueta,asc", "etiqueta,desc").contains(sort)) {
+            throw formato("Revisa la búsqueda, la paginación y el orden.");
+        }
+        if (ruta.estadoOrigen() != null || ruta.municipioOrigen() != null || ruta.nombreRuta() != null) {
+            campo(ruta.estadoOrigen(), 100);
+            campo(ruta.municipioOrigen(), 100);
+            campo(ruta.nombreRuta(), 150);
+        }
+        return repository.opciones(actor, ruta, page, size, q.strip(), sort.endsWith(",desc"));
+    }
+
+    private static ApiException reglaCotizacion(String codigo, String mensaje) {
+        return new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, codigo, mensaje);
     }
 
     private static void ejecutar(Runnable comando) {

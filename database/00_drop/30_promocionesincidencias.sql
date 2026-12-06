@@ -1,4 +1,6 @@
 -- Retira objetos de la etapa 1 antes de desmontar las tablas base.
+DROP FUNCTION IF EXISTS public.fn_cotizar_experiencia(text,date,integer,date,text);
+DROP FUNCTION IF EXISTS public.fn_opciones_experiencia(text,text,text,text,text,text,text,integer,integer,boolean);
 DROP TRIGGER IF EXISTS trg_exp_integridad ON public.experiencia_promocional;
 DROP TRIGGER IF EXISTS trg_exp_normalizar ON public.experiencia_promocional;
 DROP TRIGGER IF EXISTS trg_exp_bloquear ON public.experiencia_promocional;
@@ -19,6 +21,7 @@ DROP FUNCTION IF EXISTS public.fn_ofertable_experiencia(text,date,date);
 DROP FUNCTION IF EXISTS public.fn_puede_gestionar_experiencia(text,text,text,text,text,text);
 DROP FUNCTION IF EXISTS public.fn_trg_validar_promocion();
 DROP FUNCTION IF EXISTS public.fn_trg_normalizar_promocion();
+DROP FUNCTION IF EXISTS public.fn_normalizar_codigo_promocional(text);
 DROP FUNCTION IF EXISTS public.fn_trg_bloquear_promociones();
 DROP FUNCTION IF EXISTS public.fn_validar_experiencia(text,date,boolean);
 DROP FUNCTION IF EXISTS public.fn_bloquear_promociones();

@@ -6,4 +6,7 @@ export const rutasViales: Routes = [{
 }, {
   path: 'rutas-turisticas',
   loadComponent: () => import('./itinerarios').then(m => m.Itinerarios),
+}, {
+  path: 'paradas-transporte',
+  loadComponent: () => import('./transporte').then(m => m.Transporte),
 }];

@@ -36,3 +36,6 @@ REVOKE EXECUTE ON FUNCTION public.fn_listar_puntos_estimacion(integer,integer,te
 GRANT EXECUTE ON FUNCTION public.fn_listar_puntos_estimacion(integer,integer,text,boolean) TO rvz_app;
 
 REVOKE CREATE ON SCHEMA public FROM rvz_rutas_owner;
+
+REVOKE EXECUTE ON FUNCTION public.fn_parada_disponible_transbordo(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.fn_parada_disponible_transbordo(text) TO rvz_rutas_owner;

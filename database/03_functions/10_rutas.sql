@@ -1,4 +1,14 @@
-CREATE FUNCTION public.fn_detalle_via(p_codigo text)
+-- RE-08: una parada se ofrece si está activa y su vía adyacente habilitada.
+CREATE OR REPLACE FUNCTION public.fn_parada_disponible_transbordo(p_codigo text)
+RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
+    SELECT EXISTS (
+        SELECT FROM public.parada_transporte p
+        JOIN public.via v ON v.codigo_via = p.codigo_via
+        WHERE p.codigo_terminal = p_codigo AND p.estado_disponib = 'activa' AND v.estado_via = 'habilitada'
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION public.fn_detalle_via(p_codigo text)
 RETURNS TABLE (
     "codigoVia" varchar, "nombreVia" varchar, "tipoVia" varchar,
     "condicionTerreno" varchar, "desnivelPendiente3d" numeric, "estadoVia" varchar, modos text[]
@@ -14,7 +24,7 @@ AS $$
     WHERE p_codigo IS NULL OR v.codigo_via = p_codigo;
 $$;
 
-CREATE FUNCTION public.fn_listar_vias(
+CREATE OR REPLACE FUNCTION public.fn_listar_vias(
     p_page integer, p_size integer, p_q text, p_columna text, p_sentido text,
     p_tipo text, p_estado text, p_modo text
 )
@@ -52,7 +62,7 @@ $$;
 
 -- La vía del paso de destino se declara en el itinerario. El esquema no puede
 -- certificar que sus extremos correspondan a los dos puntos seleccionados.
-CREATE FUNCTION public.fn_estimar_trayecto_3d(p_pasos jsonb, p_modo text)
+CREATE OR REPLACE FUNCTION public.fn_estimar_trayecto_3d(p_pasos jsonb, p_modo text)
 RETURNS TABLE (resultado jsonb)
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = pg_catalog
@@ -107,7 +117,7 @@ BEGIN
                    WHEN paso.hito IS NOT NULL AND h.nombre_hito IS NULL THEN 'HITO_INEXISTENTE'
                    WHEN paso."codigoTerminal" IS NOT NULL AND t.codigo_terminal IS NULL THEN 'PARADA_INEXISTENTE'
                    WHEN h.estado_operativo <> 'disponible' THEN 'HITO_INDISPONIBLE'
-                   WHEN t.estado_disponib <> 'activa' OR adyacente.estado_via <> 'habilitada'
+                   WHEN t.codigo_terminal IS NOT NULL AND NOT public.fn_parada_disponible_transbordo(t.codigo_terminal)
                        THEN 'PARADA_INDISPONIBLE'
                END AS problema
         INTO punto
@@ -116,8 +126,7 @@ BEGIN
         LEFT JOIN public.modo_recorrido_via m ON m.codigo_via = v.codigo_via AND m.modos_recorrido = p_modo
         LEFT JOIN public.hito h ON (h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito)
             = (paso.hito->>'estado',paso.hito->>'municipio',paso.hito->>'parroquia',paso.hito->>'nombreHito')
-        LEFT JOIN public.parada_transporte t ON t.codigo_terminal = paso."codigoTerminal"
-        LEFT JOIN public.via adyacente ON adyacente.codigo_via = t.codigo_via;
+        LEFT JOIN public.parada_transporte t ON t.codigo_terminal = paso."codigoTerminal";
 
         estancia := estancia + paso."tiempoEstanciaMin";
         IF esperado > 1 THEN
@@ -147,7 +156,7 @@ BEGIN
 END;
 $$;
 
-CREATE FUNCTION public.fn_listar_puntos_estimacion(p_page integer, p_size integer, p_q text, p_desc boolean)
+CREATE OR REPLACE FUNCTION public.fn_listar_puntos_estimacion(p_page integer, p_size integer, p_q text, p_desc boolean)
 RETURNS TABLE (resultado jsonb)
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog
@@ -162,6 +171,7 @@ AS $$
         UNION ALL
         SELECT t.nombre_descriptivo, t.codigo_terminal, NULL, t.codigo_terminal
         FROM public.parada_transporte t
+        WHERE public.fn_parada_disponible_transbordo(t.codigo_terminal)
     ), filtrados AS (
         SELECT *, row_number() OVER (ORDER BY
             CASE WHEN p_desc THEN nombre END DESC, CASE WHEN NOT p_desc THEN nombre END,

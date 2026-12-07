@@ -1,44 +1,50 @@
 -- Disponibilidad operativa actual. El esquema carece de topología vial.
-CREATE FUNCTION public.fn_estado_paso_ruta(p public.paso_itinerario, p_modo text)
+CREATE OR REPLACE FUNCTION public.fn_estado_paso_ruta(p public.paso_itinerario, p_modo text)
 RETURNS text LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
     SELECT CASE
         WHEN v.estado_via <> 'habilitada' THEN 'VIA_CERRADA'
         WHEN p_modo IS NOT NULL AND m.codigo_via IS NULL THEN 'MODO_INCOMPATIBLE'
-        WHEN t.estado_disponib <> 'activa' OR adyacente.estado_via <> 'habilitada' THEN 'PARADA_INDISPONIBLE'
+        WHEN p.codigo_terminal IS NOT NULL AND NOT public.fn_parada_disponible_transbordo(p.codigo_terminal) THEN 'PARADA_INDISPONIBLE'
         WHEN h.estado_operativo <> 'disponible' THEN 'HITO_INDISPONIBLE'
     END
     FROM public.via v
     LEFT JOIN public.modo_recorrido_via m ON m.codigo_via = v.codigo_via AND m.modos_recorrido = p_modo
-    LEFT JOIN public.parada_transporte t ON t.codigo_terminal = p.codigo_terminal
-    LEFT JOIN public.via adyacente ON adyacente.codigo_via = t.codigo_via
     LEFT JOIN public.hito h ON (h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito)
         = (p.nombre_estado_hito,p.nombre_municipio_hito,p.nombre_parroquia_hito,p.nombre_hito)
     WHERE v.codigo_via = p.codigo_via;
 $$;
 
-CREATE FUNCTION public.fn_validar_paso_ruta(p public.paso_itinerario, p_modo text)
+CREATE OR REPLACE FUNCTION public.fn_validar_paso_ruta(p public.paso_itinerario, p_modo text)
 RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog AS $$
-DECLARE v_estado text;
+DECLARE
+    v_estado text;
+    v_adyacente varchar;
+    v_adyacente_bloqueada varchar;
 BEGIN
-    -- SHARE mantiene las condiciones operativas hasta el fin de la escritura.
-    PERFORM FROM public.parada_transporte WHERE codigo_terminal = p.codigo_terminal FOR SHARE;
-    PERFORM FROM public.via v WHERE v.codigo_via IN (
-        p.codigo_via, (SELECT codigo_via FROM public.parada_transporte WHERE codigo_terminal = p.codigo_terminal)
-    ) ORDER BY v.codigo_via FOR SHARE;
+    -- Primero las vías en orden, después la parada. Detectar un traslado
+    -- concurrente para no validar sobre una vía adyacente sin bloqueo.
+    SELECT codigo_via INTO v_adyacente FROM public.parada_transporte WHERE codigo_terminal = p.codigo_terminal;
+    PERFORM FROM public.via v WHERE v.codigo_via IN (p.codigo_via, v_adyacente)
+        ORDER BY v.codigo_via FOR SHARE;
+    SELECT codigo_via INTO v_adyacente_bloqueada
+        FROM public.parada_transporte WHERE codigo_terminal = p.codigo_terminal FOR SHARE;
+    IF v_adyacente IS DISTINCT FROM v_adyacente_bloqueada THEN
+        RAISE EXCEPTION USING ERRCODE = '40001', MESSAGE = 'Cambió la vía adyacente de la parada';
+    END IF;
     PERFORM FROM public.modo_recorrido_via WHERE codigo_via = p.codigo_via
         AND modos_recorrido = p_modo FOR SHARE;
     PERFORM FROM public.hito h WHERE (h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito)
         = (p.nombre_estado_hito,p.nombre_municipio_hito,p.nombre_parroquia_hito,p.nombre_hito) FOR SHARE;
     v_estado := public.fn_estado_paso_ruta(p,p_modo);
     -- RE-11 obliga a que los objetivos operativos de una dinámica estén disponibles.
-    IF v_estado IS NOT NULL AND (p_modo IS NOT NULL OR v_estado = 'VIA_CERRADA') THEN
+    IF v_estado IS NOT NULL AND (p_modo IS NOT NULL OR v_estado IN ('VIA_CERRADA', 'PARADA_INDISPONIBLE')) THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = v_estado,
             CONSTRAINT = 'chk_paso_ruta_operativo';
     END IF;
 END;
 $$;
 
-CREATE FUNCTION public.fn_validar_estructura_ruta(p_estado text,p_municipio text,p_nombre text)
+CREATE OR REPLACE FUNCTION public.fn_validar_estructura_ruta(p_estado text,p_municipio text,p_nombre text)
 RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog AS $$
 DECLARE
     v_count bigint;
@@ -65,7 +71,7 @@ END;
 $$;
 
 -- Llamada privada. Las dinámicas siempre requieren la identidad de su titular.
-CREATE FUNCTION public.fn_ruta_autorizar(p_estado text,p_municipio text,p_nombre text,
+CREATE OR REPLACE FUNCTION public.fn_ruta_autorizar(p_estado text,p_municipio text,p_nombre text,
     p_tipo text,p_actor text,p_bloquear boolean)
 RETURNS boolean LANGUAGE plpgsql SET search_path = pg_catalog AS $$
 DECLARE v_creador text;
@@ -90,7 +96,7 @@ BEGIN
 END;
 $$;
 
-CREATE FUNCTION public.fn_resumen_rutas(p_tipo text, p_actor text)
+CREATE OR REPLACE FUNCTION public.fn_resumen_rutas(p_tipo text, p_actor text)
 RETURNS TABLE ("estadoOrigen" varchar,"municipioOrigen" varchar,"nombreRuta" varchar,
     "duracionEstimada" numeric,"mejorHoraInicio" time,"nivelDificultad" varchar,
     "categoriaTematica" varchar, disponible boolean)
@@ -110,7 +116,7 @@ LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
        OR (p_tipo = 'dinamicas' AND d.cedula_pasaporte_creador = p_actor);
 $$;
 
-CREATE FUNCTION public.fn_listar_rutas(p_tipo text,p_actor text,p_page integer,p_size integer,
+CREATE OR REPLACE FUNCTION public.fn_listar_rutas(p_tipo text,p_actor text,p_page integer,p_size integer,
     p_q text,p_campo text,p_sentido text,p_estado text,p_municipio text,p_categoria text)
 RETURNS TABLE (resultado jsonb)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
@@ -140,7 +146,7 @@ BEGIN
 END;
 $$;
 
-CREATE FUNCTION public.fn_detalle_ruta(p_tipo text,p_actor text,p_estado text,p_municipio text,p_nombre text)
+CREATE OR REPLACE FUNCTION public.fn_detalle_ruta(p_tipo text,p_actor text,p_estado text,p_municipio text,p_nombre text)
 RETURNS TABLE (resultado jsonb)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 BEGIN
@@ -170,7 +176,7 @@ BEGIN
 END;
 $$;
 
-CREATE FUNCTION public.fn_historial_ruta(p_estado text,p_municipio text,p_nombre text,p_actor text,
+CREATE OR REPLACE FUNCTION public.fn_historial_ruta(p_estado text,p_municipio text,p_nombre text,p_actor text,
     p_page integer,p_size integer,p_q text,p_campo text,p_sentido text)
 RETURNS TABLE (resultado jsonb)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
@@ -209,7 +215,7 @@ BEGIN
 END;
 $$;
 
-CREATE FUNCTION public.fn_listar_origenes_ruta(p_page integer,p_size integer,p_q text,p_desc boolean)
+CREATE OR REPLACE FUNCTION public.fn_listar_origenes_ruta(p_page integer,p_size integer,p_q text,p_desc boolean)
 RETURNS TABLE (resultado jsonb)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
     WITH filtrados AS (

@@ -20,6 +20,7 @@ DO $$
 DECLARE
     v_guardada boolean;
     v_resultado jsonb;
+    v_comprobacion_1 boolean;
 BEGIN
     BEGIN
         UPDATE public.paso_itinerario SET tiempo_estancia_min = 7 WHERE nombre_ruta = 'PRUEBA-DINAMICA';
@@ -39,7 +40,9 @@ BEGIN
         RAISE EXCEPTION 'Alta con vía inexistente aceptada';
     EXCEPTION WHEN foreign_key_violation THEN NULL;
     END;
-    IF EXISTS (SELECT FROM public.fn_detalle_ruta('fijas',NULL,'Distrito Capital','Libertador','PRUEBA-ROLLBACK')) THEN
+    PERFORM FROM public.fn_detalle_ruta('fijas',NULL,'Distrito Capital','Libertador','PRUEBA-ROLLBACK');
+    v_comprobacion_1 := FOUND;
+    IF v_comprobacion_1 THEN
         RAISE EXCEPTION 'Cabecera persistió luego del fallo de FK';
     END IF;
 
@@ -79,6 +82,9 @@ DECLARE
     v_guardada boolean;
     v_constraint text;
     v_pasos jsonb := current_setting('rvz_test.pasos')::jsonb;
+    v_comprobacion_1 text;
+    v_comprobacion_2 bigint;
+    v_comprobacion_3 boolean;
 BEGIN
     BEGIN
         INSERT INTO public.ruta_turistica VALUES ('Distrito Capital','Libertador','PRUEBA-HUERFANA',15,'09:00','bajo','Prueba');
@@ -171,8 +177,9 @@ BEGIN
     END;
     UPDATE public.parada_transporte SET estado_disponib = 'activa' WHERE codigo_terminal = 'TERM-CCS-CAP';
     UPDATE public.hito SET estado_operativo = 'en restauracion' WHERE nombre_hito = 'Plaza Bolívar de Caracas';
-    IF (SELECT resultado->>'disponible' FROM
-        public.fn_detalle_ruta('dinamicas','V-28451902','Distrito Capital','Libertador','PRUEBA-DINAMICA'))
+    SELECT resultado->>'disponible' INTO v_comprobacion_1 FROM
+        public.fn_detalle_ruta('dinamicas','V-28451902','Distrito Capital','Libertador','PRUEBA-DINAMICA');
+    IF v_comprobacion_1
         IS DISTINCT FROM 'false' THEN
         RAISE EXCEPTION 'La disponibilidad no se actualizó';
     END IF;
@@ -189,13 +196,16 @@ BEGIN
     UPDATE public.ruta_turistica SET nombre_ruta = 'PRUEBA-TRAZADO-CASCADA'
         WHERE nombre_estado_origen = 'Distrito Capital' AND nombre_ruta = 'PRUEBA-TRAZADO';
     SET CONSTRAINTS ALL IMMEDIATE;
-    IF (SELECT count(*) FROM public.paso_itinerario WHERE nombre_ruta = 'PRUEBA-TRAZADO-CASCADA') <> 2 THEN
+    SELECT count(*) INTO v_comprobacion_2 FROM public.paso_itinerario WHERE nombre_ruta = 'PRUEBA-TRAZADO-CASCADA';
+    IF v_comprobacion_2 <> 2 THEN
         RAISE EXCEPTION 'Cambio de clave SQL no propagó los pasos';
     END IF;
     SET CONSTRAINTS ALL DEFERRED;
     CALL public.sp_eliminar_ruta('Distrito Capital','Libertador','PRUEBA-TRAZADO-CASCADA','fijas',NULL,v_guardada);
     SET CONSTRAINTS ALL IMMEDIATE;
-    IF NOT v_guardada OR EXISTS (SELECT FROM public.paso_itinerario WHERE nombre_ruta = 'PRUEBA-TRAZADO-CASCADA') THEN
+    PERFORM FROM public.paso_itinerario WHERE nombre_ruta = 'PRUEBA-TRAZADO-CASCADA';
+    v_comprobacion_3 := FOUND;
+    IF NOT v_guardada OR v_comprobacion_3 THEN
         RAISE EXCEPTION 'Baja en cascada incompleta';
     END IF;
     BEGIN

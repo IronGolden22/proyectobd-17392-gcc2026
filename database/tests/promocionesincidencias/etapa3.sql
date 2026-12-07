@@ -1,12 +1,18 @@
 \set ON_ERROR_STOP on
 BEGIN;
+CREATE TEMP VIEW control_vias AS
+    SELECT jsonb_agg(to_jsonb(v) ORDER BY v.codigo_via) AS vias FROM public.via v;
+CREATE TEMP VIEW control_hitos AS
+    SELECT jsonb_agg(to_jsonb(h) ORDER BY h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito)
+        AS hitos FROM public.hito h;
+CREATE TEMP VIEW control_paradas AS
+    SELECT jsonb_agg(to_jsonb(p) ORDER BY p.codigo_terminal) AS paradas FROM public.parada_transporte p;
+CREATE TEMP VIEW control_rutas AS
+    SELECT jsonb_agg(to_jsonb(r) ORDER BY r.nombre_estado_origen, r.nombre_municipio_origen, r.nombre_ruta)
+        AS rutas FROM public.ruta_turistica r;
 CREATE TEMP VIEW estados_antes AS
-    SELECT (SELECT jsonb_agg(to_jsonb(v) ORDER BY v.codigo_via) FROM public.via v) AS vias,
-        (SELECT jsonb_agg(to_jsonb(h) ORDER BY h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito)
-            FROM public.hito h) AS hitos,
-        (SELECT jsonb_agg(to_jsonb(p) ORDER BY p.codigo_terminal) FROM public.parada_transporte p) AS paradas,
-        (SELECT jsonb_agg(to_jsonb(r) ORDER BY r.nombre_estado_origen, r.nombre_municipio_origen, r.nombre_ruta)
-            FROM public.ruta_turistica r) AS rutas;
+    SELECT vias, hitos, paradas, rutas
+    FROM control_vias CROSS JOIN control_hitos CROSS JOIN control_paradas CROSS JOIN control_rutas;
 CREATE TEMP TABLE estados_control AS SELECT * FROM estados_antes;
 
 DO $$
@@ -18,6 +24,12 @@ DECLARE
     restriccion text;
     cantidad bigint;
     detalle jsonb;
+    v_comprobacion_1 boolean;
+    v_comprobacion_2 boolean;
+    v_diferencias record;
+    v_comprobacion_3 boolean;
+    v_comprobacion_4 bigint;
+    v_comprobacion_5 boolean;
 BEGIN
     CALL public.sp_registrar_incidencia('VISITANTE','V-28451902',NULL,'2026-12-01 10:00:00-04','2026-12-01 10:00:00-04',
         'Charco sobre el acceso al bulevar de San Jacinto.', 'medio', 'VIA-CCS-01', NULL,NULL,NULL,NULL,folio_visitante);
@@ -26,18 +38,24 @@ BEGIN
         'bajo','VIA-CCS-01','Distrito Capital','Libertador','Catedral','Casa Natal del Libertador',folio_guia);
 
     ASSERT folio_visitante <> folio_guia;
-    ASSERT EXISTS (SELECT FROM public.reporte_incidencia WHERE nro_reporte = folio_visitante
+    PERFORM FROM public.reporte_incidencia WHERE nro_reporte = folio_visitante
         AND cedula_pasaporte_reporta = 'V-28451902' AND nro_rtn_reporta IS NULL AND estado_reporte = 'preliminar'
-        AND rif_gub_validador IS NULL AND prorroga_justificada IS NULL);
-    ASSERT EXISTS (SELECT FROM public.reporte_incidencia WHERE nro_reporte = folio_guia
+        AND rif_gub_validador IS NULL AND prorroga_justificada IS NULL;
+    v_comprobacion_1 := FOUND;
+    ASSERT v_comprobacion_1;
+    PERFORM FROM public.reporte_incidencia WHERE nro_reporte = folio_guia
         AND nro_rtn_reporta = 'RTN-CCS-1042' AND cod_licencia_reporta = 'LIC-MINTUR-881'
-        AND cedula_pasaporte_reporta IS NULL AND fecha_hora_deteccion = '2026-12-01 11:30:00');
+        AND cedula_pasaporte_reporta IS NULL AND fecha_hora_deteccion = '2026-12-01 11:30:00';
+    v_comprobacion_2 := FOUND;
+    ASSERT v_comprobacion_2;
     detalle := public.fn_detalle_incidencia_propia('GUIA_TURISTICO','RTN-CCS-1042','LIC-MINTUR-881',folio_guia);
     ASSERT detalle->>'deteccion' = '2026-12-01T15:30:00.000000Z' AND detalle->>'estado' = 'preliminar';
     ASSERT detalle->'hito'->>'nombreHito' = 'Casa Natal del Libertador';
     ASSERT public.fn_detalle_incidencia_propia('VISITANTE','V-28451902',NULL,folio_guia) IS NULL;
     ASSERT public.fn_detalle_incidencia_propia('GUIA_TURISTICO','RTN-CCS-1042','OTRA-LICENCIA',folio_guia) IS NULL;
-    ASSERT NOT EXISTS (SELECT * FROM estados_control EXCEPT SELECT * FROM estados_antes);
+    SELECT * INTO v_diferencias FROM estados_control EXCEPT SELECT * FROM estados_antes;
+    v_comprobacion_3 := FOUND;
+    ASSERT NOT v_comprobacion_3;
     SELECT count(*) INTO cantidad FROM public.reporte_incidencia;
 
     FOR caso IN SELECT * FROM (VALUES
@@ -76,7 +94,8 @@ BEGIN
             RAISE NOTICE 'Rechazo esperado % %', SQLSTATE, restriccion;
         END;
     END LOOP;
-    ASSERT (SELECT count(*) FROM public.reporte_incidencia) = cantidad;
+    SELECT count(*) INTO v_comprobacion_4 FROM public.reporte_incidencia;
+    ASSERT v_comprobacion_4 = cantidad;
     BEGIN
         UPDATE public.reporte_incidencia SET rif_gub_validador = 'G-20009876-1' WHERE nro_reporte = folio_visitante;
         RAISE EXCEPTION 'El estado preliminar no admite validador';
@@ -86,7 +105,9 @@ BEGIN
     END;
     ASSERT (public.fn_listar_incidencias_propias('VISITANTE','V-28451902',NULL,4,1,'Charco sobre','nroReporte',false)
         ->>'totalElements')::int = 1;
-    ASSERT NOT EXISTS (SELECT * FROM estados_control EXCEPT SELECT * FROM estados_antes);
+    SELECT * INTO v_diferencias FROM estados_control EXCEPT SELECT * FROM estados_antes;
+    v_comprobacion_5 := FOUND;
+    ASSERT NOT v_comprobacion_5;
     RAISE NOTICE 'Vías, hitos, paradas y rutas sin cambios';
 END $$;
 

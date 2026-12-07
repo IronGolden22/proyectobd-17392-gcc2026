@@ -7,6 +7,8 @@ DECLARE
     exp public.experiencia_promocional%ROWTYPE;
     nombre text;
     restriccion text;
+    v_comprobacion_1 bigint;
+    v_comprobacion_2 numeric;
 BEGIN
     IF current_database() <> 'rvz_correcciones' THEN
         RAISE EXCEPTION 'Usa una base desechable rvz_correcciones';
@@ -44,7 +46,8 @@ BEGIN
         GET STACKED DIAGNOSTICS restriccion = CONSTRAINT_NAME;
         ASSERT restriccion = 'chk_ruta_nombre_canonico';
     END;
-    ASSERT (SELECT count(*) FROM public.ruta_turistica WHERE nombre_ruta = ruta.nombre_ruta) = 2;
+    SELECT count(*) INTO v_comprobacion_1 FROM public.ruta_turistica WHERE nombre_ruta = ruta.nombre_ruta;
+    ASSERT v_comprobacion_1 = 2;
 
     SELECT * INTO STRICT exp FROM public.experiencia_promocional
     WHERE titulo_experiencia = 'Cata de Barlovento en San Jacinto';
@@ -73,8 +76,9 @@ BEGIN
         GET STACKED DIAGNOSTICS restriccion = CONSTRAINT_NAME;
         ASSERT restriccion = 'uq_exp_codigo_promocional';
     END;
-    ASSERT (SELECT total FROM public.fn_cotizar_experiencia(exp.titulo_experiencia,exp.fecha_activacion,1,
-        (statement_timestamp() AT TIME ZONE 'America/Caracas')::date, chr(9) || lower(exp.codigo_promocional))) = 544;
+    SELECT total INTO v_comprobacion_2 FROM public.fn_cotizar_experiencia(exp.titulo_experiencia,exp.fecha_activacion,1,
+        (statement_timestamp() AT TIME ZONE 'America/Caracas')::date, chr(9) || lower(exp.codigo_promocional));
+    ASSERT v_comprobacion_2 = 544;
 
     BEGIN
         UPDATE public.via SET codigo_via = codigo_via || chr(9) WHERE codigo_via = 'DEMO-CCS-SANAGUSTIN';

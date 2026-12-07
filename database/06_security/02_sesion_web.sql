@@ -1,9 +1,11 @@
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rvz_auth_owner') THEN
+    PERFORM FROM pg_roles WHERE rolname = 'rvz_auth_owner';
+    IF NOT FOUND THEN
         CREATE ROLE rvz_auth_owner NOLOGIN;
     END IF;
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rvz_app') THEN
+    PERFORM FROM pg_roles WHERE rolname = 'rvz_app';
+    IF NOT FOUND THEN
         CREATE ROLE rvz_app LOGIN;
     END IF;
 END

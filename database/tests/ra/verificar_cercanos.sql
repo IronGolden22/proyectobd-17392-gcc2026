@@ -4,6 +4,12 @@ BEGIN;
 DO $$
 DECLARE
     v_anclaje record;
+    v_comprobacion_1 numeric;
+    v_comprobacion_2 boolean;
+    v_comprobacion_3 numeric;
+    v_comprobacion_4 boolean;
+    v_comprobacion_5 numeric;
+    v_comprobacion_6 boolean;
 BEGIN
     SELECT * INTO STRICT v_anclaje
     FROM public.fn_buscar_anclajes_cercanos_3d(10.506082,-66.912688,909.8,25);
@@ -14,20 +20,29 @@ BEGIN
     ASSERT v_anclaje.tipo_medio = 'model/obj' AND v_anclaje.url = '/ra/casa-natal.obj';
     RAISE NOTICE 'OK posición exacta, datum aproximado, transformación y archivo';
 
-    ASSERT (SELECT distancia_3d_m FROM public.fn_buscar_anclajes_cercanos_3d(
-        10.506082,-66.912688,934.8,100)) = 25;
-    ASSERT NOT EXISTS (SELECT FROM public.fn_buscar_anclajes_cercanos_3d(
-        10.506082,-66.912688,934.81,100));
-    ASSERT (SELECT distancia_3d_m FROM public.fn_buscar_anclajes_cercanos_3d(
-        10.506082,-66.912688,914.8,5)) = 5;
-    ASSERT NOT EXISTS (SELECT FROM public.fn_buscar_anclajes_cercanos_3d(
-        10.506082,-66.912688,914.8,4.99));
+    SELECT distancia_3d_m INTO v_comprobacion_1 FROM public.fn_buscar_anclajes_cercanos_3d(
+        10.506082,-66.912688,934.8,100);
+    ASSERT v_comprobacion_1 = 25;
+    PERFORM FROM public.fn_buscar_anclajes_cercanos_3d(
+        10.506082,-66.912688,934.81,100);
+    v_comprobacion_2 := FOUND;
+    ASSERT NOT v_comprobacion_2;
+    SELECT distancia_3d_m INTO v_comprobacion_3 FROM public.fn_buscar_anclajes_cercanos_3d(
+        10.506082,-66.912688,914.8,5);
+    ASSERT v_comprobacion_3 = 5;
+    PERFORM FROM public.fn_buscar_anclajes_cercanos_3d(
+        10.506082,-66.912688,914.8,4.99);
+    v_comprobacion_4 := FOUND;
+    ASSERT NOT v_comprobacion_4;
     RAISE NOTICE 'OK separación vertical, bordes inclusivos y mínimo de radios';
 
-    ASSERT (SELECT distancia_3d_m FROM public.fn_buscar_anclajes_cercanos_3d(
-        10.506082,-66.912588,913.8,25)) BETWEEN 11 AND 12;
-    ASSERT NOT EXISTS (SELECT FROM public.fn_buscar_anclajes_cercanos_3d(
-        10.506082,-66.911688,909.8,1000));
+    SELECT distancia_3d_m INTO v_comprobacion_5 FROM public.fn_buscar_anclajes_cercanos_3d(
+        10.506082,-66.912588,913.8,25);
+    ASSERT v_comprobacion_5 BETWEEN 11 AND 12;
+    PERFORM FROM public.fn_buscar_anclajes_cercanos_3d(
+        10.506082,-66.911688,909.8,1000);
+    v_comprobacion_6 := FOUND;
+    ASSERT NOT v_comprobacion_6;
     RAISE NOTICE 'OK combinación horizontal y vertical, y exclusión horizontal';
 
     BEGIN
@@ -85,10 +100,17 @@ UPDATE public.hito SET altitud_msnm = 1000
 WHERE (nombre_estado,nombre_municipio,nombre_parroquia,nombre_hito) =
       ('Distrito Capital','Libertador','Catedral','Casa Natal del Libertador');
 DO $$
+DECLARE
+    v_comprobacion_1 boolean;
+    v_comprobacion_2 boolean;
 BEGIN
-    ASSERT EXISTS (SELECT FROM public.fn_buscar_anclajes_cercanos_3d(10.506082,-66.912688,1001.8,1)
-        WHERE codigo_recurso_3d = 'AR-CASA-NATAL-PATIO-01' AND distancia_3d_m = 0);
-    ASSERT NOT EXISTS (SELECT FROM public.fn_buscar_anclajes_cercanos_3d(10.506082,-66.912688,909.8,25));
+    PERFORM FROM public.fn_buscar_anclajes_cercanos_3d(10.506082,-66.912688,1001.8,1)
+        WHERE codigo_recurso_3d = 'AR-CASA-NATAL-PATIO-01' AND distancia_3d_m = 0;
+    v_comprobacion_1 := FOUND;
+    ASSERT v_comprobacion_1;
+    PERFORM FROM public.fn_buscar_anclajes_cercanos_3d(10.506082,-66.912688,909.8,25);
+    v_comprobacion_2 := FOUND;
+    ASSERT NOT v_comprobacion_2;
     RAISE NOTICE 'OK la altura absoluta se deriva de la altitud actual del hito';
 END;
 $$;

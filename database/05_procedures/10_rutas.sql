@@ -1,4 +1,4 @@
-CREATE PROCEDURE public.sp_guardar_via(
+CREATE OR REPLACE PROCEDURE public.sp_guardar_via(
     IN p_codigo text, IN p_nombre text, IN p_tipo text, IN p_terreno text,
     IN p_desnivel numeric, IN p_estado text, IN p_modos jsonb, IN p_crear boolean,
     OUT codigo_via_guardado text
@@ -11,9 +11,8 @@ BEGIN
         OR jsonb_typeof(p_modos) IS DISTINCT FROM 'array' THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Datos de vía inválidos';
     END IF;
-    IF jsonb_array_length(p_modos) > 4 OR EXISTS (
-        SELECT FROM jsonb_array_elements(p_modos) AS m(valor) WHERE jsonb_typeof(valor) <> 'string'
-    ) THEN
+    PERFORM FROM jsonb_array_elements(p_modos) AS m(valor) WHERE jsonb_typeof(valor) <> 'string';
+    IF jsonb_array_length(p_modos) > 4 OR FOUND THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Lista de modos inválida';
     END IF;
 
@@ -35,7 +34,7 @@ BEGIN
 END;
 $$;
 
-CREATE PROCEDURE public.sp_eliminar_via(IN p_codigo text, OUT eliminada boolean)
+CREATE OR REPLACE PROCEDURE public.sp_eliminar_via(IN p_codigo text, OUT eliminada boolean)
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog
 AS $$

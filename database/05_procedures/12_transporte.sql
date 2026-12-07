@@ -1,14 +1,13 @@
-CREATE PROCEDURE public.sp_guardar_parada(IN p public.parada_transporte, IN p_cercanias jsonb,
+CREATE OR REPLACE PROCEDURE public.sp_guardar_parada(IN p public.parada_transporte, IN p_cercanias jsonb,
     IN p_crear boolean, OUT guardada text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 BEGIN
     IF p_crear IS NULL OR jsonb_typeof(p_cercanias) IS DISTINCT FROM 'array' THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Datos de parada o cercanías inválidos';
     END IF;
-    IF jsonb_array_length(p_cercanias) > 100 OR EXISTS (
-        SELECT FROM jsonb_array_elements(p_cercanias) AS e(valor)
-        WHERE jsonb_typeof(valor) <> 'object' OR jsonb_typeof(valor->'hito') IS DISTINCT FROM 'object'
-    ) THEN
+    PERFORM FROM jsonb_array_elements(p_cercanias) AS e(valor)
+        WHERE jsonb_typeof(valor) <> 'object' OR jsonb_typeof(valor->'hito') IS DISTINCT FROM 'object';
+    IF jsonb_array_length(p_cercanias) > 100 OR FOUND THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Cercanías inválidas';
     END IF;
 
@@ -44,7 +43,7 @@ EXCEPTION WHEN data_exception THEN
 END;
 $$;
 
-CREATE PROCEDURE public.sp_eliminar_parada(IN p_codigo text, OUT eliminada boolean)
+CREATE OR REPLACE PROCEDURE public.sp_eliminar_parada(IN p_codigo text, OUT eliminada boolean)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE v_constraint text;
 BEGIN

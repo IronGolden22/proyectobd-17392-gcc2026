@@ -3,32 +3,33 @@
 DO $$
 DECLARE
     rol_incompatible name;
+    objeto_propio integer;
 BEGIN
-    SELECT rolname INTO rol_incompatible
-    FROM pg_catalog.pg_roles
+    SELECT r.rolname INTO rol_incompatible
+    FROM pg_catalog.pg_roles r
+    LEFT JOIN pg_catalog.pg_auth_members m ON m.member = r.oid
     WHERE rolname IN ('rvz_app','rvz_auth_owner','rvz_rutas_owner','rvz_ra_owner',
         'rvz_promociones_owner','rvz_incidencias_owner')
     AND (rolcanlogin IS DISTINCT FROM (rolname = 'rvz_app')
         OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls
-        OR EXISTS (SELECT FROM pg_catalog.pg_auth_members m WHERE m.member = pg_roles.oid))
+        OR m.member IS NOT NULL)
     ORDER BY rolname
     LIMIT 1;
     IF FOUND THEN
         RAISE EXCEPTION 'El rol técnico % tiene atributos o membresías incompatibles', rol_incompatible;
     END IF;
-    IF EXISTS (
-        SELECT FROM pg_catalog.pg_class c JOIN pg_catalog.pg_roles r ON r.oid = c.relowner
+    SELECT 1 INTO objeto_propio FROM pg_catalog.pg_class c JOIN pg_catalog.pg_roles r ON r.oid = c.relowner
         WHERE r.rolname = 'rvz_app' AND c.relnamespace = 'public'::regnamespace
-    ) OR EXISTS (
-        SELECT FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_roles r ON r.oid = p.proowner
+        UNION ALL
+        SELECT 1 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_roles r ON r.oid = p.proowner
         WHERE r.rolname = 'rvz_app' AND p.pronamespace = 'public'::regnamespace
-    ) OR EXISTS (
-        SELECT FROM pg_catalog.pg_namespace n JOIN pg_catalog.pg_roles r ON r.oid = n.nspowner
+        UNION ALL
+        SELECT 1 FROM pg_catalog.pg_namespace n JOIN pg_catalog.pg_roles r ON r.oid = n.nspowner
         WHERE r.rolname = 'rvz_app' AND n.nspname = 'public'
-    ) OR EXISTS (
-        SELECT FROM pg_catalog.pg_database d JOIN pg_catalog.pg_roles r ON r.oid = d.datdba
-        WHERE r.rolname = 'rvz_app' AND d.datname = current_database()
-    ) THEN
+        UNION ALL
+        SELECT 1 FROM pg_catalog.pg_database d JOIN pg_catalog.pg_roles r ON r.oid = d.datdba
+        WHERE r.rolname = 'rvz_app' AND d.datname = current_database();
+    IF FOUND THEN
         RAISE EXCEPTION 'rvz_app no puede ser propietario de la base ni de los objetos de public';
     END IF;
 END;

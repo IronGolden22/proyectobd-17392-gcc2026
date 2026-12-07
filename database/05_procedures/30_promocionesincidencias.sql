@@ -28,7 +28,8 @@ BEGIN
     IF jsonb_typeof(p_hitos) IS DISTINCT FROM 'array' THEN
         RAISE SQLSTATE 'RV001' USING MESSAGE = 'Envía una lista de hitos.';
     END IF;
-    IF EXISTS (SELECT FROM jsonb_array_elements(p_hitos) x WHERE jsonb_typeof(x) <> 'object') THEN
+    PERFORM FROM jsonb_array_elements(p_hitos) x WHERE jsonb_typeof(x) <> 'object';
+    IF FOUND THEN
         RAISE SQLSTATE 'RV001' USING MESSAGE = 'Cada hito debe tener su clave territorial.';
     END IF;
     IF p_porcentaje NOT BETWEEN 0 AND 100 OR p_precio < 0 OR p_precio >= 10000000000

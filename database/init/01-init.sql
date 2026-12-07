@@ -1725,7 +1725,7 @@ AS $$
 $$;
 
 -- Adaptadores de autenticación del login técnico web.
-CREATE FUNCTION public.fn_iniciar_sesion_web(
+CREATE OR REPLACE FUNCTION public.fn_iniciar_sesion_web(
     p_id varchar, p_contrasena text, p_licencia varchar
 ) RETURNS TABLE (tipo_actor varchar, nombre_mostrar varchar)
 LANGUAGE sql STABLE SECURITY DEFINER
@@ -1736,23 +1736,26 @@ AS $$
     WHERE a.autenticado
 $$;
 
-CREATE FUNCTION public.fn_sesion_web_activa(p_tipo varchar, p_id varchar, p_licencia varchar)
+CREATE OR REPLACE FUNCTION public.fn_sesion_web_activa(p_tipo varchar, p_id varchar, p_licencia varchar)
 RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER
+LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp
 AS $$
-    SELECT CASE p_tipo
-        WHEN 'VISITANTE' THEN EXISTS (
-            SELECT FROM public.visitante WHERE cedula_pasaporte = p_id AND estado_cuenta = 'activa')
-        WHEN 'GUIA_TURISTICO' THEN EXISTS (
-            SELECT FROM public.guia_turistico WHERE nro_rtn = p_id AND cod_licencia = p_licencia
-            AND estado_cuenta = 'activa')
-        WHEN 'COMERCIO_ALIADO' THEN EXISTS (
-            SELECT FROM public.comercio_aliado WHERE rif = p_id AND estado_cuenta = 'activa')
-        WHEN 'ENTE_PUBLICO' THEN EXISTS (
-            SELECT FROM public.ente_publico WHERE rif_gubernamental = p_id AND estado_cuenta = 'activa')
-        ELSE false
-    END
+BEGIN
+    CASE p_tipo
+        WHEN 'VISITANTE' THEN
+            PERFORM FROM public.visitante WHERE cedula_pasaporte = p_id AND estado_cuenta = 'activa';
+        WHEN 'GUIA_TURISTICO' THEN
+            PERFORM FROM public.guia_turistico WHERE nro_rtn = p_id AND cod_licencia = p_licencia
+                AND estado_cuenta = 'activa';
+        WHEN 'COMERCIO_ALIADO' THEN
+            PERFORM FROM public.comercio_aliado WHERE rif = p_id AND estado_cuenta = 'activa';
+        WHEN 'ENTE_PUBLICO' THEN
+            PERFORM FROM public.ente_publico WHERE rif_gubernamental = p_id AND estado_cuenta = 'activa';
+        ELSE RETURN false;
+    END CASE;
+    RETURN FOUND;
+END;
 $$;
 
 
@@ -3053,10 +3056,12 @@ TO rol_admin_patrimonial, rol_ente_publico, rol_admin_sistema;
 
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rvz_auth_owner') THEN
+    PERFORM FROM pg_roles WHERE rolname = 'rvz_auth_owner';
+    IF NOT FOUND THEN
         CREATE ROLE rvz_auth_owner NOLOGIN;
     END IF;
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rvz_app') THEN
+    PERFORM FROM pg_roles WHERE rolname = 'rvz_app';
+    IF NOT FOUND THEN
         CREATE ROLE rvz_app LOGIN;
     END IF;
 END
@@ -3299,11 +3304,9 @@ CREATE INDEX ix_incidencia_hito ON public.reporte_incidencia
 -- RE-08: una parada se ofrece si está activa y su vía adyacente habilitada.
 CREATE OR REPLACE FUNCTION public.fn_parada_disponible_transbordo(p_codigo text)
 RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
-    SELECT EXISTS (
-        SELECT FROM public.parada_transporte p
+    SELECT count(*) > 0 FROM public.parada_transporte p
         JOIN public.via v ON v.codigo_via = p.codigo_via
-        WHERE p.codigo_terminal = p_codigo AND p.estado_disponib = 'activa' AND v.estado_via = 'habilitada'
-    );
+        WHERE p.codigo_terminal = p_codigo AND p.estado_disponib = 'activa' AND v.estado_via = 'habilitada';
 $$;
 
 CREATE OR REPLACE FUNCTION public.fn_detalle_via(p_codigo text)
@@ -3316,10 +3319,11 @@ SET search_path = pg_catalog
 AS $$
     SELECT v.codigo_via, v.nombre_via, v.tipo_via, v.condicion_terreno,
            v.desnivel_pendiente_3d, v.estado_via,
-           ARRAY(SELECT m.modos_recorrido::text FROM public.modo_recorrido_via m
-                 WHERE m.codigo_via = v.codigo_via ORDER BY m.modos_recorrido)
-    FROM public.via v
-    WHERE p_codigo IS NULL OR v.codigo_via = p_codigo;
+           coalesce(array_agg(m.modos_recorrido::text ORDER BY m.modos_recorrido)
+               FILTER (WHERE m.codigo_via IS NOT NULL), ARRAY[]::text[])
+    FROM public.via v LEFT JOIN public.modo_recorrido_via m USING (codigo_via)
+    WHERE p_codigo IS NULL OR v.codigo_via = p_codigo
+    GROUP BY v.codigo_via;
 $$;
 
 CREATE OR REPLACE FUNCTION public.fn_listar_vias(
@@ -3330,6 +3334,17 @@ RETURNS TABLE (resultado jsonb)
 LANGUAGE plpgsql STABLE
 SET search_path = pg_catalog
 AS $$
+DECLARE
+    consulta text := $filtro$
+        FROM public.fn_detalle_via(NULL) v
+        WHERE ($1 IS NULL OR strpos(lower(concat_ws(' ', "codigoVia", "nombreVia",
+            "tipoVia", "condicionTerreno", "estadoVia", modos::text)), lower($1)) > 0)
+            AND ($4 IS NULL OR "tipoVia" = $4) AND ($5 IS NULL OR "estadoVia" = $5)
+            AND ($6 IS NULL OR $6 = ANY(modos))
+    $filtro$;
+    total bigint;
+    fila jsonb;
+    items jsonb := '[]';
 BEGIN
     IF p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100
         OR p_columna IS NULL OR p_columna NOT IN ('codigoVia','nombreVia','tipoVia',
@@ -3337,24 +3352,17 @@ BEGIN
         OR p_sentido IS NULL OR p_sentido NOT IN ('asc','desc') THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Paginación u orden inválido';
     END IF;
-    RETURN QUERY EXECUTE format($query$
-        WITH filtradas AS (
-            SELECT * FROM public.fn_detalle_via(NULL)
-            WHERE ($1 IS NULL OR strpos(lower(concat_ws(' ', "codigoVia", "nombreVia",
-                "tipoVia", "condicionTerreno", "estadoVia", modos::text)), lower($1)) > 0)
-                AND ($4 IS NULL OR "tipoVia" = $4)
-                AND ($5 IS NULL OR "estadoVia" = $5)
-                AND ($6 IS NULL OR $6 = ANY(modos))
-        ), pagina AS (
-            SELECT * FROM filtradas ORDER BY %1$I %2$s, "codigoVia"
-            LIMIT $2 OFFSET ($2::bigint * $3)
-        )
-        SELECT jsonb_build_object(
-            'items', COALESCE((SELECT jsonb_agg(to_jsonb(pagina) ORDER BY %1$I %2$s, "codigoVia")
-                               FROM pagina), '[]'::jsonb),
-            'page', $3, 'size', $2, 'totalElements', (SELECT count(*) FROM filtradas))
-    $query$, p_columna, p_sentido)
-    USING p_q, p_size, p_page, p_tipo, p_estado, p_modo;
+    EXECUTE 'SELECT count(*) ' || consulta
+        INTO total USING p_q, p_size, p_page, p_tipo, p_estado, p_modo;
+    FOR fila IN EXECUTE format(
+        $pagina$SELECT to_jsonb(v) $pagina$ || consulta ||
+        ' ORDER BY %I %s, "codigoVia" LIMIT $2 OFFSET ($3::bigint * $2)',
+        p_columna, p_sentido) USING p_q, p_size, p_page, p_tipo, p_estado, p_modo
+    LOOP
+        items := items || jsonb_build_array(fila);
+    END LOOP;
+    RETURN QUERY SELECT jsonb_build_object('page', p_page, 'size', p_size,
+        'totalElements', total, 'items', items);
 END;
 $$;
 
@@ -3419,7 +3427,7 @@ BEGIN
                        THEN 'PARADA_INDISPONIBLE'
                END AS problema
         INTO punto
-        FROM (SELECT 1) AS origen
+        FROM (VALUES (1)) AS origen
         LEFT JOIN public.via v ON v.codigo_via = paso."codigoVia"
         LEFT JOIN public.modo_recorrido_via m ON m.codigo_via = v.codigo_via AND m.modos_recorrido = p_modo
         LEFT JOIN public.hito h ON (h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito)
@@ -3477,12 +3485,12 @@ AS $$
         FROM puntos
         WHERE p_q IS NULL OR strpos(lower(nombre || ' ' || clave), lower(p_q)) > 0
     )
-    SELECT jsonb_build_object('items', coalesce((SELECT
-        jsonb_agg(to_jsonb(f) - 'posicion' ORDER BY posicion)
-        FROM filtrados f
-        WHERE posicion > p_page::bigint * p_size AND posicion <= (p_page::bigint + 1) * p_size),
-        '[]'::jsonb), 'page', p_page, 'size', p_size, 'totalElements', (SELECT count(*) FROM filtrados))
-    WHERE p_page >= 0 AND p_size BETWEEN 1 AND 100 AND p_desc IS NOT NULL;
+    SELECT jsonb_build_object('items', coalesce(
+        jsonb_agg(to_jsonb(f) - 'posicion' ORDER BY posicion) FILTER (
+            WHERE posicion > p_page::bigint * p_size AND posicion <= (p_page::bigint + 1) * p_size),
+        '[]'::jsonb), 'page', p_page, 'size', p_size, 'totalElements', count(*))
+    FROM filtrados f
+    HAVING p_page >= 0 AND p_size BETWEEN 1 AND 100 AND p_desc IS NOT NULL;
 $$;
 
 -- Disponibilidad operativa actual. El esquema carece de topología vial.
@@ -3534,17 +3542,19 @@ $$;
 CREATE OR REPLACE FUNCTION public.fn_validar_estructura_ruta(p_estado text,p_municipio text,p_nombre text)
 RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog AS $$
 DECLARE
+    v_fija boolean;
     v_count bigint;
     v_max integer;
 BEGIN
-    IF NOT EXISTS (SELECT FROM public.ruta_turistica
-        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)) THEN
-        RETURN;
-    END IF;
-    IF (EXISTS (SELECT FROM public.ruta_fija
-        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)))
-        = (EXISTS (SELECT FROM public.ruta_dinamica
-        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre))) THEN
+    PERFORM FROM public.ruta_turistica
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    IF NOT FOUND THEN RETURN; END IF;
+    PERFORM FROM public.ruta_fija
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    v_fija := FOUND;
+    PERFORM FROM public.ruta_dinamica
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    IF v_fija = FOUND THEN
         RAISE EXCEPTION USING ERRCODE = '23514', CONSTRAINT = 'chk_ruta_especializacion',
             MESSAGE = 'La ruta requiere exactamente un subtipo';
     END IF;
@@ -3570,8 +3580,9 @@ BEGIN
         IF NOT FOUND THEN RETURN false; END IF;
     END IF;
     IF p_tipo = 'fijas' THEN
-        RETURN EXISTS (SELECT FROM public.ruta_fija WHERE
-            (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre));
+        PERFORM FROM public.ruta_fija WHERE
+            (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+        RETURN FOUND;
     END IF;
     SELECT cedula_pasaporte_creador INTO v_creador FROM public.ruta_dinamica WHERE
         (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
@@ -3627,6 +3638,17 @@ CREATE OR REPLACE FUNCTION public.fn_listar_rutas(p_tipo text,p_actor text,p_pag
     p_q text,p_campo text,p_sentido text,p_estado text,p_municipio text,p_categoria text)
 RETURNS TABLE (resultado jsonb)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    consulta text := $filtro$
+        FROM public.fn_resumen_rutas($1,$2) r
+        WHERE ($3 IS NULL OR strpos(lower(concat_ws(' ', "estadoOrigen","municipioOrigen",
+            "nombreRuta","categoriaTematica","nivelDificultad")), lower($3)) > 0)
+            AND ($6 IS NULL OR "estadoOrigen" = $6) AND ($7 IS NULL OR "municipioOrigen" = $7)
+            AND ($8 IS NULL OR "categoriaTematica" = $8)
+    $filtro$;
+    total bigint;
+    fila jsonb;
+    items jsonb := '[]';
 BEGIN
     IF p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100
         OR p_campo IS NULL OR p_campo NOT IN ('estadoOrigen','municipioOrigen','nombreRuta','duracionEstimada',
@@ -3634,22 +3656,17 @@ BEGIN
         OR p_sentido IS NULL OR p_sentido NOT IN ('asc','desc') THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Paginación u orden inválido';
     END IF;
-    RETURN QUERY EXECUTE format($q$
-        WITH filtradas AS (
-            SELECT * FROM public.fn_resumen_rutas($1,$2)
-            WHERE ($3 IS NULL OR strpos(lower(concat_ws(' ', "estadoOrigen","municipioOrigen",
-                "nombreRuta","categoriaTematica","nivelDificultad")),lower($3)) > 0)
-                AND ($6 IS NULL OR "estadoOrigen" = $6)
-                AND ($7 IS NULL OR "municipioOrigen" = $7)
-                AND ($8 IS NULL OR "categoriaTematica" = $8)
-        ), pagina AS (
-            SELECT * FROM filtradas ORDER BY %1$I %2$s,"estadoOrigen","municipioOrigen","nombreRuta"
-            LIMIT $5 OFFSET ($4::bigint * $5)
-        )
-        SELECT jsonb_build_object('page',$4,'size',$5,'totalElements',(SELECT count(*) FROM filtradas),
-            'items',coalesce((SELECT jsonb_agg(to_jsonb(pagina) ORDER BY %1$I %2$s,
-                "estadoOrigen","municipioOrigen","nombreRuta") FROM pagina),'[]'::jsonb))
-    $q$,p_campo,p_sentido) USING p_tipo,p_actor,p_q,p_page,p_size,p_estado,p_municipio,p_categoria;
+    EXECUTE 'SELECT count(*) ' || consulta
+        INTO total USING p_tipo,p_actor,p_q,p_page,p_size,p_estado,p_municipio,p_categoria;
+    FOR fila IN EXECUTE format(
+        $pagina$SELECT to_jsonb(r) $pagina$ || consulta ||
+        ' ORDER BY %I %s, "estadoOrigen","municipioOrigen","nombreRuta" LIMIT $5 OFFSET ($4::bigint * $5)',
+        p_campo, p_sentido) USING p_tipo,p_actor,p_q,p_page,p_size,p_estado,p_municipio,p_categoria
+    LOOP
+        items := items || jsonb_build_array(fila);
+    END LOOP;
+    RETURN QUERY SELECT jsonb_build_object('page', p_page, 'size', p_size,
+        'totalElements', total, 'items', items);
 END;
 $$;
 
@@ -3665,21 +3682,23 @@ BEGIN
         'preferenciaTransporte',d.pref_transporte,
         'fechaGeneracion',to_char((d.fecha_generacion AT TIME ZONE 'America/Caracas')
             AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US') || 'Z',
-        'pasos', (SELECT jsonb_agg(jsonb_build_object(
+        'pasos', jsonb_agg(jsonb_build_object(
             'orden',p.nro_orden_secuencia,'codigoVia',p.codigo_via,'codigoTerminal',p.codigo_terminal,
             'tiempoEstanciaMin',p.tiempo_estancia_min,'estado',public.fn_estado_paso_ruta(p,d.pref_transporte),
             'hito',CASE WHEN p.nombre_hito IS NOT NULL THEN jsonb_build_object(
                 'estado',p.nombre_estado_hito,'municipio',p.nombre_municipio_hito,
                 'parroquia',p.nombre_parroquia_hito,'nombreHito',p.nombre_hito) END
-        ) ORDER BY p.nro_orden_secuencia) FROM public.paso_itinerario p
-            WHERE (p.nombre_estado_origen,p.nombre_municipio_origen,p.nombre_ruta) = (p_estado,p_municipio,p_nombre))
+        ) ORDER BY p.nro_orden_secuencia) FILTER (WHERE p.nro_orden_secuencia IS NOT NULL)
     )
     FROM public.fn_resumen_rutas(p_tipo,p_actor) r
     LEFT JOIN public.ruta_fija f ON (f.nombre_estado_origen,f.nombre_municipio_origen,f.nombre_ruta) =
         (r."estadoOrigen",r."municipioOrigen",r."nombreRuta")
     LEFT JOIN public.ruta_dinamica d ON (d.nombre_estado_origen,d.nombre_municipio_origen,d.nombre_ruta) =
         (r."estadoOrigen",r."municipioOrigen",r."nombreRuta")
-    WHERE (r."estadoOrigen",r."municipioOrigen",r."nombreRuta") = (p_estado,p_municipio,p_nombre);
+    LEFT JOIN public.paso_itinerario p ON (p.nombre_estado_origen,p.nombre_municipio_origen,p.nombre_ruta) =
+        (r."estadoOrigen",r."municipioOrigen",r."nombreRuta")
+    WHERE (r."estadoOrigen",r."municipioOrigen",r."nombreRuta") = (p_estado,p_municipio,p_nombre)
+    GROUP BY to_jsonb(r), f.fecha_curaduria, f.resena_experto, d.pref_transporte, d.fecha_generacion;
 END;
 $$;
 
@@ -3687,6 +3706,17 @@ CREATE OR REPLACE FUNCTION public.fn_historial_ruta(p_estado text,p_municipio te
     p_page integer,p_size integer,p_q text,p_campo text,p_sentido text)
 RETURNS TABLE (resultado jsonb)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    consulta text := $filtro$
+        FROM public.recorrido_realizado
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = ($1,$2,$3)
+            AND ($6 IS NULL OR strpos(concat_ws(' ',fecha_hora_inicio,fecha_hora_fin,
+                CASE WHEN completado THEN 'completado' ELSE 'pendiente' END),lower($6)) > 0)
+    $filtro$;
+    total bigint;
+    fila jsonb;
+    items jsonb := '[]';
+    completados bigint;
 BEGIN
     IF p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100
         OR p_campo IS NULL OR p_campo NOT IN ('fechaInicio','fechaFin','completado')
@@ -3697,49 +3727,52 @@ BEGIN
         AND NOT public.fn_ruta_autorizar(p_estado,p_municipio,p_nombre,'dinamicas',p_actor,false) THEN
         RETURN;
     END IF;
-    RETURN QUERY EXECUTE format($q$
-        WITH filtrados AS (
-            SELECT fecha_hora_inicio AS "fechaInicio",fecha_hora_fin AS "fechaFin",
-                completado,cedula_pasaporte AS clave
-            FROM public.recorrido_realizado
-            WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = ($1,$2,$3)
-                AND ($6 IS NULL OR strpos(concat_ws(' ',fecha_hora_inicio,fecha_hora_fin,
-                    CASE WHEN completado THEN 'completado' ELSE 'pendiente' END),lower($6)) > 0)
-        ), pagina AS (
-            SELECT * FROM filtrados ORDER BY %1$I %2$s,"fechaInicio",clave
-            LIMIT $5 OFFSET ($4::bigint * $5)
-        )
-        SELECT jsonb_build_object('page',$4,'size',$5,'totalElements',(SELECT count(*) FROM filtrados),
-            'totalCompletados',(SELECT count(*) FROM filtrados WHERE completado),
-            'items',coalesce((SELECT jsonb_agg(jsonb_build_object(
-                'fechaInicio',to_char(("fechaInicio" AT TIME ZONE 'America/Caracas') AT TIME ZONE 'UTC',
-                    'YYYY-MM-DD"T"HH24:MI:SS.US') || 'Z',
-                'fechaFin',to_char(("fechaFin" AT TIME ZONE 'America/Caracas') AT TIME ZONE 'UTC',
-                    'YYYY-MM-DD"T"HH24:MI:SS.US') || 'Z',
-                'completado',completado
-            ) ORDER BY %1$I %2$s,"fechaInicio",clave) FROM pagina),'[]'::jsonb))
-    $q$,p_campo,p_sentido) USING p_estado,p_municipio,p_nombre,p_page,p_size,p_q;
+    EXECUTE 'SELECT count(*), count(*) FILTER (WHERE completado) ' || consulta
+        INTO total, completados USING p_estado,p_municipio,p_nombre,p_page,p_size,p_q;
+    FOR fila IN EXECUTE format(
+        $pagina$SELECT jsonb_build_object(
+            'fechaInicio',to_char((fecha_hora_inicio AT TIME ZONE 'America/Caracas') AT TIME ZONE 'UTC',
+                'YYYY-MM-DD"T"HH24:MI:SS.US') || 'Z',
+            'fechaFin',to_char((fecha_hora_fin AT TIME ZONE 'America/Caracas') AT TIME ZONE 'UTC',
+                'YYYY-MM-DD"T"HH24:MI:SS.US') || 'Z',
+            'completado',completado) $pagina$ || consulta ||
+        ' ORDER BY %I %s, fecha_hora_inicio,cedula_pasaporte LIMIT $5 OFFSET ($4::bigint * $5)',
+        CASE p_campo WHEN 'fechaInicio' THEN 'fecha_hora_inicio' WHEN 'fechaFin' THEN 'fecha_hora_fin' ELSE 'completado' END, p_sentido) USING p_estado,p_municipio,p_nombre,p_page,p_size,p_q
+    LOOP
+        items := items || jsonb_build_array(fila);
+    END LOOP;
+    RETURN QUERY SELECT jsonb_build_object('page', p_page, 'size', p_size,
+        'totalElements', total, 'items', items, 'totalCompletados', completados);
 END;
 $$;
 
 CREATE OR REPLACE FUNCTION public.fn_listar_origenes_ruta(p_page integer,p_size integer,p_q text,p_desc boolean)
 RETURNS TABLE (resultado jsonb)
-LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
-    WITH filtrados AS (
-        SELECT nombre_estado AS "estadoOrigen",nombre_municipio AS "municipioOrigen",
-            row_number() OVER (ORDER BY CASE WHEN p_desc THEN nombre_municipio END DESC,
-                CASE WHEN NOT p_desc THEN nombre_municipio END, nombre_estado, nombre_municipio) AS posicion
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    total bigint;
+    fila record;
+    items jsonb := '[]';
+BEGIN
+    IF (p_page >= 0 AND p_size BETWEEN 1 AND 100 AND p_desc IS NOT NULL) IS NOT TRUE THEN RETURN; END IF;
+    SELECT count(*) INTO total FROM public.municipio
+    WHERE p_q IS NULL OR strpos(lower(concat_ws(' ', nombre_municipio, nombre_estado)), lower(p_q)) > 0;
+    FOR fila IN
+        SELECT nombre_estado AS "estadoOrigen", nombre_municipio AS "municipioOrigen"
         FROM public.municipio
-        WHERE p_q IS NULL OR strpos(lower(concat_ws(' ',nombre_municipio,nombre_estado)),lower(p_q)) > 0
-    )
-    SELECT jsonb_build_object('page',p_page,'size',p_size,'totalElements',(SELECT count(*) FROM filtrados),
-        'items',coalesce((SELECT jsonb_agg(to_jsonb(f) - 'posicion' ORDER BY posicion)
-            FROM filtrados f WHERE posicion > p_page::bigint*p_size AND posicion <= (p_page::bigint+1)*p_size),
-            '[]'::jsonb))
-    WHERE p_page >= 0 AND p_size BETWEEN 1 AND 100 AND p_desc IS NOT NULL;
+        WHERE p_q IS NULL OR strpos(lower(concat_ws(' ', nombre_municipio, nombre_estado)), lower(p_q)) > 0
+        ORDER BY CASE WHEN p_desc THEN nombre_municipio END DESC,
+            CASE WHEN NOT p_desc THEN nombre_municipio END, nombre_estado, nombre_municipio
+        LIMIT p_size OFFSET (p_page::bigint * p_size)
+    LOOP
+        items := items || jsonb_build_array(to_jsonb(fila));
+    END LOOP;
+    RETURN QUERY SELECT jsonb_build_object('page', p_page, 'size', p_size,
+        'totalElements', total, 'items', items);
+END;
 $$;
 
-CREATE FUNCTION public.fn_resumen_paradas(p_codigo text)
+CREATE OR REPLACE FUNCTION public.fn_resumen_paradas(p_codigo text)
 RETURNS TABLE ("codigoTerminal" varchar, "nombreDescriptivo" varchar, "modalidadTransporte" varchar,
     "tarifaBasicaBs" numeric, "nivelAccesibilidad" varchar, "latitud" numeric, "longitud" numeric,
     "altitudMsnm" numeric, "horaApertura" time, "horaCierre" time, "estadoDisponibilidad" varchar,
@@ -3756,24 +3789,39 @@ LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
     WHERE p_codigo IS NULL OR p.codigo_terminal = p_codigo;
 $$;
 
-CREATE FUNCTION public.fn_detalle_parada(p_codigo text)
+CREATE OR REPLACE FUNCTION public.fn_detalle_parada(p_codigo text)
 RETURNS TABLE (resultado jsonb)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
     SELECT to_jsonb(p) || jsonb_build_object('tarifaBasicaBs', p."tarifaBasicaBs"::text,
-        'cercanias', coalesce((SELECT jsonb_agg(jsonb_build_object(
+        'cercanias', coalesce(jsonb_agg(jsonb_build_object(
             'hito', jsonb_build_object('estado', c.nombre_estado, 'municipio', c.nombre_municipio,
                 'parroquia', c.nombre_parroquia, 'nombreHito', c.nombre_hito),
             'distanciaMetros', c.distancia_metros
         ) ORDER BY c.nombre_estado, c.nombre_municipio, c.nombre_parroquia, c.nombre_hito)
-        FROM public.parada_cercana_hito c WHERE c.codigo_terminal = p."codigoTerminal"), '[]'::jsonb))
-    FROM public.fn_resumen_paradas(p_codigo) p;
+        FILTER (WHERE c.codigo_terminal IS NOT NULL), '[]'::jsonb))
+    FROM public.fn_resumen_paradas(p_codigo) p
+    LEFT JOIN public.parada_cercana_hito c ON c.codigo_terminal = p."codigoTerminal"
+    GROUP BY to_jsonb(p), p."tarifaBasicaBs";
 $$;
 
-CREATE FUNCTION public.fn_listar_paradas(p_page integer, p_size integer, p_q text,
+CREATE OR REPLACE FUNCTION public.fn_listar_paradas(p_page integer, p_size integer, p_q text,
     p_columna text, p_sentido text, p_modalidad text, p_accesibilidad text,
     p_equipamiento text, p_disponible boolean)
 RETURNS TABLE (resultado jsonb)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    consulta text := $filtro$
+        FROM public.fn_resumen_paradas(NULL) p
+        WHERE ($1 IS NULL OR strpos(lower(concat_ws(' ', "codigoTerminal","nombreDescriptivo",
+            "modalidadTransporte","nivelAccesibilidad","codigoVia","estadoDisponibilidad")), lower($1)) > 0)
+            AND ($4 IS NULL OR "modalidadTransporte" = $4)
+            AND ($5 IS NULL OR strpos(lower("nivelAccesibilidad"), lower($5)) > 0)
+            AND ($6 IS NULL OR (to_jsonb(p)->>$6)::boolean)
+            AND ($7 IS NULL OR "disponibleTransbordo" = $7)
+    $filtro$;
+    total bigint;
+    fila jsonb;
+    items jsonb := '[]';
 BEGIN
     IF p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100
         OR p_columna IS NULL OR p_columna NOT IN ('codigoTerminal','nombreDescriptivo','modalidadTransporte',
@@ -3785,28 +3833,21 @@ BEGIN
             'tieneTaquilla','vigilanciaPermanente','estacionamientoTransferencia')) THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Paginación, orden o equipamiento inválido';
     END IF;
-    RETURN QUERY EXECUTE format($q$
-        WITH filtradas AS (
-            SELECT * FROM public.fn_resumen_paradas(NULL) p
-            WHERE ($1 IS NULL OR strpos(lower(concat_ws(' ', "codigoTerminal","nombreDescriptivo",
-                "modalidadTransporte","nivelAccesibilidad","codigoVia","estadoDisponibilidad")), lower($1)) > 0)
-                AND ($4 IS NULL OR "modalidadTransporte" = $4)
-                AND ($5 IS NULL OR strpos(lower("nivelAccesibilidad"), lower($5)) > 0)
-                AND ($6 IS NULL OR (to_jsonb(p)->>$6)::boolean)
-                AND ($7 IS NULL OR "disponibleTransbordo" = $7)
-        ), pagina AS (
-            SELECT * FROM filtradas ORDER BY %1$I %2$s, "codigoTerminal" LIMIT $2 OFFSET ($3::bigint*$2)
-        )
-        SELECT jsonb_build_object('page',$3,'size',$2,'totalElements',(SELECT count(*) FROM filtradas),
-            'items',coalesce((SELECT jsonb_agg(to_jsonb(p) ||
-                jsonb_build_object('tarifaBasicaBs',p."tarifaBasicaBs"::text)
-                ORDER BY %1$I %2$s,"codigoTerminal") FROM pagina p),'[]'::jsonb))
-    $q$,p_columna,p_sentido)
-    USING p_q,p_size,p_page,p_modalidad,p_accesibilidad,p_equipamiento,p_disponible;
+    EXECUTE 'SELECT count(*) ' || consulta
+        INTO total USING p_q,p_size,p_page,p_modalidad,p_accesibilidad,p_equipamiento,p_disponible;
+    FOR fila IN EXECUTE format(
+        $pagina$SELECT to_jsonb(p) || jsonb_build_object('tarifaBasicaBs', p."tarifaBasicaBs"::text) $pagina$ || consulta ||
+        ' ORDER BY %I %s, "codigoTerminal" LIMIT $2 OFFSET ($3::bigint * $2)',
+        p_columna, p_sentido) USING p_q,p_size,p_page,p_modalidad,p_accesibilidad,p_equipamiento,p_disponible
+    LOOP
+        items := items || jsonb_build_array(fila);
+    END LOOP;
+    RETURN QUERY SELECT jsonb_build_object('page', p_page, 'size', p_size,
+        'totalElements', total, 'items', items);
 END;
 $$;
 
-CREATE VIEW public.v_ra_anclajes AS
+CREATE OR REPLACE VIEW public.v_ra_anclajes AS
 SELECT a.nombre_estado AS estado, a.nombre_municipio AS municipio,
        a.nombre_parroquia AS parroquia, a.nombre_hito AS "nombreHito",
        a.codigo_recurso_3d AS "codigoRecurso3d",
@@ -3817,16 +3858,16 @@ SELECT a.nombre_estado AS estado, a.nombre_municipio AS municipio,
 FROM public.punto_anclaje_ra a
 JOIN public.recurso_3d_ra r USING (codigo_recurso_3d);
 
-CREATE VIEW public.v_ra_hitos AS
+CREATE OR REPLACE VIEW public.v_ra_hitos AS
 SELECT nombre_estado AS estado, nombre_municipio AS municipio, nombre_parroquia AS parroquia,
        nombre_hito AS "nombreHito"
 FROM public.hito;
 
-CREATE VIEW public.v_ra_recursos AS
+CREATE OR REPLACE VIEW public.v_ra_recursos AS
 SELECT codigo_recurso_3d AS "codigoRecurso3d", nombre AS "nombreRecurso", tipo_medio AS "tipoMedio", url
 FROM public.recurso_3d_ra;
 
-CREATE FUNCTION public.fn_ra_listar(
+CREATE OR REPLACE FUNCTION public.fn_ra_listar(
     p_lista text, p_page integer, p_size integer, p_q text, p_campo text, p_sentido text,
     p_estado text, p_municipio text, p_parroquia text, p_hito text
 ) RETURNS jsonb
@@ -3838,7 +3879,10 @@ DECLARE
     v_campos text[];
     v_busqueda text;
     v_filtro text := '';
-    v_resultado jsonb;
+    v_consulta text;
+    v_total bigint;
+    v_fila jsonb;
+    v_items jsonb := '[]';
 BEGIN
     CASE p_lista
         WHEN 'anclajes' THEN
@@ -3865,24 +3909,22 @@ BEGIN
         RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Parámetros de listado inválidos';
     END IF;
 
-    EXECUTE format($consulta$
-        WITH filtrados AS (
-            SELECT * FROM public.%I
-            WHERE strpos(lower(concat_ws(' ', %s)), lower(coalesce($1, ''))) > 0 %s
-        ), pagina AS (
-            SELECT *, row_number() OVER (ORDER BY %I %s, %s) AS posicion FROM filtrados
-            ORDER BY posicion LIMIT $2 OFFSET $3
-        )
-        SELECT jsonb_build_object(
-            'items', coalesce((SELECT jsonb_agg(to_jsonb(p) - 'posicion' ORDER BY posicion) FROM pagina p), '[]'),
-            'totalElements', (SELECT count(*) FROM filtrados))
-        $consulta$, 'v_ra_' || p_lista, v_busqueda, v_filtro, p_campo, p_sentido, v_clave)
-    INTO v_resultado USING p_q, p_size, p_page::bigint * p_size, p_estado, p_municipio, p_parroquia, p_hito;
-    RETURN v_resultado || jsonb_build_object('page', p_page, 'size', p_size);
+    v_consulta := format(
+        $filtro$ FROM public.%I a WHERE strpos(lower(concat_ws(' ', %s)), lower(coalesce($1, ''))) > 0 %s$filtro$,
+        'v_ra_' || p_lista, v_busqueda, v_filtro);
+    EXECUTE 'SELECT count(*)' || v_consulta
+        INTO v_total USING p_q, p_size, p_page::bigint * p_size, p_estado, p_municipio, p_parroquia, p_hito;
+    FOR v_fila IN EXECUTE format('SELECT to_jsonb(a)%s ORDER BY %I %s, %s LIMIT $2 OFFSET $3',
+        v_consulta, p_campo, p_sentido, v_clave)
+        USING p_q, p_size, p_page::bigint * p_size, p_estado, p_municipio, p_parroquia, p_hito
+    LOOP
+        v_items := v_items || jsonb_build_array(v_fila);
+    END LOOP;
+    RETURN jsonb_build_object('items', v_items, 'totalElements', v_total, 'page', p_page, 'size', p_size);
 END;
 $$;
 
-CREATE FUNCTION public.fn_ra_detalle(text, text, text, text, text)
+CREATE OR REPLACE FUNCTION public.fn_ra_detalle(text, text, text, text, text)
 RETURNS SETOF public.v_ra_anclajes
 LANGUAGE sql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
@@ -3891,7 +3933,7 @@ AS $$
     WHERE (estado, municipio, parroquia, "nombreHito", "codigoRecurso3d") = ($1,$2,$3,$4,$5);
 $$;
 
-CREATE FUNCTION public.fn_buscar_anclajes_cercanos_3d(
+CREATE OR REPLACE FUNCTION public.fn_buscar_anclajes_cercanos_3d(
     p_latitud numeric, p_longitud numeric, p_altitud_msnm numeric, p_radio_max_m numeric
 )
 RETURNS TABLE (
@@ -3904,6 +3946,8 @@ RETURNS TABLE (
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 AS $$
+DECLARE
+    m record;
 BEGIN
     -- La envolvente vertical cubre el rango representable del hito más la altura relativa.
     IF (p_latitud BETWEEN -90 AND 90 AND p_longitud BETWEEN -180 AND 180
@@ -3912,8 +3956,7 @@ BEGIN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Posición o radio de consulta inválidos';
     END IF;
 
-    RETURN QUERY
-    WITH medidos AS MATERIALIZED (
+    FOR m IN
         SELECT a.*, h.altitud_msnm + a."altitudSueloM" AS altura_absoluta,
                public.fn_calcular_distancia_3d_m(
                    p_latitud, p_longitud, p_altitud_msnm,
@@ -3926,14 +3969,15 @@ BEGIN
         -- La separación vertical es una cota inferior de la distancia 3D.
         WHERE round(abs(p_altitud_msnm - (h.altitud_msnm + a."altitudSueloM")), 2)
              <= least(p_radio_max_m, a."radioActivacionM")
-    )
-    SELECT m.estado, m.municipio, m.parroquia, m."nombreHito", m."codigoRecurso3d",
+        ORDER BY distancia, a.estado, a.municipio, a.parroquia, a."nombreHito", a."codigoRecurso3d"
+    LOOP
+        IF m.distancia <= least(p_radio_max_m, m."radioActivacionM") THEN
+            RETURN QUERY SELECT m.estado, m.municipio, m.parroquia, m."nombreHito", m."codigoRecurso3d",
            m."nombreRecurso", m."tipoMedio", m.url,
            m.latitud, m.longitud, m."altitudSueloM", m.altura_absoluta,
-           m.azimut, m.inclinacion, m.rotacion, m."escalaVisual", m."radioActivacionM", m.distancia
-    FROM medidos m
-    WHERE m.distancia <= least(p_radio_max_m, m."radioActivacionM")
-    ORDER BY m.distancia, m.estado, m.municipio, m.parroquia, m."nombreHito", m."codigoRecurso3d";
+           m.azimut, m.inclinacion, m.rotacion, m."escalaVisual", m."radioActivacionM", m.distancia;
+        END IF;
+    END LOOP;
 END;
 $$;
 
@@ -3953,24 +3997,21 @@ BEGIN
     WHERE (titulo_experiencia, fecha_activacion) = (p_titulo, p_fecha);
     IF NOT FOUND THEN RETURN; END IF;
 
-    IF NOT EXISTS (
-        SELECT FROM public.experiencia_incluye_hito i
-        WHERE (i.titulo_experiencia, i.fecha_activacion) = (p_titulo, p_fecha)
-    ) THEN
+    PERFORM FROM public.experiencia_incluye_hito i
+        WHERE (i.titulo_experiencia, i.fecha_activacion) = (p_titulo, p_fecha);
+    IF NOT FOUND THEN
         RAISE check_violation USING CONSTRAINT = 'chk_exp_minimo_hitos', MESSAGE = 'Incluye al menos un hito.';
     END IF;
 
-    IF EXISTS (
-        SELECT FROM public.experiencia_incluye_hito i
-        WHERE (i.titulo_experiencia, i.fecha_activacion) = (p_titulo, p_fecha)
-        AND NOT EXISTS (
-            SELECT FROM public.paso_itinerario p
-            WHERE (p.nombre_estado_origen, p.nombre_municipio_origen, p.nombre_ruta) =
-                (exp.nombre_estado_origen, exp.nombre_municipio_origen, exp.nombre_ruta)
-            AND (p.nombre_estado_hito, p.nombre_municipio_hito, p.nombre_parroquia_hito, p.nombre_hito) =
-                (i.nombre_estado, i.nombre_municipio, i.nombre_parroquia, i.nombre_hito)
-        )
-    ) THEN
+    PERFORM FROM public.experiencia_incluye_hito i
+    LEFT JOIN public.paso_itinerario p
+        ON (p.nombre_estado_origen, p.nombre_municipio_origen, p.nombre_ruta) =
+           (exp.nombre_estado_origen, exp.nombre_municipio_origen, exp.nombre_ruta)
+        AND (p.nombre_estado_hito, p.nombre_municipio_hito, p.nombre_parroquia_hito, p.nombre_hito) =
+            (i.nombre_estado, i.nombre_municipio, i.nombre_parroquia, i.nombre_hito)
+    WHERE (i.titulo_experiencia, i.fecha_activacion) = (p_titulo, p_fecha)
+        AND p.nro_orden_secuencia IS NULL;
+    IF FOUND THEN
         RAISE check_violation USING CONSTRAINT = 'chk_exp_hito_itinerario', MESSAGE = 'Los hitos deben pertenecer al itinerario.';
     END IF;
 
@@ -3984,13 +4025,14 @@ BEGIN
         FOR SHARE OF h NOWAIT;
     END IF;
 
-    IF p_disponibilidad AND EXISTS (
-        SELECT FROM public.experiencia_incluye_hito i
+    IF p_disponibilidad THEN
+        PERFORM FROM public.experiencia_incluye_hito i
         JOIN public.hito h USING (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
         WHERE (i.titulo_experiencia, i.fecha_activacion) = (p_titulo, p_fecha)
-        AND h.estado_operativo <> 'disponible'
-    ) THEN
-        RAISE check_violation USING CONSTRAINT = 'chk_exp_hito_disponible', MESSAGE = 'Los hitos deben estar disponibles al guardar.';
+        AND h.estado_operativo <> 'disponible';
+        IF FOUND THEN
+            RAISE check_violation USING CONSTRAINT = 'chk_exp_hito_disponible', MESSAGE = 'Los hitos deben estar disponibles al guardar.';
+        END IF;
     END IF;
 END $$;
 
@@ -4001,21 +4043,20 @@ LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
     SELECT public.fn_sesion_web_activa(p_tipo::varchar, p_id::varchar, p_licencia::varchar)
         AND COALESCE(CASE p_tipo
             WHEN 'COMERCIO_ALIADO' THEN p_id = p_rif
-            WHEN 'GUIA_TURISTICO' THEN (p_id, p_licencia) = (p_rtn, p_cod) AND EXISTS (
-                SELECT FROM public.autorizacion_guia_promocion a
-                WHERE (a.rif_comercio, a.nro_rtn, a.cod_licencia) = (p_rif, p_rtn, p_cod)
-            )
-            ELSE false END, false);
+            WHEN 'GUIA_TURISTICO' THEN (p_id, p_licencia) = (p_rtn, p_cod) AND a.rif_comercio IS NOT NULL
+            ELSE false END, false)
+    FROM (VALUES (1)) origen
+    LEFT JOIN public.autorizacion_guia_promocion a
+        ON (a.rif_comercio, a.nro_rtn, a.cod_licencia) = (p_rif, p_rtn, p_cod);
 $$;
 
 CREATE OR REPLACE FUNCTION public.fn_ofertable_experiencia(p_titulo text, p_fecha date, p_fin date)
 RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
     SELECT (statement_timestamp() AT TIME ZONE 'America/Caracas')::date BETWEEN p_fecha AND p_fin
-    AND EXISTS (
-        SELECT FROM public.experiencia_promocional e
+        AND count(*) > 0
+    FROM public.experiencia_promocional e
         WHERE (e.titulo_experiencia,e.fecha_activacion) = (p_titulo,p_fecha)
-          AND public.fn_ruta_operativa(e.nombre_estado_origen,e.nombre_municipio_origen,e.nombre_ruta)
-    );
+          AND public.fn_ruta_operativa(e.nombre_estado_origen,e.nombre_municipio_origen,e.nombre_ruta);
 $$;
 
 CREATE OR REPLACE FUNCTION public.fn_json_experiencia(e public.experiencia_promocional, p_gestionable boolean)
@@ -4036,18 +4077,18 @@ $$;
 
 CREATE OR REPLACE FUNCTION public.fn_detalle_experiencia(p_tipo text, p_id text, p_licencia text, p_titulo text, p_fecha date)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
-    SELECT public.fn_json_experiencia(e, acceso.gestionable) || jsonb_build_object('hitos', (
-        SELECT COALESCE(jsonb_agg(jsonb_build_object('estado', i.nombre_estado, 'municipio', i.nombre_municipio,
+    SELECT public.fn_json_experiencia(e, acceso.gestionable) || jsonb_build_object('hitos',
+        coalesce(jsonb_agg(jsonb_build_object('estado', i.nombre_estado, 'municipio', i.nombre_municipio,
             'parroquia', i.nombre_parroquia, 'nombreHito', i.nombre_hito)
-            ORDER BY i.nombre_estado, i.nombre_municipio, i.nombre_parroquia, i.nombre_hito), '[]'::jsonb)
-        FROM public.experiencia_incluye_hito i
-        WHERE (i.titulo_experiencia, i.fecha_activacion) = (p_titulo, p_fecha)
-    ))
+            ORDER BY i.nombre_estado, i.nombre_municipio, i.nombre_parroquia, i.nombre_hito)
+            FILTER (WHERE i.nombre_hito IS NOT NULL), '[]'::jsonb))
     FROM public.experiencia_promocional e
-    CROSS JOIN LATERAL (SELECT public.fn_puede_gestionar_experiencia(
-        p_tipo, p_id, p_licencia, e.rif_comercio, e.nro_rtn_guia, e.cod_licencia_guia) AS gestionable) acceso
+    CROSS JOIN LATERAL public.fn_puede_gestionar_experiencia(
+        p_tipo, p_id, p_licencia, e.rif_comercio, e.nro_rtn_guia, e.cod_licencia_guia) acceso(gestionable)
+    LEFT JOIN public.experiencia_incluye_hito i USING (titulo_experiencia, fecha_activacion)
     WHERE (e.titulo_experiencia, e.fecha_activacion) = (p_titulo, p_fecha)
-    AND (acceso.gestionable OR public.fn_ofertable_experiencia(e.titulo_experiencia, e.fecha_activacion, e.fecha_vencimiento));
+    AND (acceso.gestionable OR public.fn_ofertable_experiencia(e.titulo_experiencia, e.fecha_activacion, e.fecha_vencimiento))
+    GROUP BY e.titulo_experiencia, e.fecha_activacion, acceso.gestionable;
 $$;
 
 CREATE OR REPLACE FUNCTION public.fn_listar_experiencias(
@@ -4064,30 +4105,32 @@ DECLARE
         WHEN 'cupo' THEN 'cupo_max_grupo'
         WHEN 'ruta' THEN 'nombre_ruta'
     END;
-    resultado jsonb;
+    consulta text := $filtro$
+        FROM public.experiencia_promocional e
+        CROSS JOIN LATERAL public.fn_puede_gestionar_experiencia(
+            $1, $2, $3, e.rif_comercio, e.nro_rtn_guia, e.cod_licencia_guia) acceso(gestionable)
+        WHERE (acceso.gestionable OR (NOT $7 AND public.fn_ofertable_experiencia(
+            e.titulo_experiencia, e.fecha_activacion, e.fecha_vencimiento)))
+        AND strpos(lower(concat_ws(' ', e.titulo_experiencia, e.descripcion_detallada, e.nombre_ruta)),
+            lower(coalesce($6, ''))) > 0
+    $filtro$;
+    total bigint;
+    fila jsonb;
+    items jsonb := '[]';
 BEGIN
     IF columna IS NULL OR p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100 THEN
         RAISE invalid_parameter_value USING MESSAGE = 'Paginación u orden inválidos.';
     END IF;
-    EXECUTE format($consulta$
-        WITH filtradas AS MATERIALIZED (
-            SELECT e.*, acceso.gestionable FROM public.experiencia_promocional e
-            CROSS JOIN LATERAL (SELECT public.fn_puede_gestionar_experiencia(
-                $1, $2, $3, e.rif_comercio, e.nro_rtn_guia, e.cod_licencia_guia) AS gestionable) acceso
-            WHERE (acceso.gestionable OR (NOT $9 AND public.fn_ofertable_experiencia(
-                e.titulo_experiencia, e.fecha_activacion, e.fecha_vencimiento)))
-            AND strpos(lower(concat_ws(' ', e.titulo_experiencia, e.descripcion_detallada, e.nombre_ruta)),
-                lower(coalesce($6, ''))) > 0
-        ), pagina AS (
-            SELECT f.*, row_number() OVER (ORDER BY %1$I %2$s, titulo_experiencia, fecha_activacion) AS posicion
-            FROM filtradas f ORDER BY posicion LIMIT $5 OFFSET ($4::bigint * $5)
-        )
-        SELECT jsonb_build_object('page', $4, 'size', $5, 'totalElements', (SELECT count(*) FROM filtradas),
-            'items', coalesce(jsonb_agg(public.fn_json_experiencia(e, p.gestionable) ORDER BY p.posicion), '[]'::jsonb))
-        FROM pagina p JOIN public.experiencia_promocional e USING (titulo_experiencia, fecha_activacion)
-    $consulta$, columna, CASE WHEN p_desc THEN 'DESC' ELSE 'ASC' END)
-    INTO resultado USING p_tipo, p_id, p_licencia, p_page, p_size, p_q, p_sort, p_desc, p_mias;
-    RETURN resultado;
+    EXECUTE 'SELECT count(*) ' || consulta INTO total
+        USING p_tipo, p_id, p_licencia, p_page, p_size, p_q, p_mias;
+    FOR fila IN EXECUTE format('SELECT public.fn_json_experiencia(e, acceso.gestionable) ' ||
+        consulta || ' ORDER BY %I %s, titulo_experiencia, fecha_activacion LIMIT $5 OFFSET ($4::bigint * $5)',
+        columna, CASE WHEN p_desc THEN 'DESC' ELSE 'ASC' END)
+        USING p_tipo, p_id, p_licencia, p_page, p_size, p_q, p_mias
+    LOOP
+        items := items || jsonb_build_array(fila);
+    END LOOP;
+    RETURN jsonb_build_object('page', p_page, 'size', p_size, 'totalElements', total, 'items', items);
 END $$;
 
 CREATE OR REPLACE FUNCTION public.fn_normalizar_codigo_promocional(p_codigo text)
@@ -4146,7 +4189,14 @@ CREATE OR REPLACE FUNCTION public.fn_opciones_experiencia(
     p_tipo text, p_id text, p_licencia text,
     p_estado text, p_municipio text, p_ruta text,
     p_q text, p_page integer, p_size integer, p_desc boolean
-) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    desplazamiento bigint := coalesce(p_page::bigint * p_size, 0);
+    respuesta jsonb;
+BEGIN
+    IF p_size < 0 THEN RAISE SQLSTATE '2201W' USING MESSAGE = 'LIMIT no puede ser negativo'; END IF;
+    IF desplazamiento < 0 THEN RAISE SQLSTATE '2201X' USING MESSAGE = 'OFFSET no puede ser negativo'; END IF;
+
     WITH opciones AS (
         SELECT concat_ws(' · ', a.nombre_ruta, a.nombre_municipio_origen, a.nombre_estado_origen,
             a.nro_rtn, a.cod_licencia) AS etiqueta,
@@ -4167,34 +4217,35 @@ CREATE OR REPLACE FUNCTION public.fn_opciones_experiencia(
         JOIN public.ruta_fija f USING (nombre_estado_origen, nombre_municipio_origen, nombre_ruta)
         JOIN public.hito h ON (h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito) =
             (p.nombre_estado_hito, p.nombre_municipio_hito, p.nombre_parroquia_hito, p.nombre_hito)
+        LEFT JOIN public.acompana_ruta a
+          ON (a.nombre_estado_origen, a.nombre_municipio_origen, a.nombre_ruta) =
+             (p.nombre_estado_origen, p.nombre_municipio_origen, p.nombre_ruta)
+          AND (a.nro_rtn, a.cod_licencia) = (p_id, p_licencia)
         WHERE (p.nombre_estado_origen, p.nombre_municipio_origen, p.nombre_ruta) = (p_estado, p_municipio, p_ruta)
         AND public.fn_ruta_operativa(p_estado,p_municipio,p_ruta)
-        AND (p_tipo = 'COMERCIO_ALIADO' OR (p_tipo = 'GUIA_TURISTICO' AND EXISTS (
-            SELECT FROM public.acompana_ruta a
-            WHERE (a.nombre_estado_origen, a.nombre_municipio_origen, a.nombre_ruta) = (p_estado, p_municipio, p_ruta)
-            AND (a.nro_rtn, a.cod_licencia) = (p_id, p_licencia)
-        )))
+        AND (p_tipo = 'COMERCIO_ALIADO' OR (p_tipo = 'GUIA_TURISTICO' AND a.nro_rtn IS NOT NULL))
     ), filtradas AS (
-        SELECT o.* FROM opciones o WHERE strpos(lower(o.etiqueta), lower(coalesce(p_q, ''))) > 0
+        SELECT o.*, row_number() OVER (ORDER BY CASE WHEN p_desc THEN etiqueta END DESC,
+            etiqueta, claves) AS posicion
+        FROM opciones o WHERE strpos(lower(o.etiqueta), lower(coalesce(p_q, ''))) > 0
         AND public.fn_sesion_web_activa(p_tipo::varchar, p_id::varchar, p_licencia::varchar)
-    ), pagina AS (
-        SELECT f.*, row_number() OVER (
-            ORDER BY CASE WHEN p_desc THEN etiqueta END DESC, etiqueta, claves
-        ) AS posicion
-        FROM filtradas f ORDER BY posicion LIMIT p_size OFFSET (p_page::bigint * p_size)
     )
-    SELECT jsonb_build_object('page', p_page, 'size', p_size, 'totalElements', (SELECT count(*) FROM filtradas),
-        'items', coalesce(jsonb_agg(jsonb_build_object('etiqueta', etiqueta) || claves ORDER BY posicion), '[]'::jsonb))
-    FROM pagina;
+    SELECT jsonb_build_object('page', p_page, 'size', p_size, 'totalElements', count(*),
+        'items', coalesce(jsonb_agg(jsonb_build_object('etiqueta', etiqueta) || claves ORDER BY posicion)
+            FILTER (WHERE posicion > desplazamiento
+                AND (p_size IS NULL OR posicion <= desplazamiento + p_size)), '[]'::jsonb))
+    INTO respuesta FROM filtradas;
+    RETURN respuesta;
+END;
 $$;
 
-CREATE FUNCTION public.fn_actor_incidencia_activo(p_tipo text, p_id text, p_licencia text)
+CREATE OR REPLACE FUNCTION public.fn_actor_incidencia_activo(p_tipo text, p_id text, p_licencia text)
 RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
     SELECT COALESCE(p_tipo IN ('VISITANTE', 'GUIA_TURISTICO')
         AND public.fn_sesion_web_activa(p_tipo::varchar, p_id::varchar, p_licencia::varchar), false);
 $$;
 
-CREATE FUNCTION public.fn_json_incidencia(r public.reporte_incidencia)
+CREATE OR REPLACE FUNCTION public.fn_json_incidencia(r public.reporte_incidencia)
 RETURNS jsonb LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
     SELECT jsonb_build_object(
         'nroReporte', r.nro_reporte, 'descripcion', r.narrativa_evento,
@@ -4209,7 +4260,7 @@ RETURNS jsonb LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
     );
 $$;
 
-CREATE FUNCTION public.fn_detalle_incidencia_propia(p_tipo text, p_id text, p_licencia text, p_folio integer)
+CREATE OR REPLACE FUNCTION public.fn_detalle_incidencia_propia(p_tipo text, p_id text, p_licencia text, p_folio integer)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
     SELECT public.fn_json_incidencia(r) FROM public.reporte_incidencia r
     WHERE r.nro_reporte = p_folio AND public.fn_actor_incidencia_activo(p_tipo, p_id, p_licencia)
@@ -4217,7 +4268,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog 
         OR (p_tipo = 'GUIA_TURISTICO' AND (r.nro_rtn_reporta, r.cod_licencia_reporta) = (p_id, p_licencia)));
 $$;
 
-CREATE FUNCTION public.fn_listar_incidencias_propias(
+CREATE OR REPLACE FUNCTION public.fn_listar_incidencias_propias(
     p_tipo text, p_id text, p_licencia text, p_page integer, p_size integer, p_q text, p_sort text, p_desc boolean
 ) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE
@@ -4225,39 +4276,41 @@ DECLARE
         WHEN 'deteccion' THEN 'fecha_hora_deteccion' WHEN 'resolucionEstimada' THEN 'fecha_est_resolucion'
         WHEN 'descripcion' THEN 'narrativa_evento' WHEN 'severidad' THEN 'orden_severidad'
         WHEN 'estado' THEN 'estado_reporte' WHEN 'ubicacion' THEN 'ubicacion' END;
-    resultado jsonb;
+    ubicacion text := $exp$concat_ws(' · ', r.codigo_via_afectada, r.nombre_hito_afectado,
+        r.nombre_parroquia_hito, r.nombre_municipio_hito, r.nombre_estado_hito)$exp$;
+    consulta text;
+    total bigint;
+    fila jsonb;
+    items jsonb := '[]';
 BEGIN
     IF columna IS NULL OR p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100 THEN
         RAISE invalid_parameter_value USING MESSAGE = 'Paginación u orden inválidos.';
     END IF;
-    EXECUTE format($consulta$
-        WITH propias AS (
-            SELECT r AS reporte, r.nro_reporte, r.fecha_hora_deteccion, r.fecha_est_resolucion,
-                r.narrativa_evento, r.nivel_severidad, r.estado_reporte,
-                CASE r.nivel_severidad WHEN 'bajo' THEN 1 WHEN 'medio' THEN 2 ELSE 3 END AS orden_severidad,
-                concat_ws(' · ', r.codigo_via_afectada, r.nombre_hito_afectado, r.nombre_parroquia_hito,
-                    r.nombre_municipio_hito, r.nombre_estado_hito) AS ubicacion
-            FROM public.reporte_incidencia r
-            WHERE public.fn_actor_incidencia_activo($1, $2, $3)
+    consulta := format($filtro$
+        FROM public.reporte_incidencia r
+        WHERE public.fn_actor_incidencia_activo($1, $2, $3)
             AND (($1 = 'VISITANTE' AND r.cedula_pasaporte_reporta = $2)
                 OR ($1 = 'GUIA_TURISTICO' AND (r.nro_rtn_reporta, r.cod_licencia_reporta) = ($2, $3)))
-        ), filtradas AS MATERIALIZED (
-            SELECT * FROM propias
-            WHERE strpos(lower(concat_ws(' ', nro_reporte, narrativa_evento, nivel_severidad, estado_reporte,
-                CASE WHEN estado_reporte = 'preliminar' THEN 'Por verificar' END, ubicacion)), lower(coalesce($6, ''))) > 0
-        ), pagina AS (
-            SELECT f.*, row_number() OVER (ORDER BY %1$I %2$s, nro_reporte) AS posicion
-            FROM filtradas f ORDER BY posicion LIMIT $5 OFFSET ($4::bigint * $5)
-        )
-        SELECT jsonb_build_object('page', $4, 'size', $5, 'totalElements', (SELECT count(*) FROM filtradas),
-            'items', coalesce(jsonb_agg(public.fn_json_incidencia(reporte) ORDER BY posicion), '[]'::jsonb))
-        FROM pagina
-    $consulta$, columna, CASE WHEN p_desc THEN 'DESC' ELSE 'ASC' END)
-    INTO resultado USING p_tipo, p_id, p_licencia, p_page, p_size, p_q;
-    RETURN resultado;
+            AND strpos(lower(concat_ws(' ', nro_reporte, narrativa_evento, nivel_severidad, estado_reporte,
+                CASE WHEN estado_reporte = 'preliminar' THEN 'Por verificar' END, %s)),
+                lower(coalesce($6, ''))) > 0
+    $filtro$, ubicacion);
+    columna := CASE columna
+        WHEN 'ubicacion' THEN ubicacion
+        WHEN 'orden_severidad' THEN 'CASE nivel_severidad WHEN ''bajo'' THEN 1 WHEN ''medio'' THEN 2 ELSE 3 END'
+        ELSE quote_ident(columna) END;
+    EXECUTE 'SELECT count(*) ' || consulta INTO total USING p_tipo, p_id, p_licencia, p_page, p_size, p_q;
+    FOR fila IN EXECUTE format('SELECT public.fn_json_incidencia(r) ' || consulta ||
+        ' ORDER BY %s %s, nro_reporte LIMIT $5 OFFSET ($4::bigint * $5)',
+        columna, CASE WHEN p_desc THEN 'DESC' ELSE 'ASC' END)
+        USING p_tipo, p_id, p_licencia, p_page, p_size, p_q
+    LOOP
+        items := items || jsonb_build_array(fila);
+    END LOOP;
+    RETURN jsonb_build_object('page', p_page, 'size', p_size, 'totalElements', total, 'items', items);
 END $$;
 
-CREATE FUNCTION public.fn_ubicaciones_incidencia(
+CREATE OR REPLACE FUNCTION public.fn_ubicaciones_incidencia(
     p_tipo text, p_id text, p_licencia text, p_ubicacion text, p_page integer, p_size integer, p_q text, p_desc boolean
 ) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
     WITH ubicaciones AS (
@@ -4269,17 +4322,16 @@ CREATE FUNCTION public.fn_ubicaciones_incidencia(
             jsonb_build_object('hito', jsonb_build_object('estado', h.nombre_estado, 'municipio', h.nombre_municipio,
                 'parroquia', h.nombre_parroquia, 'nombreHito', h.nombre_hito))
         FROM public.hito h WHERE p_ubicacion = 'hito'
-    ), filtradas AS MATERIALIZED (
-        SELECT * FROM ubicaciones WHERE public.fn_actor_incidencia_activo(p_tipo, p_id, p_licencia)
+    ), filtradas AS (
+        SELECT u.*, row_number() OVER (ORDER BY CASE WHEN p_desc THEN etiqueta END DESC, etiqueta, clave) AS posicion
+        FROM ubicaciones u WHERE public.fn_actor_incidencia_activo(p_tipo, p_id, p_licencia)
             AND strpos(lower(etiqueta), lower(coalesce(p_q, ''))) > 0
-    ), pagina AS (
-        SELECT f.*, row_number() OVER (ORDER BY CASE WHEN p_desc THEN etiqueta END DESC, etiqueta, clave) AS posicion
-        FROM filtradas f ORDER BY posicion LIMIT least(greatest(p_size, 1), 100)
-        OFFSET (greatest(p_page, 0)::bigint * least(greatest(p_size, 1), 100))
     )
-    SELECT jsonb_build_object('page', p_page, 'size', p_size, 'totalElements', (SELECT count(*) FROM filtradas),
-        'items', coalesce(jsonb_agg(jsonb_build_object('etiqueta', etiqueta) || clave ORDER BY posicion), '[]'::jsonb))
-    FROM pagina;
+    SELECT jsonb_build_object('page', p_page, 'size', p_size, 'totalElements', count(*),
+        'items', coalesce(jsonb_agg(jsonb_build_object('etiqueta', etiqueta) || clave ORDER BY posicion)
+            FILTER (WHERE posicion > greatest(p_page, 0)::bigint * least(greatest(p_size, 1), 100)
+                AND posicion <= (greatest(p_page, 0)::bigint + 1) * least(greatest(p_size, 1), 100)), '[]'::jsonb))
+    FROM filtradas;
 $$;
 
 
@@ -4589,7 +4641,7 @@ BEGIN
 END $$;
 
 
-CREATE PROCEDURE public.sp_guardar_via(
+CREATE OR REPLACE PROCEDURE public.sp_guardar_via(
     IN p_codigo text, IN p_nombre text, IN p_tipo text, IN p_terreno text,
     IN p_desnivel numeric, IN p_estado text, IN p_modos jsonb, IN p_crear boolean,
     OUT codigo_via_guardado text
@@ -4602,9 +4654,8 @@ BEGIN
         OR jsonb_typeof(p_modos) IS DISTINCT FROM 'array' THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Datos de vía inválidos';
     END IF;
-    IF jsonb_array_length(p_modos) > 4 OR EXISTS (
-        SELECT FROM jsonb_array_elements(p_modos) AS m(valor) WHERE jsonb_typeof(valor) <> 'string'
-    ) THEN
+    PERFORM FROM jsonb_array_elements(p_modos) AS m(valor) WHERE jsonb_typeof(valor) <> 'string';
+    IF jsonb_array_length(p_modos) > 4 OR FOUND THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Lista de modos inválida';
     END IF;
 
@@ -4626,7 +4677,7 @@ BEGIN
 END;
 $$;
 
-CREATE PROCEDURE public.sp_eliminar_via(IN p_codigo text, OUT eliminada boolean)
+CREATE OR REPLACE PROCEDURE public.sp_eliminar_via(IN p_codigo text, OUT eliminada boolean)
 LANGUAGE plpgsql SECURITY DEFINER
 SET search_path = pg_catalog
 AS $$
@@ -4659,16 +4710,15 @@ BEGIN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'El itinerario requiere de 1 a 100 pasos';
     END IF;
 
-    IF EXISTS (
-        SELECT FROM jsonb_array_elements(p_pasos) AS e(paso)
+    PERFORM FROM jsonb_array_elements(p_pasos) AS e(paso)
         WHERE jsonb_typeof(paso) <> 'object'
             OR (paso->'hito' IS NOT NULL AND paso->'hito' <> 'null'::jsonb AND (
                 jsonb_typeof(paso->'hito') <> 'object'
                 OR nullif(btrim(paso #>> '{hito,estado}'), '') IS NULL
                 OR nullif(btrim(paso #>> '{hito,municipio}'), '') IS NULL
                 OR nullif(btrim(paso #>> '{hito,parroquia}'), '') IS NULL
-                OR nullif(btrim(paso #>> '{hito,nombreHito}'), '') IS NULL))
-    ) THEN
+                OR nullif(btrim(paso #>> '{hito,nombreHito}'), '') IS NULL));
+    IF FOUND THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Objetivo de paso inválido';
     END IF;
 
@@ -4786,8 +4836,9 @@ BEGIN
         RETURN;
     END IF;
 
-    IF EXISTS (SELECT FROM public.acompana_ruta
-        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)) THEN
+    PERFORM FROM public.acompana_ruta
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    IF FOUND THEN
         RAISE EXCEPTION USING ERRCODE = '23503', CONSTRAINT = 'fk_acompana_ruta_ruta',
             MESSAGE = 'La ruta tiene guías asignados';
     END IF;
@@ -4810,17 +4861,16 @@ EXCEPTION WHEN restrict_violation THEN
 END;
 $$;
 
-CREATE PROCEDURE public.sp_guardar_parada(IN p public.parada_transporte, IN p_cercanias jsonb,
+CREATE OR REPLACE PROCEDURE public.sp_guardar_parada(IN p public.parada_transporte, IN p_cercanias jsonb,
     IN p_crear boolean, OUT guardada text)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 BEGIN
     IF p_crear IS NULL OR jsonb_typeof(p_cercanias) IS DISTINCT FROM 'array' THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Datos de parada o cercanías inválidos';
     END IF;
-    IF jsonb_array_length(p_cercanias) > 100 OR EXISTS (
-        SELECT FROM jsonb_array_elements(p_cercanias) AS e(valor)
-        WHERE jsonb_typeof(valor) <> 'object' OR jsonb_typeof(valor->'hito') IS DISTINCT FROM 'object'
-    ) THEN
+    PERFORM FROM jsonb_array_elements(p_cercanias) AS e(valor)
+        WHERE jsonb_typeof(valor) <> 'object' OR jsonb_typeof(valor->'hito') IS DISTINCT FROM 'object';
+    IF jsonb_array_length(p_cercanias) > 100 OR FOUND THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Cercanías inválidas';
     END IF;
 
@@ -4856,7 +4906,7 @@ EXCEPTION WHEN data_exception THEN
 END;
 $$;
 
-CREATE PROCEDURE public.sp_eliminar_parada(IN p_codigo text, OUT eliminada boolean)
+CREATE OR REPLACE PROCEDURE public.sp_eliminar_parada(IN p_codigo text, OUT eliminada boolean)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE v_constraint text;
 BEGIN
@@ -4952,7 +5002,8 @@ BEGIN
     IF jsonb_typeof(p_hitos) IS DISTINCT FROM 'array' THEN
         RAISE SQLSTATE 'RV001' USING MESSAGE = 'Envía una lista de hitos.';
     END IF;
-    IF EXISTS (SELECT FROM jsonb_array_elements(p_hitos) x WHERE jsonb_typeof(x) <> 'object') THEN
+    PERFORM FROM jsonb_array_elements(p_hitos) x WHERE jsonb_typeof(x) <> 'object';
+    IF FOUND THEN
         RAISE SQLSTATE 'RV001' USING MESSAGE = 'Cada hito debe tener su clave territorial.';
     END IF;
     IF p_porcentaje NOT BETWEEN 0 AND 100 OR p_precio < 0 OR p_precio >= 10000000000
@@ -5037,7 +5088,8 @@ END $$;
 
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rvz_rutas_owner') THEN
+    PERFORM FROM pg_roles WHERE rolname = 'rvz_rutas_owner';
+    IF NOT FOUND THEN
         CREATE ROLE rvz_rutas_owner NOLOGIN;
     END IF;
 END
@@ -5155,7 +5207,8 @@ GRANT EXECUTE ON PROCEDURE public.sp_guardar_parada(public.parada_transporte,jso
 
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rvz_ra_owner') THEN
+    PERFORM FROM pg_roles WHERE rolname = 'rvz_ra_owner';
+    IF NOT FOUND THEN
         CREATE ROLE rvz_ra_owner NOLOGIN;
     END IF;
 END;
@@ -5196,7 +5249,8 @@ GRANT EXECUTE ON FUNCTION public.fn_buscar_anclajes_cercanos_3d(numeric,numeric,
 
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rvz_promociones_owner') THEN
+    PERFORM FROM pg_roles WHERE rolname = 'rvz_promociones_owner';
+    IF NOT FOUND THEN
         CREATE ROLE rvz_promociones_owner NOLOGIN;
     END IF;
 END $$;
@@ -5266,7 +5320,8 @@ GRANT EXECUTE ON FUNCTION public.fn_cotizar_experiencia(text,date,integer,date,t
 
 DO $$
 BEGIN
-    IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'rvz_incidencias_owner') THEN
+    PERFORM FROM pg_roles WHERE rolname = 'rvz_incidencias_owner';
+    IF NOT FOUND THEN
         CREATE ROLE rvz_incidencias_owner NOLOGIN;
     END IF;
 END $$;
@@ -5309,32 +5364,33 @@ GRANT EXECUTE ON PROCEDURE public.sp_registrar_incidencia(text,text,text,timesta
 DO $$
 DECLARE
     rol_incompatible name;
+    objeto_propio integer;
 BEGIN
-    SELECT rolname INTO rol_incompatible
-    FROM pg_catalog.pg_roles
+    SELECT r.rolname INTO rol_incompatible
+    FROM pg_catalog.pg_roles r
+    LEFT JOIN pg_catalog.pg_auth_members m ON m.member = r.oid
     WHERE rolname IN ('rvz_app','rvz_auth_owner','rvz_rutas_owner','rvz_ra_owner',
         'rvz_promociones_owner','rvz_incidencias_owner')
     AND (rolcanlogin IS DISTINCT FROM (rolname = 'rvz_app')
         OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls
-        OR EXISTS (SELECT FROM pg_catalog.pg_auth_members m WHERE m.member = pg_roles.oid))
+        OR m.member IS NOT NULL)
     ORDER BY rolname
     LIMIT 1;
     IF FOUND THEN
         RAISE EXCEPTION 'El rol técnico % tiene atributos o membresías incompatibles', rol_incompatible;
     END IF;
-    IF EXISTS (
-        SELECT FROM pg_catalog.pg_class c JOIN pg_catalog.pg_roles r ON r.oid = c.relowner
+    SELECT 1 INTO objeto_propio FROM pg_catalog.pg_class c JOIN pg_catalog.pg_roles r ON r.oid = c.relowner
         WHERE r.rolname = 'rvz_app' AND c.relnamespace = 'public'::regnamespace
-    ) OR EXISTS (
-        SELECT FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_roles r ON r.oid = p.proowner
+        UNION ALL
+        SELECT 1 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_roles r ON r.oid = p.proowner
         WHERE r.rolname = 'rvz_app' AND p.pronamespace = 'public'::regnamespace
-    ) OR EXISTS (
-        SELECT FROM pg_catalog.pg_namespace n JOIN pg_catalog.pg_roles r ON r.oid = n.nspowner
+        UNION ALL
+        SELECT 1 FROM pg_catalog.pg_namespace n JOIN pg_catalog.pg_roles r ON r.oid = n.nspowner
         WHERE r.rolname = 'rvz_app' AND n.nspname = 'public'
-    ) OR EXISTS (
-        SELECT FROM pg_catalog.pg_database d JOIN pg_catalog.pg_roles r ON r.oid = d.datdba
-        WHERE r.rolname = 'rvz_app' AND d.datname = current_database()
-    ) THEN
+        UNION ALL
+        SELECT 1 FROM pg_catalog.pg_database d JOIN pg_catalog.pg_roles r ON r.oid = d.datdba
+        WHERE r.rolname = 'rvz_app' AND d.datname = current_database();
+    IF FOUND THEN
         RAISE EXCEPTION 'rvz_app no puede ser propietario de la base ni de los objetos de public';
     END IF;
 END;

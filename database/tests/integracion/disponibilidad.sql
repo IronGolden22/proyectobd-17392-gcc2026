@@ -13,6 +13,10 @@ DECLARE
     adyacente text := 'VIA-CCS-03';
     parada text := 'TERM-CCS-CAP';
     folio integer;
+    v_comprobacion_1 numeric;
+    v_comprobacion_2 text;
+    v_comprobacion_3 numeric;
+    v_comprobacion_4 bigint;
 BEGIN
     IF current_database() <> 'rvz_correcciones' THEN
         RAISE EXCEPTION 'Usa exclusivamente la base desechable rvz_correcciones';
@@ -31,12 +35,14 @@ BEGIN
     SET CONSTRAINTS ALL DEFERRED;
     ASSERT public.fn_ruta_operativa('Distrito Capital','Libertador',ruta);
     ASSERT public.fn_ofertable_experiencia(exp.titulo_experiencia,exp.fecha_activacion,exp.fecha_vencimiento);
-    ASSERT (SELECT total FROM public.fn_cotizar_experiencia(exp.titulo_experiencia,exp.fecha_activacion,1,hoy,codigo)) = 544;
+    SELECT total INTO v_comprobacion_1 FROM public.fn_cotizar_experiencia(exp.titulo_experiencia,exp.fecha_activacion,1,hoy,codigo);
+    ASSERT v_comprobacion_1 = 544;
 
     CALL public.sp_registrar_incidencia('VISITANTE','V-28451902',NULL,
         now(),now() + interval '1 day','Reporte preliminar de prueba','bajo',
         primera_via,NULL,NULL,NULL,NULL,folio);
-    ASSERT (SELECT estado_reporte FROM public.reporte_incidencia WHERE nro_reporte = folio) = 'preliminar';
+    SELECT estado_reporte INTO v_comprobacion_2 FROM public.reporte_incidencia WHERE nro_reporte = folio;
+    ASSERT v_comprobacion_2 = 'preliminar';
     ASSERT public.fn_ruta_operativa('Distrito Capital','Libertador',ruta);
 
     FOR i IN 1..5 LOOP
@@ -89,9 +95,11 @@ BEGIN
         END CASE;
         ASSERT public.fn_ruta_operativa('Distrito Capital','Libertador',ruta);
         ASSERT public.fn_ofertable_experiencia(exp.titulo_experiencia,exp.fecha_activacion,exp.fecha_vencimiento);
-        ASSERT (SELECT total FROM public.fn_cotizar_experiencia(exp.titulo_experiencia,exp.fecha_activacion,1,hoy,codigo)) = 544;
+        SELECT total INTO v_comprobacion_3 FROM public.fn_cotizar_experiencia(exp.titulo_experiencia,exp.fecha_activacion,1,hoy,codigo);
+        ASSERT v_comprobacion_3 = 544;
     END LOOP;
-    ASSERT (SELECT count(*) FROM public.paso_itinerario WHERE nombre_ruta = ruta) = 3;
+    SELECT count(*) INTO v_comprobacion_4 FROM public.paso_itinerario WHERE nombre_ruta = ruta;
+    ASSERT v_comprobacion_4 = 3;
 END;
 $$;
 ROLLBACK;

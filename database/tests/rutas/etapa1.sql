@@ -10,9 +10,13 @@ DO $$
 DECLARE
     restriccion text;
     salida_codigo text;
+    v_comprobacion_1 boolean;
+    v_comprobacion_2 boolean;
 BEGIN
-    IF NOT EXISTS (SELECT FROM public.fn_detalle_via('PRUEBA-VIA')
-        WHERE "nombreVia" = 'Tramo urbano de prueba' AND cardinality(modos) = 4) THEN
+    PERFORM FROM public.fn_detalle_via('PRUEBA-VIA')
+        WHERE "nombreVia" = 'Tramo urbano de prueba' AND cardinality(modos) = 4;
+    v_comprobacion_1 := FOUND;
+    IF NOT v_comprobacion_1 THEN
         RAISE EXCEPTION 'Alta, normalización o modos incompletos';
     END IF;
 
@@ -24,8 +28,10 @@ BEGIN
         GET STACKED DIAGNOSTICS restriccion = CONSTRAINT_NAME;
         IF restriccion <> 'chk_modo_recorrido_catalogo' THEN RAISE; END IF;
     END;
-    IF NOT EXISTS (SELECT FROM public.fn_detalle_via('PRUEBA-VIA')
-        WHERE "nombreVia" = 'Tramo urbano de prueba' AND cardinality(modos) = 4) THEN
+    PERFORM FROM public.fn_detalle_via('PRUEBA-VIA')
+        WHERE "nombreVia" = 'Tramo urbano de prueba' AND cardinality(modos) = 4;
+    v_comprobacion_2 := FOUND;
+    IF NOT v_comprobacion_2 THEN
         RAISE EXCEPTION 'Rollback incompleto';
     END IF;
 

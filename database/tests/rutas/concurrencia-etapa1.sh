@@ -38,8 +38,9 @@ wait "$pid"
 $segunda
 DO \$\$
 BEGIN
-    IF NOT EXISTS (SELECT FROM public.fn_detalle_via('PRUEBA-CARRERA')
-        WHERE "nombreVia" = 'Segunda' AND modos = ARRAY['vehiculo adaptado']) THEN
+    PERFORM FROM public.fn_detalle_via('PRUEBA-CARRERA')
+        WHERE "nombreVia" = 'Segunda' AND modos = ARRAY['vehiculo adaptado'];
+    IF NOT FOUND THEN
         RAISE EXCEPTION 'La cabecera y los modos de la segunda edición quedaron mezclados';
     END IF;
 END

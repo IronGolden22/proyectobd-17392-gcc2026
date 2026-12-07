@@ -54,7 +54,14 @@ CREATE OR REPLACE FUNCTION public.fn_opciones_experiencia(
     p_tipo text, p_id text, p_licencia text,
     p_estado text, p_municipio text, p_ruta text,
     p_q text, p_page integer, p_size integer, p_desc boolean
-) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    desplazamiento bigint := coalesce(p_page::bigint * p_size, 0);
+    respuesta jsonb;
+BEGIN
+    IF p_size < 0 THEN RAISE SQLSTATE '2201W' USING MESSAGE = 'LIMIT no puede ser negativo'; END IF;
+    IF desplazamiento < 0 THEN RAISE SQLSTATE '2201X' USING MESSAGE = 'OFFSET no puede ser negativo'; END IF;
+
     WITH opciones AS (
         SELECT concat_ws(' · ', a.nombre_ruta, a.nombre_municipio_origen, a.nombre_estado_origen,
             a.nro_rtn, a.cod_licencia) AS etiqueta,
@@ -75,23 +82,24 @@ CREATE OR REPLACE FUNCTION public.fn_opciones_experiencia(
         JOIN public.ruta_fija f USING (nombre_estado_origen, nombre_municipio_origen, nombre_ruta)
         JOIN public.hito h ON (h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito) =
             (p.nombre_estado_hito, p.nombre_municipio_hito, p.nombre_parroquia_hito, p.nombre_hito)
+        LEFT JOIN public.acompana_ruta a
+          ON (a.nombre_estado_origen, a.nombre_municipio_origen, a.nombre_ruta) =
+             (p.nombre_estado_origen, p.nombre_municipio_origen, p.nombre_ruta)
+          AND (a.nro_rtn, a.cod_licencia) = (p_id, p_licencia)
         WHERE (p.nombre_estado_origen, p.nombre_municipio_origen, p.nombre_ruta) = (p_estado, p_municipio, p_ruta)
         AND public.fn_ruta_operativa(p_estado,p_municipio,p_ruta)
-        AND (p_tipo = 'COMERCIO_ALIADO' OR (p_tipo = 'GUIA_TURISTICO' AND EXISTS (
-            SELECT FROM public.acompana_ruta a
-            WHERE (a.nombre_estado_origen, a.nombre_municipio_origen, a.nombre_ruta) = (p_estado, p_municipio, p_ruta)
-            AND (a.nro_rtn, a.cod_licencia) = (p_id, p_licencia)
-        )))
+        AND (p_tipo = 'COMERCIO_ALIADO' OR (p_tipo = 'GUIA_TURISTICO' AND a.nro_rtn IS NOT NULL))
     ), filtradas AS (
-        SELECT o.* FROM opciones o WHERE strpos(lower(o.etiqueta), lower(coalesce(p_q, ''))) > 0
+        SELECT o.*, row_number() OVER (ORDER BY CASE WHEN p_desc THEN etiqueta END DESC,
+            etiqueta, claves) AS posicion
+        FROM opciones o WHERE strpos(lower(o.etiqueta), lower(coalesce(p_q, ''))) > 0
         AND public.fn_sesion_web_activa(p_tipo::varchar, p_id::varchar, p_licencia::varchar)
-    ), pagina AS (
-        SELECT f.*, row_number() OVER (
-            ORDER BY CASE WHEN p_desc THEN etiqueta END DESC, etiqueta, claves
-        ) AS posicion
-        FROM filtradas f ORDER BY posicion LIMIT p_size OFFSET (p_page::bigint * p_size)
     )
-    SELECT jsonb_build_object('page', p_page, 'size', p_size, 'totalElements', (SELECT count(*) FROM filtradas),
-        'items', coalesce(jsonb_agg(jsonb_build_object('etiqueta', etiqueta) || claves ORDER BY posicion), '[]'::jsonb))
-    FROM pagina;
+    SELECT jsonb_build_object('page', p_page, 'size', p_size, 'totalElements', count(*),
+        'items', coalesce(jsonb_agg(jsonb_build_object('etiqueta', etiqueta) || claves ORDER BY posicion)
+            FILTER (WHERE posicion > desplazamiento
+                AND (p_size IS NULL OR posicion <= desplazamiento + p_size)), '[]'::jsonb))
+    INTO respuesta FROM filtradas;
+    RETURN respuesta;
+END;
 $$;

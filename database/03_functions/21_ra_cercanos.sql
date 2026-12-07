@@ -1,4 +1,4 @@
-CREATE FUNCTION public.fn_buscar_anclajes_cercanos_3d(
+CREATE OR REPLACE FUNCTION public.fn_buscar_anclajes_cercanos_3d(
     p_latitud numeric, p_longitud numeric, p_altitud_msnm numeric, p_radio_max_m numeric
 )
 RETURNS TABLE (
@@ -11,6 +11,8 @@ RETURNS TABLE (
 LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, pg_temp
 AS $$
+DECLARE
+    m record;
 BEGIN
     -- La envolvente vertical cubre el rango representable del hito más la altura relativa.
     IF (p_latitud BETWEEN -90 AND 90 AND p_longitud BETWEEN -180 AND 180
@@ -19,8 +21,7 @@ BEGIN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Posición o radio de consulta inválidos';
     END IF;
 
-    RETURN QUERY
-    WITH medidos AS MATERIALIZED (
+    FOR m IN
         SELECT a.*, h.altitud_msnm + a."altitudSueloM" AS altura_absoluta,
                public.fn_calcular_distancia_3d_m(
                    p_latitud, p_longitud, p_altitud_msnm,
@@ -33,13 +34,14 @@ BEGIN
         -- La separación vertical es una cota inferior de la distancia 3D.
         WHERE round(abs(p_altitud_msnm - (h.altitud_msnm + a."altitudSueloM")), 2)
              <= least(p_radio_max_m, a."radioActivacionM")
-    )
-    SELECT m.estado, m.municipio, m.parroquia, m."nombreHito", m."codigoRecurso3d",
+        ORDER BY distancia, a.estado, a.municipio, a.parroquia, a."nombreHito", a."codigoRecurso3d"
+    LOOP
+        IF m.distancia <= least(p_radio_max_m, m."radioActivacionM") THEN
+            RETURN QUERY SELECT m.estado, m.municipio, m.parroquia, m."nombreHito", m."codigoRecurso3d",
            m."nombreRecurso", m."tipoMedio", m.url,
            m.latitud, m.longitud, m."altitudSueloM", m.altura_absoluta,
-           m.azimut, m.inclinacion, m.rotacion, m."escalaVisual", m."radioActivacionM", m.distancia
-    FROM medidos m
-    WHERE m.distancia <= least(p_radio_max_m, m."radioActivacionM")
-    ORDER BY m.distancia, m.estado, m.municipio, m.parroquia, m."nombreHito", m."codigoRecurso3d";
+           m.azimut, m.inclinacion, m.rotacion, m."escalaVisual", m."radioActivacionM", m.distancia;
+        END IF;
+    END LOOP;
 END;
 $$;

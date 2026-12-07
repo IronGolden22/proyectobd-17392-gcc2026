@@ -59,6 +59,10 @@ DECLARE
     v_pasos jsonb := '[{"orden":1,"codigoVia":"VIA-CCS-01","codigoTerminal":"TERM-CCS-CAP","tiempoEstanciaMin":1},
         {"orden":2,"codigoVia":"VIA-CCS-01","hito":{"estado":"Distrito Capital","municipio":"Libertador",
         "parroquia":"Catedral","nombreHito":"Plaza Bolívar de Caracas"},"tiempoEstanciaMin":2}]';
+    v_comprobacion_1 bigint;
+    v_comprobacion_2 text;
+    v_comprobacion_3 text;
+    v_comprobacion_4 boolean;
 BEGIN
     BEGIN
         UPDATE public.parada_transporte SET hora_cierre = '04:00' WHERE codigo_terminal = 'PRUEBA-ESTACION';
@@ -115,9 +119,11 @@ BEGIN
 
     UPDATE public.parada_transporte SET estado_disponib = 'en mantenimiento' WHERE codigo_terminal = 'DEMO-CCS-PARADA';
     UPDATE public.via SET estado_via = 'cierre total por mantenimiento' WHERE codigo_via = 'VIA-CCS-03';
-    IF (SELECT count(*) FROM public.parada_transporte
-        WHERE codigo_terminal IN ('TERM-CCS-CAP','PRUEBA-ESTACION') AND estado_disponib = 'fuera de servicio') <> 2
-        OR (SELECT estado_disponib FROM public.parada_transporte WHERE codigo_terminal='DEMO-CCS-PARADA')
+    SELECT count(*) INTO v_comprobacion_1 FROM public.parada_transporte
+        WHERE codigo_terminal IN ('TERM-CCS-CAP','PRUEBA-ESTACION') AND estado_disponib = 'fuera de servicio';
+    SELECT estado_disponib INTO v_comprobacion_2 FROM public.parada_transporte WHERE codigo_terminal='DEMO-CCS-PARADA';
+    IF v_comprobacion_1 <> 2
+        OR v_comprobacion_2
             IS DISTINCT FROM 'en mantenimiento'
         OR public.fn_parada_disponible_transbordo('TERM-CCS-CAP') THEN
         RAISE EXCEPTION 'Desactivación en cascada incorrecta';
@@ -169,14 +175,17 @@ BEGIN
     -- un mismo UPDATE cambia el código de vía y la cierra.
     UPDATE public.via SET codigo_via = 'PRUEBA-VIA-CORO'
     WHERE codigo_via = 'VIA-FAL-01';
-    IF (SELECT codigo_via FROM public.parada_transporte WHERE codigo_terminal = 'TERM-FAL-CORO')
+    SELECT codigo_via INTO v_comprobacion_3 FROM public.parada_transporte WHERE codigo_terminal = 'TERM-FAL-CORO';
+    IF v_comprobacion_3
         IS DISTINCT FROM 'PRUEBA-VIA-CORO' OR NOT public.fn_parada_disponible_transbordo('TERM-FAL-CORO') THEN
         RAISE EXCEPTION 'Cambio de clave de vía afectó una parada activa';
     END IF;
     UPDATE public.via SET codigo_via = 'PRUEBA-CIERRE-CORO', estado_via = 'cierre total por mantenimiento'
     WHERE codigo_via = 'PRUEBA-VIA-CORO';
-    IF NOT EXISTS (SELECT FROM public.parada_transporte WHERE codigo_terminal = 'TERM-FAL-CORO'
-        AND codigo_via = 'PRUEBA-CIERRE-CORO' AND estado_disponib = 'fuera de servicio') THEN
+    PERFORM FROM public.parada_transporte WHERE codigo_terminal = 'TERM-FAL-CORO'
+        AND codigo_via = 'PRUEBA-CIERRE-CORO' AND estado_disponib = 'fuera de servicio';
+    v_comprobacion_4 := FOUND;
+    IF NOT v_comprobacion_4 THEN
         RAISE EXCEPTION 'Cambio de clave y cierre simultáneos incompletos';
     END IF;
 

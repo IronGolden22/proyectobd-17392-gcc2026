@@ -1,4 +1,4 @@
-CREATE FUNCTION public.fn_resumen_paradas(p_codigo text)
+CREATE OR REPLACE FUNCTION public.fn_resumen_paradas(p_codigo text)
 RETURNS TABLE ("codigoTerminal" varchar, "nombreDescriptivo" varchar, "modalidadTransporte" varchar,
     "tarifaBasicaBs" numeric, "nivelAccesibilidad" varchar, "latitud" numeric, "longitud" numeric,
     "altitudMsnm" numeric, "horaApertura" time, "horaCierre" time, "estadoDisponibilidad" varchar,
@@ -15,24 +15,39 @@ LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
     WHERE p_codigo IS NULL OR p.codigo_terminal = p_codigo;
 $$;
 
-CREATE FUNCTION public.fn_detalle_parada(p_codigo text)
+CREATE OR REPLACE FUNCTION public.fn_detalle_parada(p_codigo text)
 RETURNS TABLE (resultado jsonb)
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
     SELECT to_jsonb(p) || jsonb_build_object('tarifaBasicaBs', p."tarifaBasicaBs"::text,
-        'cercanias', coalesce((SELECT jsonb_agg(jsonb_build_object(
+        'cercanias', coalesce(jsonb_agg(jsonb_build_object(
             'hito', jsonb_build_object('estado', c.nombre_estado, 'municipio', c.nombre_municipio,
                 'parroquia', c.nombre_parroquia, 'nombreHito', c.nombre_hito),
             'distanciaMetros', c.distancia_metros
         ) ORDER BY c.nombre_estado, c.nombre_municipio, c.nombre_parroquia, c.nombre_hito)
-        FROM public.parada_cercana_hito c WHERE c.codigo_terminal = p."codigoTerminal"), '[]'::jsonb))
-    FROM public.fn_resumen_paradas(p_codigo) p;
+        FILTER (WHERE c.codigo_terminal IS NOT NULL), '[]'::jsonb))
+    FROM public.fn_resumen_paradas(p_codigo) p
+    LEFT JOIN public.parada_cercana_hito c ON c.codigo_terminal = p."codigoTerminal"
+    GROUP BY to_jsonb(p), p."tarifaBasicaBs";
 $$;
 
-CREATE FUNCTION public.fn_listar_paradas(p_page integer, p_size integer, p_q text,
+CREATE OR REPLACE FUNCTION public.fn_listar_paradas(p_page integer, p_size integer, p_q text,
     p_columna text, p_sentido text, p_modalidad text, p_accesibilidad text,
     p_equipamiento text, p_disponible boolean)
 RETURNS TABLE (resultado jsonb)
 LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    consulta text := $filtro$
+        FROM public.fn_resumen_paradas(NULL) p
+        WHERE ($1 IS NULL OR strpos(lower(concat_ws(' ', "codigoTerminal","nombreDescriptivo",
+            "modalidadTransporte","nivelAccesibilidad","codigoVia","estadoDisponibilidad")), lower($1)) > 0)
+            AND ($4 IS NULL OR "modalidadTransporte" = $4)
+            AND ($5 IS NULL OR strpos(lower("nivelAccesibilidad"), lower($5)) > 0)
+            AND ($6 IS NULL OR (to_jsonb(p)->>$6)::boolean)
+            AND ($7 IS NULL OR "disponibleTransbordo" = $7)
+    $filtro$;
+    total bigint;
+    fila jsonb;
+    items jsonb := '[]';
 BEGIN
     IF p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100
         OR p_columna IS NULL OR p_columna NOT IN ('codigoTerminal','nombreDescriptivo','modalidadTransporte',
@@ -44,23 +59,16 @@ BEGIN
             'tieneTaquilla','vigilanciaPermanente','estacionamientoTransferencia')) THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Paginación, orden o equipamiento inválido';
     END IF;
-    RETURN QUERY EXECUTE format($q$
-        WITH filtradas AS (
-            SELECT * FROM public.fn_resumen_paradas(NULL) p
-            WHERE ($1 IS NULL OR strpos(lower(concat_ws(' ', "codigoTerminal","nombreDescriptivo",
-                "modalidadTransporte","nivelAccesibilidad","codigoVia","estadoDisponibilidad")), lower($1)) > 0)
-                AND ($4 IS NULL OR "modalidadTransporte" = $4)
-                AND ($5 IS NULL OR strpos(lower("nivelAccesibilidad"), lower($5)) > 0)
-                AND ($6 IS NULL OR (to_jsonb(p)->>$6)::boolean)
-                AND ($7 IS NULL OR "disponibleTransbordo" = $7)
-        ), pagina AS (
-            SELECT * FROM filtradas ORDER BY %1$I %2$s, "codigoTerminal" LIMIT $2 OFFSET ($3::bigint*$2)
-        )
-        SELECT jsonb_build_object('page',$3,'size',$2,'totalElements',(SELECT count(*) FROM filtradas),
-            'items',coalesce((SELECT jsonb_agg(to_jsonb(p) ||
-                jsonb_build_object('tarifaBasicaBs',p."tarifaBasicaBs"::text)
-                ORDER BY %1$I %2$s,"codigoTerminal") FROM pagina p),'[]'::jsonb))
-    $q$,p_columna,p_sentido)
-    USING p_q,p_size,p_page,p_modalidad,p_accesibilidad,p_equipamiento,p_disponible;
+    EXECUTE 'SELECT count(*) ' || consulta
+        INTO total USING p_q,p_size,p_page,p_modalidad,p_accesibilidad,p_equipamiento,p_disponible;
+    FOR fila IN EXECUTE format(
+        $pagina$SELECT to_jsonb(p) || jsonb_build_object('tarifaBasicaBs', p."tarifaBasicaBs"::text) $pagina$ || consulta ||
+        ' ORDER BY %I %s, "codigoTerminal" LIMIT $2 OFFSET ($3::bigint * $2)',
+        p_columna, p_sentido) USING p_q,p_size,p_page,p_modalidad,p_accesibilidad,p_equipamiento,p_disponible
+    LOOP
+        items := items || jsonb_build_array(fila);
+    END LOOP;
+    RETURN QUERY SELECT jsonb_build_object('page', p_page, 'size', p_size,
+        'totalElements', total, 'items', items);
 END;
 $$;

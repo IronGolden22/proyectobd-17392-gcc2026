@@ -1,5 +1,5 @@
 -- Adaptadores de autenticación del login técnico web.
-CREATE FUNCTION public.fn_iniciar_sesion_web(
+CREATE OR REPLACE FUNCTION public.fn_iniciar_sesion_web(
     p_id varchar, p_contrasena text, p_licencia varchar
 ) RETURNS TABLE (tipo_actor varchar, nombre_mostrar varchar)
 LANGUAGE sql STABLE SECURITY DEFINER
@@ -10,21 +10,24 @@ AS $$
     WHERE a.autenticado
 $$;
 
-CREATE FUNCTION public.fn_sesion_web_activa(p_tipo varchar, p_id varchar, p_licencia varchar)
+CREATE OR REPLACE FUNCTION public.fn_sesion_web_activa(p_tipo varchar, p_id varchar, p_licencia varchar)
 RETURNS boolean
-LANGUAGE sql STABLE SECURITY DEFINER
+LANGUAGE plpgsql STABLE SECURITY DEFINER
 SET search_path = pg_catalog, public, pg_temp
 AS $$
-    SELECT CASE p_tipo
-        WHEN 'VISITANTE' THEN EXISTS (
-            SELECT FROM public.visitante WHERE cedula_pasaporte = p_id AND estado_cuenta = 'activa')
-        WHEN 'GUIA_TURISTICO' THEN EXISTS (
-            SELECT FROM public.guia_turistico WHERE nro_rtn = p_id AND cod_licencia = p_licencia
-            AND estado_cuenta = 'activa')
-        WHEN 'COMERCIO_ALIADO' THEN EXISTS (
-            SELECT FROM public.comercio_aliado WHERE rif = p_id AND estado_cuenta = 'activa')
-        WHEN 'ENTE_PUBLICO' THEN EXISTS (
-            SELECT FROM public.ente_publico WHERE rif_gubernamental = p_id AND estado_cuenta = 'activa')
-        ELSE false
-    END
+BEGIN
+    CASE p_tipo
+        WHEN 'VISITANTE' THEN
+            PERFORM FROM public.visitante WHERE cedula_pasaporte = p_id AND estado_cuenta = 'activa';
+        WHEN 'GUIA_TURISTICO' THEN
+            PERFORM FROM public.guia_turistico WHERE nro_rtn = p_id AND cod_licencia = p_licencia
+                AND estado_cuenta = 'activa';
+        WHEN 'COMERCIO_ALIADO' THEN
+            PERFORM FROM public.comercio_aliado WHERE rif = p_id AND estado_cuenta = 'activa';
+        WHEN 'ENTE_PUBLICO' THEN
+            PERFORM FROM public.ente_publico WHERE rif_gubernamental = p_id AND estado_cuenta = 'activa';
+        ELSE RETURN false;
+    END CASE;
+    RETURN FOUND;
+END;
 $$;

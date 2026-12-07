@@ -26,8 +26,8 @@ SELECT to_regprocedure('public.fn_sesion_web_activa(varchar,varchar,varchar)') I
        to_regclass('public.recurso_3d_ra') IS NULL AS faltan_modulos
 \gset
 
-\if :falta_sesion
 \ir 03_functions/06_fn_sesion_web.sql
+\if :falta_sesion
 \ir 06_security/02_sesion_web.sql
 \endif
 
@@ -49,7 +49,14 @@ DROP TRIGGER IF EXISTS trg_exp_hito_bloquear ON public.experiencia_incluye_hito;
 DROP TRIGGER IF EXISTS trg_exp_paso_integridad ON public.paso_itinerario;
 DROP TRIGGER IF EXISTS trg_exp_delegacion_bloquear ON public.autorizacion_guia_promocion;
 
+\ir 03_functions/10_rutas.sql
 \ir 03_functions/11_itinerarios.sql
+\ir 03_functions/12_transporte.sql
+\ir 03_functions/20_ra.sql
+\ir 03_functions/21_ra_cercanos.sql
+\ir 03_functions/32_incidencias.sql
+\ir 05_procedures/10_rutas.sql
+\ir 05_procedures/12_transporte.sql
 \ir 03_functions/30_promocionesincidencias.sql
 \ir 03_functions/31_cotizacion_promocional.sql
 \ir 04_triggers/30_promocionesincidencias.sql
@@ -68,8 +75,9 @@ BEGIN
     FOR r IN SELECT nombre_estado_origen,nombre_municipio_origen,nombre_ruta FROM public.ruta_turistica LOOP
         PERFORM public.fn_validar_estructura_ruta(r.nombre_estado_origen,r.nombre_municipio_origen,r.nombre_ruta);
     END LOOP;
-    IF EXISTS (SELECT FROM public.parada_transporte p JOIN public.via v USING (codigo_via)
-               WHERE p.estado_disponib = 'activa' AND v.estado_via <> 'habilitada') THEN
+    PERFORM FROM public.parada_transporte p JOIN public.via v USING (codigo_via)
+               WHERE p.estado_disponib = 'activa' AND v.estado_via <> 'habilitada';
+    IF FOUND THEN
         RAISE EXCEPTION 'Corrige las paradas activas sobre vías cerradas antes de actualizar';
     END IF;
 END;

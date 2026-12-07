@@ -10,16 +10,15 @@ BEGIN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'El itinerario requiere de 1 a 100 pasos';
     END IF;
 
-    IF EXISTS (
-        SELECT FROM jsonb_array_elements(p_pasos) AS e(paso)
+    PERFORM FROM jsonb_array_elements(p_pasos) AS e(paso)
         WHERE jsonb_typeof(paso) <> 'object'
             OR (paso->'hito' IS NOT NULL AND paso->'hito' <> 'null'::jsonb AND (
                 jsonb_typeof(paso->'hito') <> 'object'
                 OR nullif(btrim(paso #>> '{hito,estado}'), '') IS NULL
                 OR nullif(btrim(paso #>> '{hito,municipio}'), '') IS NULL
                 OR nullif(btrim(paso #>> '{hito,parroquia}'), '') IS NULL
-                OR nullif(btrim(paso #>> '{hito,nombreHito}'), '') IS NULL))
-    ) THEN
+                OR nullif(btrim(paso #>> '{hito,nombreHito}'), '') IS NULL));
+    IF FOUND THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Objetivo de paso inválido';
     END IF;
 
@@ -137,8 +136,9 @@ BEGIN
         RETURN;
     END IF;
 
-    IF EXISTS (SELECT FROM public.acompana_ruta
-        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)) THEN
+    PERFORM FROM public.acompana_ruta
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    IF FOUND THEN
         RAISE EXCEPTION USING ERRCODE = '23503', CONSTRAINT = 'fk_acompana_ruta_ruta',
             MESSAGE = 'La ruta tiene guías asignados';
     END IF;

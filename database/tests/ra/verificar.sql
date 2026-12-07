@@ -12,6 +12,10 @@ DECLARE
     v_pagina jsonb;
     v_constraint text;
     v_anterior timestamptz;
+    v_comprobacion_1 numeric;
+    v_comprobacion_2 boolean;
+    v_comprobacion_3 boolean;
+    v_comprobacion_4 boolean;
 BEGIN
     v_pagina := public.fn_ra_listar('anclajes', 0, 1, 'Casa Natal', 'latitud', 'desc',
         NULL,NULL,NULL,NULL);
@@ -40,8 +44,9 @@ BEGIN
         GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
         ASSERT v_constraint = 'fk_ra_recurso';
     END;
-    ASSERT (SELECT latitud FROM public.fn_ra_detalle('Sucre','Sucre','Santa Inés',
-        'Casa Natal del Libertador','AR-CASA-NATAL-PATIO-01')) = 90;
+    SELECT latitud INTO v_comprobacion_1 FROM public.fn_ra_detalle('Sucre','Sucre','Santa Inés',
+        'Casa Natal del Libertador','AR-CASA-NATAL-PATIO-01');
+    ASSERT v_comprobacion_1 = 90;
     RAISE NOTICE 'OK recurso sin catálogo 23503 y rollback de coordenadas y clave';
 
     BEGIN
@@ -86,15 +91,21 @@ BEGIN
         'Sucre','Sucre','Santa Inés','Casa Natal del Libertador','AR-CASA-NATAL-PATIO-01');
     CALL public.sp_guardar_anclaje_ra('Sucre','Sucre','Santa Inés','Casa Natal del Libertador',
         'AR-CASA-NATAL-PATIO-01',10.467140,-64.165240,1,22,5,-6,15,0.750,false,'AR-CASTILLO-CUMANA-3D');
-    ASSERT NOT EXISTS (SELECT FROM public.fn_ra_detalle('Sucre','Sucre','Santa Inés',
-        'Casa Natal del Libertador','AR-CASA-NATAL-PATIO-01'));
-    ASSERT EXISTS (SELECT FROM public.fn_ra_detalle('Sucre','Sucre','Santa Inés',
+    PERFORM FROM public.fn_ra_detalle('Sucre','Sucre','Santa Inés',
+        'Casa Natal del Libertador','AR-CASA-NATAL-PATIO-01');
+    v_comprobacion_2 := FOUND;
+    ASSERT NOT v_comprobacion_2;
+    PERFORM FROM public.fn_ra_detalle('Sucre','Sucre','Santa Inés',
         'Casa Natal del Libertador','AR-CASTILLO-CUMANA-3D')
-        WHERE url = '/ra/castillo-cumana.obj' AND "actualizadoEn" > v_anterior);
+        WHERE url = '/ra/castillo-cumana.obj' AND "actualizadoEn" > v_anterior;
+    v_comprobacion_3 := FOUND;
+    ASSERT v_comprobacion_3;
     CALL public.sp_eliminar_anclaje_ra('Sucre','Sucre','Santa Inés',
         'Casa Natal del Libertador','AR-CASTILLO-CUMANA-3D');
-    ASSERT NOT EXISTS (SELECT FROM public.fn_ra_detalle('Sucre','Sucre','Santa Inés',
-        'Casa Natal del Libertador','AR-CASTILLO-CUMANA-3D'));
+    PERFORM FROM public.fn_ra_detalle('Sucre','Sucre','Santa Inés',
+        'Casa Natal del Libertador','AR-CASTILLO-CUMANA-3D');
+    v_comprobacion_4 := FOUND;
+    ASSERT NOT v_comprobacion_4;
     RAISE NOTICE 'OK reasociación, marca temporal, consulta de archivo y baja';
 END;
 $$;

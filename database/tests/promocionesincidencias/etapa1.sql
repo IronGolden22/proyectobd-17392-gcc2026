@@ -8,6 +8,7 @@ DECLARE
     restriccion text;
     paquete public.experiencia_promocional;
     detalle jsonb;
+    v_comprobacion_1 boolean;
 BEGIN
     SELECT * INTO STRICT paquete FROM public.experiencia_promocional WHERE titulo_experiencia = titulo;
     ASSERT paquete.codigo_promocional = 'CACAO-SAN-JACINTO';
@@ -80,7 +81,9 @@ BEGIN
     EXCEPTION WHEN foreign_key_violation THEN
         GET STACKED DIAGNOSTICS restriccion = CONSTRAINT_NAME;
         ASSERT restriccion = 'fk_exp_incluye_hito';
-        ASSERT NOT EXISTS (SELECT FROM public.experiencia_promocional WHERE titulo_experiencia = 'Prueba de rollback');
+        PERFORM FROM public.experiencia_promocional WHERE titulo_experiencia = 'Prueba de rollback';
+        v_comprobacion_1 := FOUND;
+        ASSERT NOT v_comprobacion_1;
         RAISE NOTICE '23503 %, alta revertida', restriccion;
     END;
     BEGIN

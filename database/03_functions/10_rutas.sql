@@ -1,11 +1,9 @@
 -- RE-08: una parada se ofrece si está activa y su vía adyacente habilitada.
 CREATE OR REPLACE FUNCTION public.fn_parada_disponible_transbordo(p_codigo text)
 RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
-    SELECT EXISTS (
-        SELECT FROM public.parada_transporte p
+    SELECT count(*) > 0 FROM public.parada_transporte p
         JOIN public.via v ON v.codigo_via = p.codigo_via
-        WHERE p.codigo_terminal = p_codigo AND p.estado_disponib = 'activa' AND v.estado_via = 'habilitada'
-    );
+        WHERE p.codigo_terminal = p_codigo AND p.estado_disponib = 'activa' AND v.estado_via = 'habilitada';
 $$;
 
 CREATE OR REPLACE FUNCTION public.fn_detalle_via(p_codigo text)
@@ -18,10 +16,11 @@ SET search_path = pg_catalog
 AS $$
     SELECT v.codigo_via, v.nombre_via, v.tipo_via, v.condicion_terreno,
            v.desnivel_pendiente_3d, v.estado_via,
-           ARRAY(SELECT m.modos_recorrido::text FROM public.modo_recorrido_via m
-                 WHERE m.codigo_via = v.codigo_via ORDER BY m.modos_recorrido)
-    FROM public.via v
-    WHERE p_codigo IS NULL OR v.codigo_via = p_codigo;
+           coalesce(array_agg(m.modos_recorrido::text ORDER BY m.modos_recorrido)
+               FILTER (WHERE m.codigo_via IS NOT NULL), ARRAY[]::text[])
+    FROM public.via v LEFT JOIN public.modo_recorrido_via m USING (codigo_via)
+    WHERE p_codigo IS NULL OR v.codigo_via = p_codigo
+    GROUP BY v.codigo_via;
 $$;
 
 CREATE OR REPLACE FUNCTION public.fn_listar_vias(
@@ -32,6 +31,17 @@ RETURNS TABLE (resultado jsonb)
 LANGUAGE plpgsql STABLE
 SET search_path = pg_catalog
 AS $$
+DECLARE
+    consulta text := $filtro$
+        FROM public.fn_detalle_via(NULL) v
+        WHERE ($1 IS NULL OR strpos(lower(concat_ws(' ', "codigoVia", "nombreVia",
+            "tipoVia", "condicionTerreno", "estadoVia", modos::text)), lower($1)) > 0)
+            AND ($4 IS NULL OR "tipoVia" = $4) AND ($5 IS NULL OR "estadoVia" = $5)
+            AND ($6 IS NULL OR $6 = ANY(modos))
+    $filtro$;
+    total bigint;
+    fila jsonb;
+    items jsonb := '[]';
 BEGIN
     IF p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100
         OR p_columna IS NULL OR p_columna NOT IN ('codigoVia','nombreVia','tipoVia',
@@ -39,24 +49,17 @@ BEGIN
         OR p_sentido IS NULL OR p_sentido NOT IN ('asc','desc') THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Paginación u orden inválido';
     END IF;
-    RETURN QUERY EXECUTE format($query$
-        WITH filtradas AS (
-            SELECT * FROM public.fn_detalle_via(NULL)
-            WHERE ($1 IS NULL OR strpos(lower(concat_ws(' ', "codigoVia", "nombreVia",
-                "tipoVia", "condicionTerreno", "estadoVia", modos::text)), lower($1)) > 0)
-                AND ($4 IS NULL OR "tipoVia" = $4)
-                AND ($5 IS NULL OR "estadoVia" = $5)
-                AND ($6 IS NULL OR $6 = ANY(modos))
-        ), pagina AS (
-            SELECT * FROM filtradas ORDER BY %1$I %2$s, "codigoVia"
-            LIMIT $2 OFFSET ($2::bigint * $3)
-        )
-        SELECT jsonb_build_object(
-            'items', COALESCE((SELECT jsonb_agg(to_jsonb(pagina) ORDER BY %1$I %2$s, "codigoVia")
-                               FROM pagina), '[]'::jsonb),
-            'page', $3, 'size', $2, 'totalElements', (SELECT count(*) FROM filtradas))
-    $query$, p_columna, p_sentido)
-    USING p_q, p_size, p_page, p_tipo, p_estado, p_modo;
+    EXECUTE 'SELECT count(*) ' || consulta
+        INTO total USING p_q, p_size, p_page, p_tipo, p_estado, p_modo;
+    FOR fila IN EXECUTE format(
+        $pagina$SELECT to_jsonb(v) $pagina$ || consulta ||
+        ' ORDER BY %I %s, "codigoVia" LIMIT $2 OFFSET ($3::bigint * $2)',
+        p_columna, p_sentido) USING p_q, p_size, p_page, p_tipo, p_estado, p_modo
+    LOOP
+        items := items || jsonb_build_array(fila);
+    END LOOP;
+    RETURN QUERY SELECT jsonb_build_object('page', p_page, 'size', p_size,
+        'totalElements', total, 'items', items);
 END;
 $$;
 
@@ -121,7 +124,7 @@ BEGIN
                        THEN 'PARADA_INDISPONIBLE'
                END AS problema
         INTO punto
-        FROM (SELECT 1) AS origen
+        FROM (VALUES (1)) AS origen
         LEFT JOIN public.via v ON v.codigo_via = paso."codigoVia"
         LEFT JOIN public.modo_recorrido_via m ON m.codigo_via = v.codigo_via AND m.modos_recorrido = p_modo
         LEFT JOIN public.hito h ON (h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito)
@@ -179,10 +182,10 @@ AS $$
         FROM puntos
         WHERE p_q IS NULL OR strpos(lower(nombre || ' ' || clave), lower(p_q)) > 0
     )
-    SELECT jsonb_build_object('items', coalesce((SELECT
-        jsonb_agg(to_jsonb(f) - 'posicion' ORDER BY posicion)
-        FROM filtrados f
-        WHERE posicion > p_page::bigint * p_size AND posicion <= (p_page::bigint + 1) * p_size),
-        '[]'::jsonb), 'page', p_page, 'size', p_size, 'totalElements', (SELECT count(*) FROM filtrados))
-    WHERE p_page >= 0 AND p_size BETWEEN 1 AND 100 AND p_desc IS NOT NULL;
+    SELECT jsonb_build_object('items', coalesce(
+        jsonb_agg(to_jsonb(f) - 'posicion' ORDER BY posicion) FILTER (
+            WHERE posicion > p_page::bigint * p_size AND posicion <= (p_page::bigint + 1) * p_size),
+        '[]'::jsonb), 'page', p_page, 'size', p_size, 'totalElements', count(*))
+    FROM filtrados f
+    HAVING p_page >= 0 AND p_size BETWEEN 1 AND 100 AND p_desc IS NOT NULL;
 $$;

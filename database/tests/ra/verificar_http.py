@@ -39,8 +39,36 @@ def inicio(opener, actor):
     })
 
 
+def verificar_cercanos(anonimo):
+    ruta = '/ra/cercanos'
+    posicion = dict(latitud=10.506082, longitud=-66.912688, altitudMsnm=909.8, radioMaxM=25)
+
+    def consulta(esperado, **cambios):
+        path = ruta + '?' + urllib.parse.urlencode({**posicion, **cambios})
+        datos, _ = comprobar(anonimo, 'GET', path, esperado)
+        return datos
+
+    recursos = consulta(200)
+    assert len(recursos) == 1
+    recurso = recursos[0]
+    assert recurso['clave']['codigoRecurso3d'] == 'AR-CASA-NATAL-PATIO-01'
+    assert recurso['clave']['hito']['nombreHito'] == 'Casa Natal del Libertador'
+    assert recurso['distancia3dM'] == 0 and recurso['altitudMsnm'] == 909.8
+    assert recurso['altitudSueloM'] == 1.8 and recurso['radioActivacionM'] == 25
+    assert recurso['url'] == '/ra/casa-natal.obj' and recurso['tipoMedio'] == 'model/obj'
+    assert (recurso['azimut'], recurso['inclinacion'], recurso['rotacion'], recurso['escalaVisual']) == (125.5, 5, 0, 1)
+    assert consulta(200, altitudMsnm=934.8, radioMaxM=100)[0]['distancia3dM'] == 25
+    assert consulta(200, altitudMsnm=934.81, radioMaxM=100) == []
+    assert consulta(200, altitudMsnm=914.8, radioMaxM=4.99) == []
+    assert consulta(422, latitud=91)['code'] == 'REGLA_DE_NEGOCIO'
+    consulta(422, radioMaxM=0)
+    consulta(400, altitudMsnm='NaN')
+    comprobar(anonimo, 'GET', ruta, 400)
+
+
 def main():
     anonimo, ajeno, admin = cliente(), cliente(), cliente()
+    verificar_cercanos(anonimo)
     comprobar(anonimo, 'GET', '/ra/anclajes', 401)
     inicio(ajeno, 'AJENO')
     comprobar(ajeno, 'GET', '/ra/anclajes', 403)

@@ -2,6 +2,7 @@ package com.proyectobd.backend.ra;
 
 import com.proyectobd.backend.shared.api.Claves.AnclajeKey;
 import com.proyectobd.backend.shared.api.Claves.HitoKey;
+import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -27,6 +28,23 @@ class AnclajeRepository {
             SELECT to_jsonb(a)::text FROM public.fn_ra_detalle(?, ?, ?, ?, ?) a
             """, (row, index) -> row.getString(1),
             h.estado(), h.municipio(), h.parroquia(), h.nombreHito(), clave.codigoRecurso3d());
+    }
+
+    List<AnclajeCercano> cercanos(BigDecimal latitud, BigDecimal longitud, BigDecimal altitudMsnm,
+                                  BigDecimal radioMaxM) {
+        return jdbc.query("""
+            SELECT * FROM public.fn_buscar_anclajes_cercanos_3d(?, ?, ?, ?)
+            ORDER BY distancia_3d_m, estado, municipio, parroquia, nombre_hito, codigo_recurso_3d
+            """, (row, index) -> new AnclajeCercano(
+                new AnclajeKey(new HitoKey(row.getString("estado"), row.getString("municipio"),
+                    row.getString("parroquia"), row.getString("nombre_hito")), row.getString("codigo_recurso_3d")),
+                row.getString("nombre_recurso"), row.getString("tipo_medio"), row.getString("url"),
+                row.getBigDecimal("latitud"), row.getBigDecimal("longitud"),
+                row.getBigDecimal("altitud_suelo_m"), row.getBigDecimal("altitud_msnm"),
+                row.getBigDecimal("azimut"), row.getBigDecimal("inclinacion"), row.getBigDecimal("rotacion"),
+                row.getBigDecimal("escala_visual"), row.getBigDecimal("radio_activacion_m"),
+                row.getBigDecimal("distancia_3d_m")),
+            latitud, longitud, altitudMsnm, radioMaxM);
     }
 
     void guardar(AnclajeKey clave, AnclajeDatos datos, boolean crear) {

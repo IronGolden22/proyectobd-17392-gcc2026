@@ -25,3 +25,5 @@ caption { text-align: left; margin: 0 0 .55rem; }
 thead { background: #e1efe7; }
 thead button { border: 0; background: none; text-align: left; }
 th, td { padding: .5rem; border-bottom: 1px solid #c8ddd0; }
+.acceso-incidencias { max-width: 72rem; margin: auto; padding: 1rem clamp(1rem, 4vw, 3rem) 0; }
+.acceso-incidencias a { color: #00646d; font-weight: 700; }

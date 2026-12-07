@@ -1,3 +1,6 @@
+@if (actor()?.tipo === "VISITANTE" || actor()?.tipo === "GUIA_TURISTICO") {
+  <nav class="acceso-incidencias" aria-label="Seguridad en ruta"><a routerLink="/incidencias">Reportar incidencia</a></nav>
+}
 <main>
   <header>
     <div><p class="marca">Rutas Venezuela</p><h1>Experiencias promocionales</h1></div>

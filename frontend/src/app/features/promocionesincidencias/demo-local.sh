@@ -9,7 +9,8 @@ cd "$demo"
 cat > src/app/app.routes.ts <<'TS'
 import { Routes } from '@angular/router';
 import { promocionesRoutes } from './features/promocionesincidencias/experiencias';
-export const routes: Routes = [...promocionesRoutes, { path: '', pathMatch: 'full', redirectTo: 'experiencias' }];
+import { incidenciasRoutes } from './features/promocionesincidencias/incidencias';
+export const routes: Routes = [...promocionesRoutes, ...incidenciasRoutes, { path: '', pathMatch: 'full', redirectTo: 'experiencias' }];
 TS
 printf '<router-outlet />\n' > src/app/app.html
 printf '{"/api":{"target":"http://127.0.0.1:8083","secure":false}}\n' > proxy.a3.json

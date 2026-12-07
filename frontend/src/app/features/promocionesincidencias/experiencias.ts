@@ -1,3 +1,4 @@
+import { RouterLink } from '@angular/router';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -30,7 +31,7 @@ interface Detalle extends Experiencia {
 
 @Component({
   selector: 'app-experiencias',
-  imports: [ReactiveFormsModule, CotizacionExperiencia, SelectorPromocion],
+  imports: [ReactiveFormsModule, CotizacionExperiencia, SelectorPromocion, RouterLink],
   templateUrl: './experiencias.html',
   styleUrl: './experiencias.css',
 })

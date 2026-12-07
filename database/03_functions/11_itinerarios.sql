@@ -96,6 +96,31 @@ BEGIN
 END;
 $$;
 
+-- Coordina la validación promocional con el escritor del itinerario.
+-- El UPDATE crea una versión visible también para detectar snapshots antiguos.
+CREATE OR REPLACE FUNCTION public.fn_bloquear_ruta_promocional(p_estado text,p_municipio text,p_nombre text)
+RETURNS void
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+    -- La escritura promocional puede poseer ya sus filas. No esperar en ese orden.
+    PERFORM FROM public.ruta_turistica
+    WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+    FOR NO KEY UPDATE NOWAIT;
+    UPDATE public.ruta_turistica SET duracion_estimada = duracion_estimada
+    WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.fn_ruta_operativa(p_estado text,p_municipio text,p_nombre text)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+    SELECT count(*) > 0
+       AND coalesce(bool_and(public.fn_estado_paso_ruta(p,d.pref_transporte) IS NULL),false)
+    FROM public.paso_itinerario p
+    LEFT JOIN public.ruta_dinamica d USING (nombre_estado_origen,nombre_municipio_origen,nombre_ruta)
+    WHERE (p.nombre_estado_origen,p.nombre_municipio_origen,p.nombre_ruta) = (p_estado,p_municipio,p_nombre);
+$$;
+
 CREATE OR REPLACE FUNCTION public.fn_resumen_rutas(p_tipo text, p_actor text)
 RETURNS TABLE ("estadoOrigen" varchar,"municipioOrigen" varchar,"nombreRuta" varchar,
     "duracionEstimada" numeric,"mejorHoraInicio" time,"nivelDificultad" varchar,
@@ -103,12 +128,7 @@ RETURNS TABLE ("estadoOrigen" varchar,"municipioOrigen" varchar,"nombreRuta" var
 LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
     SELECT r.nombre_estado_origen,r.nombre_municipio_origen,r.nombre_ruta,r.duracion_estimada,
         r.mejor_hora_inicio,r.nivel_dificultad,r.categoria_tematica,
-        NOT EXISTS (
-            SELECT FROM public.paso_itinerario p
-            WHERE (p.nombre_estado_origen,p.nombre_municipio_origen,p.nombre_ruta)
-                = (r.nombre_estado_origen,r.nombre_municipio_origen,r.nombre_ruta)
-              AND public.fn_estado_paso_ruta(p,d.pref_transporte) IS NOT NULL
-        )
+        public.fn_ruta_operativa(r.nombre_estado_origen,r.nombre_municipio_origen,r.nombre_ruta)
     FROM public.ruta_turistica r
     LEFT JOIN public.ruta_fija f USING (nombre_estado_origen,nombre_municipio_origen,nombre_ruta)
     LEFT JOIN public.ruta_dinamica d USING (nombre_estado_origen,nombre_municipio_origen,nombre_ruta)

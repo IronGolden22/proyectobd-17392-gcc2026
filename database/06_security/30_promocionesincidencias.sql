@@ -11,6 +11,9 @@ GRANT SELECT, INSERT, UPDATE, DELETE ON public.experiencia_promocional,
 GRANT SELECT ON public.paso_itinerario, public.autorizacion_guia_promocion TO rvz_promociones_owner;
 GRANT SELECT (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, estado_operativo)
     ON public.hito TO rvz_promociones_owner;
+GRANT UPDATE (estado_operativo) ON public.hito TO rvz_promociones_owner;
+GRANT EXECUTE ON FUNCTION public.fn_bloquear_ruta_promocional(text,text,text),
+    public.fn_ruta_operativa(text,text,text) TO rvz_promociones_owner;
 GRANT SELECT, UPDATE (turno) ON public.control_integridad_promocion TO rvz_promociones_owner;
 GRANT EXECUTE ON FUNCTION public.fn_sesion_web_activa(varchar, varchar, varchar) TO rvz_promociones_owner;
 

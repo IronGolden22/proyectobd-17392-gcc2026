@@ -23,6 +23,11 @@ BEGIN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Objetivo de paso inválido';
     END IF;
 
+    -- Una escritura SQL directa puede tener un paso bloqueado antes del padre.
+    -- La sustitución ya posee el padre y debe resolver ese conflicto sin esperar.
+    PERFORM FROM public.paso_itinerario WHERE
+        (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+    ORDER BY nro_orden_secuencia FOR UPDATE NOWAIT;
     DELETE FROM public.paso_itinerario WHERE
         (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
     INSERT INTO public.paso_itinerario (nombre_estado_origen,nombre_municipio_origen,nombre_ruta,
@@ -73,6 +78,9 @@ BEGIN
         INSERT INTO public.ruta_fija (nombre_estado_origen,nombre_municipio_origen,nombre_ruta,fecha_curaduria,resena_experto)
         VALUES (p_estado,p_municipio,p_nombre,p_fecha,p_resena);
     ELSE
+        PERFORM FROM public.ruta_fija WHERE
+            (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+        FOR UPDATE NOWAIT;
         UPDATE public.ruta_fija SET fecha_curaduria = p_fecha,resena_experto = p_resena
         WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
     END IF;
@@ -98,6 +106,9 @@ BEGIN
             pref_transporte,fecha_generacion,cedula_pasaporte_creador)
         VALUES (p_estado,p_municipio,p_nombre,p_modo,CURRENT_TIMESTAMP AT TIME ZONE 'America/Caracas',p_actor);
     ELSE
+        PERFORM FROM public.ruta_dinamica WHERE
+            (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+        FOR UPDATE NOWAIT;
         UPDATE public.ruta_dinamica SET pref_transporte = p_modo
         WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
     END IF;
@@ -128,6 +139,15 @@ BEGIN
         RAISE EXCEPTION USING ERRCODE = '23503', CONSTRAINT = 'fk_acompana_ruta_ruta',
             MESSAGE = 'La ruta tiene guías asignados';
     END IF;
+    PERFORM FROM public.paso_itinerario WHERE
+        (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+    ORDER BY nro_orden_secuencia FOR UPDATE NOWAIT;
+    PERFORM FROM public.ruta_fija WHERE
+        (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+    FOR UPDATE NOWAIT;
+    PERFORM FROM public.ruta_dinamica WHERE
+        (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+    FOR UPDATE NOWAIT;
     DELETE FROM public.ruta_turistica WHERE
         (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
     eliminada := FOUND;

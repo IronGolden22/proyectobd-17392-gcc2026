@@ -1,8 +1,26 @@
 CREATE FUNCTION public.fn_trg_bloquear_promociones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    ruta record;
 BEGIN
-    PERFORM public.fn_bloquear_promociones();
-    RETURN NULL;
+    IF TG_LEVEL = 'STATEMENT' THEN
+        PERFORM public.fn_bloquear_promociones();
+        RETURN NULL;
+    END IF;
+
+    -- Antes de las FK: un cambio de clave de la ruta puede estar en cascada
+    -- y esperar el control promocional. El bloqueo por ruta no debe esperar.
+    FOR ruta IN
+        SELECT DISTINCT * FROM (VALUES
+            (OLD.nombre_estado_origen,OLD.nombre_municipio_origen,OLD.nombre_ruta),
+            (NEW.nombre_estado_origen,NEW.nombre_municipio_origen,NEW.nombre_ruta)
+        ) AS claves(estado,municipio,nombre)
+        WHERE estado IS NOT NULL
+        ORDER BY 1,2,3
+    LOOP
+        PERFORM public.fn_bloquear_ruta_promocional(ruta.estado,ruta.municipio,ruta.nombre);
+    END LOOP;
+    RETURN NEW;
 END $$;
 
 CREATE FUNCTION public.fn_trg_normalizar_promocion() RETURNS trigger
@@ -16,6 +34,11 @@ CREATE FUNCTION public.fn_trg_validar_promocion() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE
     exp record;
+    ruta record;
+    titulo_anterior text;
+    fecha_anterior date;
+    titulo_nuevo text;
+    fecha_nueva date;
 BEGIN
     IF TG_TABLE_NAME = 'paso_itinerario' THEN
         -- La pérdida de pertenencia solo puede afectar la ruta del paso anterior.
@@ -29,10 +52,34 @@ BEGIN
     END IF;
 
     IF TG_OP <> 'INSERT' THEN
-        PERFORM public.fn_validar_experiencia(OLD.titulo_experiencia, OLD.fecha_activacion, false);
+        titulo_anterior := OLD.titulo_experiencia;
+        fecha_anterior := OLD.fecha_activacion;
     END IF;
     IF TG_OP <> 'DELETE' THEN
-        PERFORM public.fn_validar_experiencia(NEW.titulo_experiencia, NEW.fecha_activacion, true);
+        titulo_nuevo := NEW.titulo_experiencia;
+        fecha_nueva := NEW.fecha_activacion;
+    END IF;
+
+    -- El paso ya toma la fila de su ruta. Solo la escritura promocional
+    -- necesita coordinar su validación con esa misma fila.
+    IF TG_TABLE_NAME = 'experiencia_incluye_hito' THEN
+        FOR ruta IN
+            SELECT DISTINCT e.nombre_estado_origen,e.nombre_municipio_origen,e.nombre_ruta
+            FROM public.experiencia_promocional e
+            WHERE (e.titulo_experiencia,e.fecha_activacion) IN
+                ((titulo_anterior,fecha_anterior),(titulo_nuevo,fecha_nueva))
+            ORDER BY 1,2,3
+        LOOP
+            PERFORM public.fn_bloquear_ruta_promocional(
+                ruta.nombre_estado_origen,ruta.nombre_municipio_origen,ruta.nombre_ruta);
+        END LOOP;
+    END IF;
+
+    IF TG_OP <> 'INSERT' THEN
+        PERFORM public.fn_validar_experiencia(titulo_anterior, fecha_anterior, false);
+    END IF;
+    IF TG_OP <> 'DELETE' THEN
+        PERFORM public.fn_validar_experiencia(titulo_nuevo, fecha_nueva, true);
     END IF;
     RETURN NULL;
 END $$;
@@ -42,11 +89,9 @@ ON public.experiencia_promocional FOR EACH ROW EXECUTE FUNCTION public.fn_trg_no
 
 CREATE TRIGGER trg_exp_bloquear BEFORE INSERT OR UPDATE OR DELETE ON public.experiencia_promocional
 FOR EACH STATEMENT EXECUTE FUNCTION public.fn_trg_bloquear_promociones();
+CREATE TRIGGER trg_exp_guardar_ruta BEFORE INSERT OR UPDATE ON public.experiencia_promocional
+FOR EACH ROW EXECUTE FUNCTION public.fn_trg_bloquear_promociones();
 CREATE TRIGGER trg_exp_hito_bloquear BEFORE INSERT OR UPDATE OR DELETE ON public.experiencia_incluye_hito
-FOR EACH STATEMENT EXECUTE FUNCTION public.fn_trg_bloquear_promociones();
-CREATE TRIGGER trg_exp_paso_bloquear BEFORE UPDATE OR DELETE ON public.paso_itinerario
-FOR EACH STATEMENT EXECUTE FUNCTION public.fn_trg_bloquear_promociones();
-CREATE TRIGGER trg_exp_estado_hito_bloquear BEFORE UPDATE OF estado_operativo ON public.hito
 FOR EACH STATEMENT EXECUTE FUNCTION public.fn_trg_bloquear_promociones();
 CREATE TRIGGER trg_exp_delegacion_bloquear BEFORE INSERT OR UPDATE OR DELETE ON public.autorizacion_guia_promocion
 FOR EACH STATEMENT EXECUTE FUNCTION public.fn_trg_bloquear_promociones();

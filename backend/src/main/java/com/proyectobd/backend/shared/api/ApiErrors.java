@@ -45,7 +45,7 @@ public class ApiErrors {
             case "23503" -> respuesta(HttpStatus.CONFLICT, "REFERENCIA", "Revisa las referencias del registro.");
             case "23502", "23514", "RV001" ->
                 respuesta(HttpStatus.UNPROCESSABLE_CONTENT, "REGLA_DE_NEGOCIO", "La operación incumple una regla de datos.");
-            case "40001", "40P01" ->
+            case "55P03", "40001", "40P01" ->
                 respuesta(HttpStatus.CONFLICT, "CONCURRENCIA", "Los datos cambiaron durante la operación.");
             default -> respuesta(HttpStatus.INTERNAL_SERVER_ERROR, "ERROR_PERSISTENCIA", "No se pudo completar la operación.");
         };

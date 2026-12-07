@@ -35,6 +35,16 @@ BEGIN
         RAISE check_violation USING CONSTRAINT = 'chk_exp_hito_itinerario', MESSAGE = 'Los hitos deben pertenecer al itinerario.';
     END IF;
 
+    IF p_disponibilidad THEN
+        -- Comparte el bloqueo de los hitos con el guardado del itinerario.
+        -- Un cambio concurrente del hito nunca espera por el cerrojo promocional.
+        PERFORM FROM public.experiencia_incluye_hito i
+        JOIN public.hito h USING (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+        WHERE (i.titulo_experiencia, i.fecha_activacion) = (p_titulo, p_fecha)
+        ORDER BY h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito
+        FOR SHARE OF h NOWAIT;
+    END IF;
+
     IF p_disponibilidad AND EXISTS (
         SELECT FROM public.experiencia_incluye_hito i
         JOIN public.hito h USING (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
@@ -61,12 +71,11 @@ $$;
 
 CREATE FUNCTION public.fn_ofertable_experiencia(p_titulo text, p_fecha date, p_fin date)
 RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
-    SELECT (CURRENT_TIMESTAMP AT TIME ZONE 'America/Caracas')::date BETWEEN p_fecha AND p_fin
-    AND NOT EXISTS (
-        SELECT FROM public.experiencia_incluye_hito i
-        JOIN public.hito h USING (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
-        WHERE (i.titulo_experiencia, i.fecha_activacion) = (p_titulo, p_fecha)
-        AND h.estado_operativo <> 'disponible'
+    SELECT (statement_timestamp() AT TIME ZONE 'America/Caracas')::date BETWEEN p_fecha AND p_fin
+    AND EXISTS (
+        SELECT FROM public.experiencia_promocional e
+        WHERE (e.titulo_experiencia,e.fecha_activacion) = (p_titulo,p_fecha)
+          AND public.fn_ruta_operativa(e.nombre_estado_origen,e.nombre_municipio_origen,e.nombre_ruta)
     );
 $$;
 

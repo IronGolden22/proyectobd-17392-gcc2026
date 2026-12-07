@@ -56,7 +56,12 @@ BEGIN
         RAISE NOTICE '23514 %', restriccion;
     END;
     BEGIN
-        DELETE FROM public.paso_itinerario WHERE nombre_ruta = paquete.nombre_ruta AND nro_orden_secuencia = 1;
+        -- Sustituir el objetivo sin crear un hueco que active antes el control de secuencia.
+        UPDATE public.paso_itinerario
+        SET codigo_terminal = 'TERM-CCS-CAP', nombre_estado_hito = NULL, nombre_municipio_hito = NULL,
+            nombre_parroquia_hito = NULL, nombre_hito = NULL
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta,nro_orden_secuencia) =
+            (paquete.nombre_estado_origen,paquete.nombre_municipio_origen,paquete.nombre_ruta,1);
         SET CONSTRAINTS ALL IMMEDIATE;
         RAISE EXCEPTION 'Se esperaba rechazo al retirar el paso';
     EXCEPTION WHEN check_violation THEN

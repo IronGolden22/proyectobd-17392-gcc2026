@@ -3,6 +3,7 @@ DROP FUNCTION IF EXISTS public.fn_cotizar_experiencia(text,date,integer,date,tex
 DROP FUNCTION IF EXISTS public.fn_opciones_experiencia(text,text,text,text,text,text,text,integer,integer,boolean);
 DROP TRIGGER IF EXISTS trg_exp_integridad ON public.experiencia_promocional;
 DROP TRIGGER IF EXISTS trg_exp_normalizar ON public.experiencia_promocional;
+DROP TRIGGER IF EXISTS trg_exp_guardar_ruta ON public.experiencia_promocional;
 DROP TRIGGER IF EXISTS trg_exp_bloquear ON public.experiencia_promocional;
 DROP TRIGGER IF EXISTS trg_exp_hito_integridad ON public.experiencia_incluye_hito;
 DROP TRIGGER IF EXISTS trg_exp_hito_bloquear ON public.experiencia_incluye_hito;

@@ -18,6 +18,10 @@ ALTER FUNCTION public.fn_listar_origenes_ruta(integer,integer,text,boolean) OWNE
 ALTER PROCEDURE public.sp_guardar_ruta_fija(text,text,text,numeric,time,text,text,date,text,jsonb,boolean) OWNER TO rvz_rutas_owner;
 ALTER PROCEDURE public.sp_guardar_ruta_dinamica(text,text,text,numeric,time,text,text,text,text,jsonb,boolean) OWNER TO rvz_rutas_owner;
 ALTER PROCEDURE public.sp_eliminar_ruta(text,text,text,text,text) OWNER TO rvz_rutas_owner;
+ALTER FUNCTION public.fn_bloquear_ruta_promocional(text,text,text) OWNER TO rvz_rutas_owner;
+ALTER FUNCTION public.fn_ruta_operativa(text,text,text) OWNER TO rvz_rutas_owner;
+REVOKE EXECUTE ON FUNCTION public.fn_bloquear_ruta_promocional(text,text,text),
+    public.fn_ruta_operativa(text,text,text) FROM PUBLIC;
 REVOKE CREATE ON SCHEMA public FROM rvz_rutas_owner;
 
 REVOKE EXECUTE ON FUNCTION public.fn_estado_paso_ruta(public.paso_itinerario,text),

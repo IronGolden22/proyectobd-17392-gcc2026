@@ -74,7 +74,7 @@ public class ExperienciaService {
                     case "RV027" -> throw reglaCotizacion("FUERA_DE_VIGENCIA",
                         "La experiencia debe estar vigente hoy y la fecha programada debe estar entre hoy y su vencimiento.");
                     case "RV028" -> throw reglaCotizacion("EXPERIENCIA_NO_DISPONIBLE",
-                        "Hay hitos de la experiencia que no están disponibles.");
+                        "El itinerario de la experiencia no está disponible.");
                     case "RV029" -> throw reglaCotizacion("CUPO_INVALIDO",
                         "Indica al menos un beneficiario y respeta el cupo máximo del grupo.");
                     case "RV030" -> throw reglaCotizacion("CODIGO_INVALIDO",

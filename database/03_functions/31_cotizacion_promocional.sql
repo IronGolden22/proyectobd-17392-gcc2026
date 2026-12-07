@@ -1,21 +1,10 @@
-CREATE OR REPLACE FUNCTION public.fn_ofertable_experiencia(p_titulo text, p_fecha date, p_fin date)
-RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
-    SELECT (statement_timestamp() AT TIME ZONE 'America/Caracas')::date BETWEEN p_fecha AND p_fin
-    AND NOT EXISTS (
-        SELECT FROM public.experiencia_incluye_hito i
-        JOIN public.hito h USING (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
-        WHERE (i.titulo_experiencia, i.fecha_activacion) = (p_titulo, p_fecha)
-        AND h.estado_operativo <> 'disponible'
-    );
-$$;
-
 CREATE FUNCTION public.fn_normalizar_codigo_promocional(p_codigo text)
 RETURNS text LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog AS $$
     SELECT upper(btrim(p_codigo));
 $$;
 
--- Para reservar: adquirir el bloqueo de promociones antes de invocar la función
--- y conservarlo hasta confirmar la transacción que persista la reserva.
+-- La cotización es una lectura de la disponibilidad actual.
+-- La futura reserva debe revalidar también los cambios de operación del itinerario.
 CREATE FUNCTION public.fn_cotizar_experiencia(
     p_titulo text, p_activacion date, p_beneficiarios integer,
     p_programada date, p_codigo text DEFAULT NULL
@@ -74,7 +63,9 @@ CREATE FUNCTION public.fn_opciones_experiencia(
                 'guia', jsonb_build_object('nroRtn', a.nro_rtn, 'codLicencia', a.cod_licencia)) AS claves
         FROM public.acompana_ruta a
         JOIN public.ruta_fija f USING (nombre_estado_origen, nombre_municipio_origen, nombre_ruta)
-        WHERE p_ruta IS NULL AND (p_tipo = 'COMERCIO_ALIADO'
+        WHERE p_ruta IS NULL
+        AND public.fn_ruta_operativa(a.nombre_estado_origen,a.nombre_municipio_origen,a.nombre_ruta)
+        AND (p_tipo = 'COMERCIO_ALIADO'
             OR (p_tipo = 'GUIA_TURISTICO' AND (a.nro_rtn, a.cod_licencia) = (p_id, p_licencia)))
         UNION ALL
         SELECT DISTINCT concat_ws(' · ', h.nombre_hito, h.nombre_parroquia, h.nombre_municipio, h.nombre_estado),
@@ -85,7 +76,7 @@ CREATE FUNCTION public.fn_opciones_experiencia(
         JOIN public.hito h ON (h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito) =
             (p.nombre_estado_hito, p.nombre_municipio_hito, p.nombre_parroquia_hito, p.nombre_hito)
         WHERE (p.nombre_estado_origen, p.nombre_municipio_origen, p.nombre_ruta) = (p_estado, p_municipio, p_ruta)
-        AND h.estado_operativo = 'disponible'
+        AND public.fn_ruta_operativa(p_estado,p_municipio,p_ruta)
         AND (p_tipo = 'COMERCIO_ALIADO' OR (p_tipo = 'GUIA_TURISTICO' AND EXISTS (
             SELECT FROM public.acompana_ruta a
             WHERE (a.nombre_estado_origen, a.nombre_municipio_origen, a.nombre_ruta) = (p_estado, p_municipio, p_ruta)

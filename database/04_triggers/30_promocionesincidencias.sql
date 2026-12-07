@@ -1,4 +1,4 @@
-CREATE FUNCTION public.fn_trg_bloquear_promociones() RETURNS trigger
+CREATE OR REPLACE FUNCTION public.fn_trg_bloquear_promociones() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE
     ruta record;
@@ -23,14 +23,14 @@ BEGIN
     RETURN NEW;
 END $$;
 
-CREATE FUNCTION public.fn_trg_normalizar_promocion() RETURNS trigger
+CREATE OR REPLACE FUNCTION public.fn_trg_normalizar_promocion() RETURNS trigger
 LANGUAGE plpgsql SET search_path = pg_catalog AS $$
 BEGIN
     NEW.codigo_promocional := upper(btrim(NEW.codigo_promocional));
     RETURN NEW;
 END $$;
 
-CREATE FUNCTION public.fn_trg_validar_promocion() RETURNS trigger
+CREATE OR REPLACE FUNCTION public.fn_trg_validar_promocion() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE
     exp record;

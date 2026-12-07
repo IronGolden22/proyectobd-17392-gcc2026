@@ -1,33 +1,14 @@
 <main>
   <header>
-    <div><p class="marca">Rutas Venezuela</p><h1>Reportar incidencia</h1></div>
-    @if (actor(); as usuario) {
-      <div class="acciones"><span>{{ usuario.nombreMostrar }}</span>
-        <button type="button" (click)="salir()" [disabled]="enviando()">Cerrar sesión</button>
-      </div>
-    }
+    <div><h1>Reportar incidencia</h1></div>
   </header>
 
-  <div class="distribucion">
-    <nav class="panel menu" aria-label="Rutas Venezuela">
-      <a routerLink="/experiencias">Experiencias</a>
-      <a routerLink="/incidencias" aria-current="page">Reportar incidencia</a>
-      @if (permitido()) { <a href="#mis-reportes">Mis reportes</a> }
-    </nav>
-
+  <div>
     <div class="contenido">
       @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
       @if (aviso()) { <p class="confirmacion" role="status">{{ aviso() }}</p> }
       @if (!actor()) {
-        <form class="panel" [formGroup]="login" (ngSubmit)="entrar()">
-          <h2>Iniciar sesión</h2>
-          <div class="campos">
-            <label>Identificador <input formControlName="identificador" autocomplete="username" required></label>
-            <label>Contraseña <input type="password" formControlName="contrasena" autocomplete="current-password" required></label>
-            <label>Licencia de guía <input formControlName="codigoLicencia"></label>
-          </div>
-          <button class="principal" [disabled]="enviando()">Entrar</button>
-        </form>
+        <p class="panel">Inicia sesión desde la cabecera para continuar.</p>
       } @else if (!permitido()) {
         <p class="panel">Los visitantes y guías pueden registrar y consultar sus propios reportes.</p>
       } @else {

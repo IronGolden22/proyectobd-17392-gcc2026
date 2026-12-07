@@ -179,7 +179,8 @@ INSERT INTO modo_recorrido_via (codigo_via, modos_recorrido) VALUES
 ('VIA-FAL-01', 'vehiculo adaptado'),
 ('VIA-MER-01', 'a pie'),
 ('VIA-MER-01', 'transporte publico'),
-('VIA-SUC-01', 'a pie');
+('VIA-SUC-01', 'a pie'),
+('VIA-CCS-04', 'a pie');
 
 -- 5. Paradas de Transporte y Cercanía a Hitos
 INSERT INTO parada_transporte (
@@ -268,7 +269,7 @@ INSERT INTO paso_itinerario (
 ('Miranda', 'Chacao', 'Ruta del Cacao y Neblina Ávila', 1, 60.00, 'VIA-MIR-01', 'TERM-MIR-AVILA', 'Miranda', 'Chacao', 'Chacao', 'Estación Warairarepano Pico Ávila'),
 ('Miranda', 'Chacao', 'Ruta del Cacao y Neblina Ávila', 2, 90.00, 'VIA-MIR-01', NULL, 'Miranda', 'Chacao', 'Chacao', 'Mirador Circular Hotel Humboldt'),
 ('Sucre', 'Sucre', 'Ruta del Cacao y Fortaleza Oriental', 1, 90.00, 'VIA-SUC-01', NULL, 'Sucre', 'Sucre', 'Santa Inés', 'Castillo San Antonio de la Eminencia'),
-('Distrito Capital', 'Libertador', 'Mi Paseo por Catedral', 1, 45.00, 'VIA-CCS-02', 'TERM-CCS-CAP', 'Distrito Capital', 'Libertador', 'Catedral', 'Plaza Bolívar de Caracas'),
+('Distrito Capital', 'Libertador', 'Mi Paseo por Catedral', 1, 45.00, 'VIA-CCS-03', 'TERM-CCS-CAP', 'Distrito Capital', 'Libertador', 'Catedral', 'Plaza Bolívar de Caracas'),
 ('Distrito Capital', 'Libertador', 'Mi Paseo por Catedral', 2, 60.00, 'VIA-CCS-01', NULL, 'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador');
 
 -- 8. Guías Turísticos (HU-03, HU-04, RM-13)

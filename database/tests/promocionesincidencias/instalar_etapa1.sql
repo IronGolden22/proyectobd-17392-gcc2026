@@ -6,5 +6,5 @@ BEGIN;
 \ir ../../04_triggers/30_promocionesincidencias.sql
 \ir ../../05_procedures/30_promocionesincidencias.sql
 \ir ../../06_security/30_promocionesincidencias.sql
-COMMIT;
 \ir ../../07_seeds/30_promocionesincidencias.sql
+COMMIT;

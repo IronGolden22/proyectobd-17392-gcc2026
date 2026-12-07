@@ -3,7 +3,7 @@ import { conChromium } from './chromium_pruebas.mjs';
 
 const clave = process.env.RVZ_COMERCIO_CLAVE;
 assert(clave, 'Define RVZ_COMERCIO_CLAVE con la clave de la cuenta de prueba.');
-await conChromium(async ({ cdp, evaluar, esperar, pulsar, llenar, ws }) => {
+await conChromium(async ({ cdp, evaluar, esperar, pulsar, llenar, ws, abrir, iniciar, salir }) => {
   const escoger = async (indice, etiqueta) => {
     await evaluar((i) => {
       const selector = document.querySelectorAll('app-selector-promocion')[i];
@@ -21,11 +21,8 @@ await conChromium(async ({ cdp, evaluar, esperar, pulsar, llenar, ws }) => {
     }, indice, etiqueta);
   };
 
-  await cdp('Page.navigate', { url: 'http://127.0.0.1:4203/experiencias' });
-  await esperar('No apareció Angular', () => !!document.querySelector('[formcontrolname="identificador"]'));
-  await llenar('[formcontrolname="identificador"]', 'J-40123456-7');
-  await llenar('[formcontrolname="contrasena"]', clave);
-  await pulsar('Entrar');
+  await abrir('/experiencias');
+  await iniciar('J-40123456-7', clave);
   await esperar('No se cargó el listado', () => document.body.innerText.includes('Cata de Barlovento en San Jacinto'));
   await pulsar('Cata de Barlovento en San Jacinto');
   await esperar('No se cargó el detalle', () => document.body.innerText.includes('Hitos incluidos'));
@@ -73,13 +70,11 @@ await conChromium(async ({ cdp, evaluar, esperar, pulsar, llenar, ws }) => {
   await cdp('Page.enable');
   await pulsar('Eliminar');
   await esperar('No se eliminó la experiencia', () => document.body.innerText.includes('No hay experiencias para esta búsqueda.'));
-  await pulsar('Cerrar sesión');
-  await esperar('No se cerró la sesión', () => !!document.querySelector('[formcontrolname="identificador"]'));
+  await salir();
   console.log('Chromium: sesión, alta, recarga, búsqueda, ordenamiento, validación, edición y baja correctos.');
   if (process.env.RVZ_VISITANTE_CLAVE) {
-    await llenar('[formcontrolname="identificador"]', 'V-28451902');
-    await llenar('[formcontrolname="contrasena"]', process.env.RVZ_VISITANTE_CLAVE);
-    await pulsar('Entrar');
+    await abrir('/experiencias');
+    await iniciar('V-28451902', process.env.RVZ_VISITANTE_CLAVE);
     await esperar('No se inició la sesión del visitante', () => !!document.querySelector('[formcontrolname="q"]'));
     await llenar('[formcontrolname="q"]', 'Cata de Barlovento');
     await pulsar('Buscar');
@@ -98,7 +93,7 @@ await conChromium(async ({ cdp, evaluar, esperar, pulsar, llenar, ws }) => {
     await pulsar('Calcular cotización');
     await esperar('No aparece el precio con descuento', () =>
       document.querySelector('app-cotizacion dd strong')?.textContent.includes('544.00 Bs'));
-    await pulsar('Cerrar sesión');
+    await salir();
     console.log('Chromium: selectores, cotización sin código, código inválido y cotización normalizada correctos.');
   }
 });

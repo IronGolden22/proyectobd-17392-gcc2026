@@ -1,9 +1,10 @@
+import { ActivatedRoute } from '@angular/router';
 import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { apiPrefix, HitoKey, Pagina } from '../../shared/api';
-import { Actor, Sesion } from '../../shared/sesion';
+import { Sesion } from '../../shared/sesion';
 
 interface Via {
   codigoVia: string;
@@ -75,13 +76,7 @@ export class Infraestructura {
     ['estadoOrigen', 'Problema de origen'], ['estadoDestino', 'Problema de destino'],
   ] as const;
 
-  actor?: Actor;
-  errorSesion = '';
-  readonly credenciales = new FormGroup({
-    identificador: new FormControl('', { nonNullable: true, validators: Validators.required }),
-    contrasena: new FormControl('', { nonNullable: true, validators: Validators.required }),
-    codigoLicencia: new FormControl('', { nonNullable: true }),
-  });
+  get actor() { return this.sesion.actor(); }
 
   vias?: Pagina<Via>;
   cargandoVias = false;
@@ -130,16 +125,11 @@ export class Infraestructura {
   readonly tamanoSegmentos = 5;
 
   constructor() {
-    this.sesion.consultar().subscribe({
-      next: actor => {
-        this.actor = actor;
-        this.cambios.markForCheck();
-      },
-      error: () => undefined,
-    });
     void this.cargarVias();
     this.trayecto.valueChanges.subscribe(() => this.estimacion = undefined);
   }
+
+  readonly estimador = inject(ActivatedRoute).snapshot.data['estimador'] === true;
 
   get operador() { return this.actor?.permisos.includes('OPERADOR_TRANSPORTE'); }
 
@@ -147,31 +137,6 @@ export class Infraestructura {
     return error instanceof HttpErrorResponse
       ? error.error?.message ?? 'No se pudo completar la solicitud.'
       : 'No se pudo completar la solicitud.';
-  }
-
-  async iniciar() {
-    this.errorSesion = '';
-    try {
-      this.actor = await firstValueFrom(this.sesion.iniciar(this.credenciales.getRawValue()));
-    } catch (error) {
-      this.errorSesion = this.mensaje(error);
-    } finally {
-      this.credenciales.controls.contrasena.reset();
-      this.cambios.markForCheck();
-    }
-  }
-
-  async cerrar() {
-    try {
-      await firstValueFrom(this.sesion.cerrar());
-      this.actor = undefined;
-      this.formularioAbierto = false;
-      this.borrarCodigo = undefined;
-    } catch (error) {
-      this.errorSesion = this.mensaje(error);
-    } finally {
-      this.cambios.markForCheck();
-    }
   }
 
   async cargarVias(page = 0) {

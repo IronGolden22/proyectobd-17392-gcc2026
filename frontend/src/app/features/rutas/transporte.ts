@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { apiPrefix, HitoKey, Pagina } from '../../shared/api';
-import { Actor, Sesion } from '../../shared/sesion';
+import { Sesion } from '../../shared/sesion';
 
 interface Cercania { hito: HitoKey; distanciaMetros: number; }
 interface Punto { hito: HitoKey | null; nombre: string; clave: string; }
@@ -81,7 +81,7 @@ export class Transporte {
   readonly campos = Object.keys(this.columnas) as (keyof typeof this.columnas)[];
   orden: keyof Resumen = 'codigoTerminal';
   sentido = 'asc';
-  actor?: Actor;
+  get actor() { return this.sesiones.actor(); }
   cargando = false;
   error = '';
   aviso = '';
@@ -100,9 +100,6 @@ export class Transporte {
   ordenCercanias: 'hito' | 'distanciaMetros' = 'hito';
   sentidoCercanias = 1;
 
-  readonly credenciales = new FormGroup({
-    identificador: texto(), contrasena: texto(), codigoLicencia: new FormControl('', { nonNullable: true }),
-  });
   readonly filtros = new FormGroup({
     q: new FormControl('', { nonNullable: true }), modalidad: new FormControl('', { nonNullable: true }),
     accesibilidad: new FormControl('', { nonNullable: true }), equipamiento: new FormControl('', { nonNullable: true }),
@@ -112,10 +109,6 @@ export class Transporte {
   readonly cercanias = this.formulario.controls.cercanias;
 
   constructor() {
-    this.sesiones.consultar().subscribe({
-      next: actor => { this.actor = actor; this.cambios.markForCheck(); },
-      error: () => undefined,
-    });
     void this.cargar();
   }
 
@@ -133,25 +126,6 @@ export class Transporte {
       this.cargando = false;
       this.cambios.markForCheck();
     }
-  }
-
-  iniciar() {
-    return this.ejecutar(async () => {
-      try {
-        this.actor = await firstValueFrom(this.sesiones.iniciar(this.credenciales.getRawValue()));
-      } finally {
-        this.credenciales.controls.contrasena.reset();
-      }
-    });
-  }
-
-  cerrar() {
-    return this.ejecutar(async () => {
-      await firstValueFrom(this.sesiones.cerrar());
-      this.actor = undefined;
-      this.cancelar();
-      this.confirmarBaja = false;
-    });
   }
 
   private async leerParadas(page: number) {

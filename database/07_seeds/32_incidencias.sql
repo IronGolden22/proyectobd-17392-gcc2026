@@ -1,4 +1,3 @@
-BEGIN;
 CALL public.sp_registrar_incidencia(
     'VISITANTE', 'V-28451902', NULL,
     statement_timestamp() - interval '3 hours', statement_timestamp() + interval '1 day',
@@ -11,4 +10,3 @@ CALL public.sp_registrar_incidencia(
     'Cinta de mantenimiento en el acceso lateral a la Casa Natal. El acceso principal sigue abierto.', 'bajo',
     NULL, 'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador', NULL
 );
-COMMIT;

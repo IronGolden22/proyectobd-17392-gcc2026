@@ -1,4 +1,4 @@
-CREATE PROCEDURE public.sp_reemplazar_pasos_ruta(p_estado text,p_municipio text,p_nombre text,p_pasos jsonb)
+CREATE OR REPLACE PROCEDURE public.sp_reemplazar_pasos_ruta(p_estado text,p_municipio text,p_nombre text,p_pasos jsonb)
 LANGUAGE plpgsql SET search_path = pg_catalog AS $$
 DECLARE v_total integer;
 BEGIN
@@ -43,7 +43,7 @@ EXCEPTION WHEN data_exception THEN
 END;
 $$;
 
-CREATE PROCEDURE public.sp_guardar_cabecera_ruta(p_estado text,p_municipio text,p_nombre text,
+CREATE OR REPLACE PROCEDURE public.sp_guardar_cabecera_ruta(p_estado text,p_municipio text,p_nombre text,
     p_duracion numeric,p_hora time,p_dificultad text,p_categoria text,p_crear boolean)
 LANGUAGE plpgsql SET search_path = pg_catalog AS $$
 BEGIN
@@ -62,7 +62,7 @@ BEGIN
 END;
 $$;
 
-CREATE PROCEDURE public.sp_guardar_ruta_fija(
+CREATE OR REPLACE PROCEDURE public.sp_guardar_ruta_fija(
     IN p_estado text,IN p_municipio text,IN p_nombre text,IN p_duracion numeric,IN p_hora time,
     IN p_dificultad text,IN p_categoria text,IN p_fecha date,IN p_resena text,
     IN p_pasos jsonb,IN p_crear boolean,OUT guardada boolean
@@ -89,7 +89,7 @@ BEGIN
 END;
 $$;
 
-CREATE PROCEDURE public.sp_guardar_ruta_dinamica(
+CREATE OR REPLACE PROCEDURE public.sp_guardar_ruta_dinamica(
     IN p_estado text,IN p_municipio text,IN p_nombre text,IN p_duracion numeric,IN p_hora time,
     IN p_dificultad text,IN p_categoria text,IN p_modo text,IN p_actor text,
     IN p_pasos jsonb,IN p_crear boolean,OUT guardada boolean
@@ -117,7 +117,7 @@ BEGIN
 END;
 $$;
 
-CREATE PROCEDURE public.sp_eliminar_ruta(IN p_estado text,IN p_municipio text,IN p_nombre text,
+CREATE OR REPLACE PROCEDURE public.sp_eliminar_ruta(IN p_estado text,IN p_municipio text,IN p_nombre text,
     IN p_tipo text,IN p_actor text,OUT eliminada boolean)
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE v_constraint text;

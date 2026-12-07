@@ -3,7 +3,7 @@ import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { apiPrefix, HitoKey, Pagina, RutaKey } from '../../shared/api';
-import { Actor, Sesion } from '../../shared/sesion';
+import { Sesion } from '../../shared/sesion';
 
 type Tipo = 'fijas' | 'dinamicas';
 type Origen = Pick<RutaKey, 'estadoOrigen' | 'municipioOrigen'>;
@@ -73,7 +73,7 @@ export class Itinerarios {
   private readonly cambios = inject(ChangeDetectorRef);
   private readonly url = apiPrefix + '/rutas';
   tipo: Tipo = 'fijas';
-  actor?: Actor;
+  get actor() { return this.sesiones.actor(); }
   lista?: Pagina<Resumen>;
   detalle?: Detalle;
   historial?: Pagina<Recorrido> & { totalCompletados: number };
@@ -84,9 +84,6 @@ export class Itinerarios {
   alta = false;
   confirmarBaja = false;
 
-  readonly credenciales = new FormGroup({
-    identificador: texto(), contrasena: texto(), codigoLicencia: new FormControl('', { nonNullable: true }),
-  });
   readonly filtros = new FormGroup({
     q: new FormControl('', { nonNullable: true }),
     estado: new FormControl('', { nonNullable: true }),
@@ -140,10 +137,6 @@ export class Itinerarios {
   sentidoHistorial = 'desc';
 
   constructor() {
-    this.sesiones.consultar().subscribe({
-      next: actor => { this.actor = actor; this.cambios.markForCheck(); },
-      error: () => undefined,
-    });
     void this.cargar();
   }
 
@@ -163,27 +156,6 @@ export class Itinerarios {
       this.cargando = false;
       this.cambios.markForCheck();
     }
-  }
-
-  iniciar() {
-    return this.ejecutar(async () => {
-      try {
-        this.actor = await firstValueFrom(this.sesiones.iniciar(this.credenciales.getRawValue()));
-      } finally {
-        this.credenciales.controls.contrasena.reset();
-      }
-    });
-  }
-
-  cerrar() {
-    return this.ejecutar(async () => {
-      await firstValueFrom(this.sesiones.cerrar());
-      this.actor = undefined;
-      this.tipo = 'fijas';
-      this.lista = undefined;
-      this.cerrarDetalle();
-      await this.leerRutas(0);
-    });
   }
 
   cambiarTipo(tipo: Tipo) {

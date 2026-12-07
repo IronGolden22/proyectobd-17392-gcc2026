@@ -2,6 +2,11 @@ services:
   postgres:
     image: postgres:19.0-alpine
     restart: always
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "rvz_owner", "-d", "proyectobd"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
     environment:
       POSTGRES_DB: proyectobd
       POSTGRES_USER: rvz_owner

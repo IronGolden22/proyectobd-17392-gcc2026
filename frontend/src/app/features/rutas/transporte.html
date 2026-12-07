@@ -1,21 +1,6 @@
 <main>
   <header>
-    <p class="marca">Rutas Venezuela</p>
     <h1>Paradas de transporte</h1>
-    @if (actor) {
-      <span>{{ actor.nombreMostrar }}</span>
-      <button type="button" [disabled]="cargando" (click)="cerrar()">Cerrar sesión</button>
-    } @else {
-      <details>
-        <summary>Iniciar sesión</summary>
-        <form [formGroup]="credenciales" (ngSubmit)="iniciar()">
-          <label>Identificador <input formControlName="identificador" autocomplete="username"></label>
-          <label>Contraseña <input type="password" formControlName="contrasena" autocomplete="current-password"></label>
-          <label>Licencia de guía <input formControlName="codigoLicencia"></label>
-          <button [disabled]="credenciales.invalid || cargando">Entrar</button>
-        </form>
-      </details>
-    }
   </header>
   @if (cargando) { <p role="status">Cargando…</p> }
   @if (error) { <p role="alert">{{ error }}</p> }

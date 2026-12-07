@@ -69,7 +69,24 @@ export async function conChromium(prueba) {
       input.dispatchEvent(new Event('input', { bubbles: true }));
     }, selector, valor);
 
-    await prueba({ cdp, evaluar, esperar, pulsar, llenar, ws });
+    const abrir = (ruta) => cdp('Page.navigate', {
+      url: (process.env.RVZ_WEB_URL ?? 'http://127.0.0.1:4200') + ruta,
+    });
+    const iniciar = async (identificador, clave, licencia = '') => {
+      await esperar('No apareció el acceso central', () =>
+        [...document.querySelectorAll('.cabecera button')].some(b => b.textContent.trim() === 'Iniciar sesión'));
+      await pulsar('Iniciar sesión');
+      await llenar('#acceso [formcontrolname="identificador"]', identificador);
+      await llenar('#acceso [formcontrolname="contrasena"]', clave);
+      if (licencia) await llenar('#acceso [formcontrolname="codigoLicencia"]', licencia);
+      await pulsar('Entrar');
+      await esperar('No se inició la sesión', () => !!document.querySelector('.cuenta'));
+    };
+    const salir = async () => {
+      await pulsar('Cerrar sesión');
+      await esperar('No se cerró la sesión', () => !document.querySelector('.cuenta'));
+    };
+    await prueba({ cdp, evaluar, esperar, pulsar, llenar, ws, abrir, iniciar, salir });
   } finally {
     ws?.close();
     if (chrome.exitCode === null && chrome.pid) {

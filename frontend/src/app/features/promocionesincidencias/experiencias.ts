@@ -1,6 +1,5 @@
-import { RouterLink } from '@angular/router';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Routes } from '@angular/router';
 import { finalize, map, Observable, Subscription } from 'rxjs';
@@ -8,7 +7,7 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { CotizacionExperiencia } from './cotizacion';
 import { OpcionPromocion, SelectorPromocion } from './selector-promocion';
 import { apiPrefix, ExperienciaKey, GuiaKey, HitoKey, Pagina, RutaKey } from '../../shared/api';
-import { Actor, Sesion } from '../../shared/sesion';
+import { Sesion } from '../../shared/sesion';
 
 interface Experiencia {
   clave: ExperienciaKey;
@@ -31,7 +30,7 @@ interface Detalle extends Experiencia {
 
 @Component({
   selector: 'app-experiencias',
-  imports: [ReactiveFormsModule, CotizacionExperiencia, SelectorPromocion, RouterLink],
+  imports: [ReactiveFormsModule, CotizacionExperiencia, SelectorPromocion],
   templateUrl: './experiencias.html',
   styleUrl: './experiencias.css',
 })
@@ -42,7 +41,7 @@ export class Experiencias {
   private readonly url = apiPrefix + '/experiencias';
   private consulta?: Subscription;
 
-  readonly actor = signal<Actor | null>(null);
+  readonly actor = this.sesion.actor;
   readonly pagina = signal<Pagina<Experiencia> | null>(null);
   readonly detalle = signal<Detalle | null>(null);
   readonly error = signal('');
@@ -51,9 +50,6 @@ export class Experiencias {
   readonly enviando = signal(false);
   readonly formularioVisible = signal(false);
   readonly claveEdicion = signal<ExperienciaKey | null>(null);
-  readonly login = this.fb.group({
-    identificador: ['', Validators.required], contrasena: ['', Validators.required], codigoLicencia: '',
-  });
   readonly filtros = this.fb.group({ q: ['', Validators.maxLength(200)], mias: false, size: 20 });
   readonly campos = [
     { campo: 'titulo', etiqueta: 'Experiencia' },
@@ -103,32 +99,8 @@ export class Experiencias {
   }
 
   constructor() {
-    this.sesion.consultar().subscribe({
-      next: (actor) => { this.actor.set(actor); this.buscar(); },
-      error: (error: HttpErrorResponse) => {
-        if (error.status !== 401) this.fallo(error);
-      },
-    });
-  }
-
-  entrar() {
-    if (this.login.invalid) return;
-    const datos = this.login.getRawValue();
-    this.operar(this.sesion.iniciar({ ...datos, codigoLicencia: datos.codigoLicencia || undefined }), (actor) => {
-      this.actor.set(actor);
-      this.login.controls.contrasena.reset();
-      this.buscar();
-    });
-  }
-
-  salir() {
-    this.operar(this.sesion.cerrar(), () => {
-      this.consulta?.unsubscribe();
-      this.actor.set(null);
-      this.pagina.set(null);
-      this.detalle.set(null);
-      this.aviso.set('');
-      this.cerrarFormulario();
+    effect(() => {
+      if (this.actor()) untracked(() => this.buscar());
     });
   }
 
@@ -260,7 +232,7 @@ export class Experiencias {
   private fallo(error: HttpErrorResponse) {
     this.error.set(error.error?.message ?? 'No se pudo completar la solicitud.');
     if (error.status === 401 && this.actor()) {
-      this.actor.set(null);
+      this.sesion.expirar();
       this.pagina.set(null);
       this.detalle.set(null);
       this.cerrarFormulario();

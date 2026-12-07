@@ -1,24 +1,9 @@
 <main>
   <header>
-    <p class="marca">Rutas Venezuela</p>
-    <h1>Infraestructura vial</h1>
-    @if (actor) {
-      <span>{{ actor.nombreMostrar }}</span>
-      <button type="button" (click)="cerrar()">Cerrar sesión</button>
-    } @else {
-      <details>
-        <summary>Iniciar sesión</summary>
-        <form [formGroup]="credenciales" (ngSubmit)="iniciar()">
-          <label>Identificador <input formControlName="identificador" autocomplete="username"></label>
-          <label>Contraseña <input type="password" formControlName="contrasena" autocomplete="current-password"></label>
-          <label>Licencia de guía <input formControlName="codigoLicencia"></label>
-          <button [disabled]="credenciales.invalid">Entrar</button>
-        </form>
-      </details>
-    }
-    @if (errorSesion) { <p role="alert">{{ errorSesion }}</p> }
+    <h1>{{ estimador ? 'Estimación tridimensional' : 'Infraestructura vial' }}</h1>
   </header>
 
+  @if (!estimador) {
   <section aria-labelledby="vias">
     <h2 id="vias">Tramos de vía</h2>
     <form [formGroup]="filtros" (ngSubmit)="cargarVias()">
@@ -121,6 +106,7 @@
     }
   </section>
 
+  } @else {
   <section aria-labelledby="estimacion">
     <h2 id="estimacion">Estimación tridimensional</h2>
     <p>Distancias entre coordenadas. La conexión vial de cada segmento queda sin verificar.</p>
@@ -216,4 +202,5 @@
       </nav>
     }
   </section>
+  }
 </main>

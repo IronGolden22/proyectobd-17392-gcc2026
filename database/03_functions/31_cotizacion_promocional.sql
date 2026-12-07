@@ -1,11 +1,11 @@
-CREATE FUNCTION public.fn_normalizar_codigo_promocional(p_codigo text)
+CREATE OR REPLACE FUNCTION public.fn_normalizar_codigo_promocional(p_codigo text)
 RETURNS text LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog AS $$
     SELECT upper(btrim(p_codigo));
 $$;
 
 -- La cotización es una lectura de la disponibilidad actual.
 -- La futura reserva debe revalidar también los cambios de operación del itinerario.
-CREATE FUNCTION public.fn_cotizar_experiencia(
+CREATE OR REPLACE FUNCTION public.fn_cotizar_experiencia(
     p_titulo text, p_activacion date, p_beneficiarios integer,
     p_programada date, p_codigo text DEFAULT NULL
 ) RETURNS TABLE (
@@ -50,7 +50,7 @@ BEGIN
 END $$;
 
 -- Catálogo auxiliar de rutas fijas, guía adscrito e hitos utilizables.
-CREATE FUNCTION public.fn_opciones_experiencia(
+CREATE OR REPLACE FUNCTION public.fn_opciones_experiencia(
     p_tipo text, p_id text, p_licencia text,
     p_estado text, p_municipio text, p_ruta text,
     p_q text, p_page integer, p_size integer, p_desc boolean

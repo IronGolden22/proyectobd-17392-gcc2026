@@ -1,16 +1,9 @@
 <main>
-  <header><p>Rutas Venezuela</p><h1>Anclajes patrimoniales</h1></header>
+  <header><h1>Anclajes patrimoniales</h1></header>
   @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
   @if (aviso()) { <p role="status">{{ aviso() }}</p> }
-  @if (verificando()) {
-    <p role="status">Comprobando sesión…</p>
-  } @else if (!permiso()) {
-    <form class="panel" [formGroup]="login" (ngSubmit)="iniciar()">
-      <h2>Acceso patrimonial</h2>
-      <label>Identificador <input formControlName="identificador" autocomplete="username"></label>
-      <label>Contraseña <input type="password" formControlName="contrasena" autocomplete="current-password"></label>
-      <button [disabled]="login.invalid || ocupado()">Iniciar sesión</button>
-    </form>
+  @if (!permiso()) {
+    <p class="panel">Inicia sesión con una cuenta de administración patrimonial para gestionar anclajes.</p>
   } @else {
     @if (editando() && !seleccion()) {
       <section class="panel">

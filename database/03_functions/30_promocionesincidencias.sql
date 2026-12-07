@@ -1,9 +1,9 @@
-CREATE FUNCTION public.fn_bloquear_promociones() RETURNS void
+CREATE OR REPLACE FUNCTION public.fn_bloquear_promociones() RETURNS void
 LANGUAGE sql VOLATILE SET search_path = pg_catalog AS $$
     UPDATE public.control_integridad_promocion SET turno = NOT turno WHERE id;
 $$;
 
-CREATE FUNCTION public.fn_validar_experiencia(
+CREATE OR REPLACE FUNCTION public.fn_validar_experiencia(
     p_titulo text, p_fecha date, p_disponibilidad boolean
 ) RETURNS void
 LANGUAGE plpgsql SET search_path = pg_catalog AS $$
@@ -55,7 +55,7 @@ BEGIN
     END IF;
 END $$;
 
-CREATE FUNCTION public.fn_puede_gestionar_experiencia(
+CREATE OR REPLACE FUNCTION public.fn_puede_gestionar_experiencia(
     p_tipo text, p_id text, p_licencia text, p_rif text, p_rtn text, p_cod text
 ) RETURNS boolean
 LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
@@ -69,7 +69,7 @@ LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
             ELSE false END, false);
 $$;
 
-CREATE FUNCTION public.fn_ofertable_experiencia(p_titulo text, p_fecha date, p_fin date)
+CREATE OR REPLACE FUNCTION public.fn_ofertable_experiencia(p_titulo text, p_fecha date, p_fin date)
 RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
     SELECT (statement_timestamp() AT TIME ZONE 'America/Caracas')::date BETWEEN p_fecha AND p_fin
     AND EXISTS (
@@ -79,7 +79,7 @@ RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
     );
 $$;
 
-CREATE FUNCTION public.fn_json_experiencia(e public.experiencia_promocional, p_gestionable boolean)
+CREATE OR REPLACE FUNCTION public.fn_json_experiencia(e public.experiencia_promocional, p_gestionable boolean)
 RETURNS jsonb LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
     SELECT jsonb_build_object(
         'clave', jsonb_build_object('titulo', e.titulo_experiencia, 'fechaActivacion', e.fecha_activacion),
@@ -95,7 +95,7 @@ RETURNS jsonb LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
     );
 $$;
 
-CREATE FUNCTION public.fn_detalle_experiencia(p_tipo text, p_id text, p_licencia text, p_titulo text, p_fecha date)
+CREATE OR REPLACE FUNCTION public.fn_detalle_experiencia(p_tipo text, p_id text, p_licencia text, p_titulo text, p_fecha date)
 RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
     SELECT public.fn_json_experiencia(e, acceso.gestionable) || jsonb_build_object('hitos', (
         SELECT COALESCE(jsonb_agg(jsonb_build_object('estado', i.nombre_estado, 'municipio', i.nombre_municipio,
@@ -111,7 +111,7 @@ RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog 
     AND (acceso.gestionable OR public.fn_ofertable_experiencia(e.titulo_experiencia, e.fecha_activacion, e.fecha_vencimiento));
 $$;
 
-CREATE FUNCTION public.fn_listar_experiencias(
+CREATE OR REPLACE FUNCTION public.fn_listar_experiencias(
     p_tipo text, p_id text, p_licencia text, p_page integer, p_size integer, p_q text,
     p_sort text, p_desc boolean, p_mias boolean
 ) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$

@@ -1,5 +1,5 @@
 import { HttpClient } from '@angular/common/http';
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { firstValueFrom } from 'rxjs';
 import { AnclajeKey, apiPrefix, HitoKey, Pagina } from '../../shared/api';
@@ -52,8 +52,7 @@ export class Anclajes {
   private readonly http = inject(HttpClient);
   private readonly sesion = inject(Sesion);
   private turnoListado = 0;
-  readonly permiso = signal(false);
-  readonly verificando = signal(true);
+  readonly permiso = computed(() => this.sesion.actor()?.permisos.includes('ADMIN_PATRIMONIAL') ?? false);
   readonly cargando = signal(false);
   readonly ocupado = signal(false);
   readonly error = signal('');
@@ -73,10 +72,6 @@ export class Anclajes {
   readonly parametros = parametros;
   readonly q = new FormControl('', { nonNullable: true });
   readonly orden = signal('nombreHito,asc');
-  readonly login = new FormGroup({
-    identificador: new FormControl('', { nonNullable: true, validators: Validators.required }),
-    contrasena: new FormControl('', { nonNullable: true, validators: Validators.required }),
-  });
   readonly datos = new FormGroup(Object.fromEntries(
     parametros.map(c => [c.id, new FormControl<number | null>(null, Validators.required)]),
   ));
@@ -86,35 +81,10 @@ export class Anclajes {
     recursos: { q: '', orden: 'nombreRecurso,asc', pagina: 0 },
   };
 
-  constructor() { void this.verificar(); }
-
-  private async verificar() {
-    try {
-      const actor = await firstValueFrom(this.sesion.consultar());
-      this.permiso.set(actor.permisos.includes('ADMIN_PATRIMONIAL'));
-      if (this.permiso()) void this.cargar();
-    } catch {
-      this.permiso.set(false);
-    } finally {
-      this.verificando.set(false);
-    }
-  }
-
-  async iniciar() {
-    if (this.login.invalid || this.ocupado()) return;
-    this.ocupado.set(true);
-    this.error.set('');
-    try {
-      const actor = await firstValueFrom(this.sesion.iniciar(this.login.getRawValue()));
-      this.permiso.set(actor.permisos.includes('ADMIN_PATRIMONIAL'));
-      if (this.permiso()) void this.cargar();
-      else this.error.set('Tu cuenta requiere el permiso de administración patrimonial.');
-    } catch (error) {
-      this.error.set(this.mensaje(error));
-    } finally {
-      this.login.controls.contrasena.reset();
-      this.ocupado.set(false);
-    }
+  constructor() {
+    effect(() => {
+      if (this.permiso()) untracked(() => void this.cargar());
+    });
   }
 
   async cargar(page = this.opciones[this.lista()].pagina) {
@@ -281,7 +251,7 @@ export class Anclajes {
 
   private mensaje(error: unknown): string {
     const respuesta = error as { status?: number; error?: { message?: string } };
-    if (respuesta.status === 401) this.permiso.set(false);
+    if (respuesta.status === 401) this.sesion.expirar();
     return respuesta.error?.message ?? 'No se pudo completar la solicitud.';
   }
 }

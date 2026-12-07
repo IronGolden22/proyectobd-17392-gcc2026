@@ -1,8 +1,3 @@
--- Reparación incremental si se carga sobre una instalación con datos anteriores.
-UPDATE public.parada_transporte p SET estado_disponib = 'fuera de servicio'
-FROM public.via v
-WHERE p.codigo_via = v.codigo_via AND v.estado_via <> 'habilitada' AND p.estado_disponib = 'activa';
-
 -- Terminal ficticia para ejercicios de accesibilidad y filtrado. La asociación
 -- con la vía de demostración no introduce conectividad entre los puntos.
 CALL public.sp_guardar_parada(

@@ -5,7 +5,7 @@ const visitante = process.env.RVZ_VISITANTE_CLAVE;
 const guia = process.env.RVZ_GUIA_CLAVE;
 assert(visitante && guia, 'Define las claves demostrativas de visitante y guía.');
 
-await conChromium(async ({ cdp, evaluar, esperar, pulsar, llenar }) => {
+await conChromium(async ({ cdp, evaluar, esperar, pulsar, llenar, abrir, iniciar, salir }) => {
   const id = 'HU28 UI ' + Date.now();
   const escoger = (selector, valor) => evaluar((campo, texto) => {
     const select = document.querySelector(campo);
@@ -19,18 +19,9 @@ await conChromium(async ({ cdp, evaluar, esperar, pulsar, llenar }) => {
       [...document.querySelectorAll('.resultado option')].some((e) => e.textContent.includes(nombre)), texto);
     await escoger('.resultado select', '0');
   };
-  const entrar = async (identificador, password, licencia = '') => {
-    await esperar('No apareció el formulario de sesión', () => !!document.querySelector('[formcontrolname="identificador"]'));
-    await llenar('[formcontrolname="identificador"]', identificador);
-    await llenar('[formcontrolname="contrasena"]', password);
-    if (licencia) await llenar('[formcontrolname="codigoLicencia"]', licencia);
-    await pulsar('Entrar');
-    await esperar('No se abrió el formulario de reporte', () => !!document.querySelector('[formcontrolname="deteccion"]'));
-  };
-
   await cdp('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-  await cdp('Page.navigate', { url: 'http://127.0.0.1:4203/incidencias' });
-  await entrar('V-28451902', visitante);
+  await abrir('/incidencias');
+  await iniciar('V-28451902', visitante);
   await esperar('No se mostró el aviso del mockup', () => document.body.innerText.includes('quedará por verificar'));
   await escoger('form[aria-label="Nuevo reporte"] select[formcontrolname="tipo"]', 'ambos');
   await elegirUbicacion('VIA-CCS-01');
@@ -58,11 +49,13 @@ await conChromium(async ({ cdp, evaluar, esperar, pulsar, llenar }) => {
   await pulsar(folio);
   await esperar('No se cargó el detalle', (numero) =>
     document.querySelector('[aria-label="Detalle del reporte"]')?.textContent.includes(numero), folio);
-  await pulsar('Cerrar sesión');
-  await entrar('RTN-CCS-1042', guia, 'LIC-MINTUR-881');
+  await salir();
+  await abrir('/incidencias');
+  await iniciar('RTN-CCS-1042', guia, 'LIC-MINTUR-881');
+  await esperar('No se abrió el formulario del guía', () => !!document.querySelector('[formcontrolname="deteccion"]'));
   await llenar('#mis-reportes [formcontrolname="q"]', id);
   await pulsar('Buscar reportes');
   await esperar('El guía vio el reporte del visitante', () => document.body.innerText.includes('No hay reportes para esta búsqueda.'));
-  await pulsar('Cerrar sesión');
+  await salir();
   console.log('Chromium HU-28: formulario móvil, selección doble, fechas inválidas, alta, búsqueda, orden, detalle y privacidad correctos.');
 });

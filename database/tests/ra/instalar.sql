@@ -1,7 +1,7 @@
 \set ON_ERROR_STOP on
 BEGIN;
 \ir ../../01_schema/20_ra.sql
-\ir ../../07_seeds/20_ra.sql
+\ir ../../01_schema/catalogo_recursos_ra.sql
 \ir ../../02_constraints/20_ra.sql
 \ir ../../03_functions/20_ra.sql
 \ir ../../03_functions/21_ra_cercanos.sql

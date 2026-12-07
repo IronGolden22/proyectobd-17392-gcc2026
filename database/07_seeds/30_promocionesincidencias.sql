@@ -1,4 +1,3 @@
-BEGIN;
 INSERT INTO public.ruta_turistica VALUES
     ('Distrito Capital', 'Libertador', 'Catedral y cacao en San Jacinto', 90, '09:30', 'bajo', 'Cultural');
 INSERT INTO public.ruta_fija VALUES
@@ -20,4 +19,3 @@ CALL public.sp_guardar_experiencia('COMERCIO_ALIADO', 'J-40123456-7', NULL, true
     'J-40123456-7', 'RTN-CCS-1042', 'LIC-MINTUR-881', 'Distrito Capital', 'Libertador', 'Catedral y cacao en San Jacinto',
     '[{"estado":"Distrito Capital","municipio":"Libertador","parroquia":"Catedral","nombreHito":"Plaza Bolívar de Caracas"},
       {"estado":"Distrito Capital","municipio":"Libertador","parroquia":"Catedral","nombreHito":"Casa Natal del Libertador"}]');
-COMMIT;

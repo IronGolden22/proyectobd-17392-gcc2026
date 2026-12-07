@@ -1,4 +1,4 @@
-CREATE PROCEDURE public.sp_guardar_experiencia(
+CREATE OR REPLACE PROCEDURE public.sp_guardar_experiencia(
     p_tipo text, p_id text, p_licencia text, p_crear boolean,
     p_titulo text, p_fecha date, p_fin date, p_descripcion text, p_precio numeric,
     p_porcentaje numeric, p_cupo integer, p_codigo text, p_rif text,
@@ -61,7 +61,7 @@ BEGIN
     FROM jsonb_to_recordset(p_hitos) AS h(estado text, municipio text, parroquia text, "nombreHito" text);
 END $$;
 
-CREATE PROCEDURE public.sp_eliminar_experiencia(
+CREATE OR REPLACE PROCEDURE public.sp_eliminar_experiencia(
     p_tipo text, p_id text, p_licencia text, p_titulo text, p_fecha date
 )
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$

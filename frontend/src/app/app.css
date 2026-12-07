@@ -1,0 +1,18 @@
+:host { display: block; color: #203b4c; }
+.cabecera { background: #fff; border-bottom: 1px solid #d4e3e7; }
+.encabezado, form, .menu { max-width: 76rem; margin: 0 auto; padding: .85rem 1.25rem; }
+.encabezado, .cuenta, form, .menu { display: flex; gap: .75rem 1rem; align-items: center; flex-wrap: wrap; }
+.encabezado { justify-content: space-between; }
+.marca { color: #17364b; font-size: 1.32rem; text-decoration: none; font-weight: 650; }
+.marca strong { color: #087c82; }
+form { align-items: end; }
+label { display: grid; gap: .3rem; font-size: .9rem; }
+input, button { font: inherit; padding: .5rem .65rem; border: 1px solid #6e8b94; border-radius: .4rem; }
+button { background: #006a70; color: white; cursor: pointer; }
+button:disabled { opacity: .6; cursor: default; }
+.menu { gap: .35rem; }
+.menu a { text-decoration: none; color: #25485b; padding: .65rem .85rem; border-radius: .45rem; }
+.menu a:hover, .menu a.activo { background: #d9eef0; color: #064d55; }
+:focus-visible { outline: 2px solid #00585f; outline-offset: 3px; }
+.error, .espera { max-width: 76rem; margin: .5rem auto; padding: 0 1.25rem .5rem; }
+.error { color: #9a2a25; }

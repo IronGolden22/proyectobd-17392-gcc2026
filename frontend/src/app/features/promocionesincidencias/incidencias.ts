@@ -1,12 +1,12 @@
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
-import { Component, DestroyRef, inject, signal } from '@angular/core';
+import { Component, effect, DestroyRef, inject, signal, untracked } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink, Routes } from '@angular/router';
+import { Routes } from '@angular/router';
 import { finalize, Observable, Subscription } from 'rxjs';
 import { apiPrefix, HitoKey, Pagina } from '../../shared/api';
-import { Actor, Sesion } from '../../shared/sesion';
+import { Sesion } from '../../shared/sesion';
 
 type TipoUbicacion = 'via' | 'hito' | 'ambos';
 
@@ -32,7 +32,7 @@ interface Incidencia extends Alta {
 
 @Component({
   selector: 'app-incidencias',
-  imports: [DatePipe, ReactiveFormsModule, RouterLink],
+  imports: [DatePipe, ReactiveFormsModule],
   styleUrls: ['./experiencias.css', './incidencias.css'],
   templateUrl: './incidencias.html',
 })
@@ -44,7 +44,7 @@ export class Incidencias {
   private readonly api = apiPrefix + '/incidencias';
   private consulta?: Subscription;
   private consultaUbicaciones?: Subscription;
-  readonly actor = signal<Actor | null>(null);
+  readonly actor = this.sesion.actor;
   readonly error = signal('');
   readonly errorUbicacion = signal('');
   readonly aviso = signal('');
@@ -57,9 +57,6 @@ export class Incidencias {
   readonly seleccionHito = signal<Ubicacion | null>(null);
   readonly detalle = signal<Incidencia | null>(null);
   readonly orden = signal({ campo: 'deteccion', sentido: 'desc' });
-  readonly login = this.fb.group({
-    identificador: ['', Validators.required], contrasena: ['', Validators.required], codigoLicencia: '',
-  });
   readonly filtros = this.fb.group({ q: ['', Validators.maxLength(200)], size: 20 });
   readonly busquedaUbicacion = this.fb.group({
     q: ['', Validators.maxLength(200)], tipo: this.fb.control<'via' | 'hito'>('via'), orden: 'asc',
@@ -79,26 +76,14 @@ export class Incidencias {
   ];
 
   constructor() {
-    this.sesion.consultar().pipe(takeUntilDestroyed(this.destruir)).subscribe({
-      next: (actor) => this.iniciar(actor),
-      error: (error: HttpErrorResponse) => { if (error.status !== 401) this.fallo(error); },
+    effect(() => {
+      if (this.permitido()) untracked(() => this.buscar());
     });
   }
 
   permitido() {
     const tipo = this.actor()?.tipo;
     return tipo === 'VISITANTE' || tipo === 'GUIA_TURISTICO';
-  }
-
-  entrar() {
-    if (this.login.invalid) return;
-    const datos = this.login.getRawValue();
-    this.operar(this.sesion.iniciar({ ...datos, codigoLicencia: datos.codigoLicencia || undefined }),
-      (actor) => this.iniciar(actor));
-  }
-
-  salir() {
-    this.operar(this.sesion.cerrar(), () => this.limpiarSesion());
   }
 
   cambiarTipo() {
@@ -207,16 +192,10 @@ export class Incidencias {
       .filter(Boolean).join(' · ');
   }
 
-  private iniciar(actor: Actor) {
-    this.actor.set(actor);
-    this.login.controls.contrasena.reset();
-    if (this.permitido()) this.buscar();
-  }
-
   private limpiarSesion() {
     this.consulta?.unsubscribe();
     this.limpiarUbicaciones();
-    this.actor.set(null);
+    this.sesion.expirar();
     this.aviso.set('');
     this.pagina.set(null);
     this.detalle.set(null);

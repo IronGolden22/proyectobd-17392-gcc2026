@@ -21,19 +21,52 @@ proyectobd-17392-gcc2026/
 └── README.md
 ```
 
-## Desarrollo local
+## Arranque local
 
-El motor común es PostgreSQL 19. Consulte [la instalación de la base](database/README.md)
-para preparar una instancia desechable y configurar `rvz_app`. Use un JDK con
-soporte para compilación Java 17. El wrapper Maven se invoca con Bash en Linux.
+Requisitos: PostgreSQL 19.0 (nativo o Docker Compose), un JDK con destino Java 17,
+Node.js 26 y npm 11. Desde la raíz, copia `.env.example` a `.env` y completa
+`DB_PASSWORD` y `POSTGRES_OWNER_PASSWORD` con contraseñas locales distintas. Para
+habilitar las cuentas institucionales de la demostración, asigna
+`RVZ_ADMIN_PATRIMONIAL=G-20001234-5` y `RVZ_OPERADOR_TRANSPORTE=G-20009876-1`.
+
+### PostgreSQL
 
 ```bash
+docker compose -p rutas-venezuela up -d --wait
+```
+
+Compose carga esquema y datos de demostración al inicializar el volumen nuevo.
+Si se usa Podman, ejecuta `podman system service --time 0 "unix://$XDG_RUNTIME_DIR/rvz-podman.sock"`
+en otra terminal y exporta `DOCKER_HOST="unix://$XDG_RUNTIME_DIR/rvz-podman.sock"`
+antes de ejecutar Compose.
+
+Para PostgreSQL nativo, crea primero una base **vacía y desechable**. Desde la raíz,
+con las variables de `.env` exportadas y una cuenta instaladora autorizada:
+
+```bash
+psql -X -h "$DB_HOST" -p "$DB_PORT" -U postgres -d "$DB_NAME" -f database/install_all.sql
+```
+
+`install_all.sql` reconstruye el esquema y carga datos de muestra. Para una
+instalación previa de la infraestructura común o de los tres módulos,
+usa `database/actualizar.sql` sobre una copia de respaldo verificada. El script
+actualiza los objetos y conserva los registros. Para actualizar el init cuando
+cambie el manifiesto, usa `python3 database/generar_init.py` y verifica con
+`python3 database/generar_init.py --check`.
+
+### Spring Boot y Angular
+
+En la primera terminal, desde la raíz:
+
+```bash
+set -a
+. ./.env
+set +a
 cd backend
 bash mvnw spring-boot:run
 ```
 
-Exporte `DB_HOST`, `DB_PORT`, `DB_NAME`, `DB_USER=rvz_app` y `DB_PASSWORD` antes de
-iniciar Spring. Para el frontend, con Node 26 y npm 11 comprobados localmente:
+En otra terminal, desde la raíz:
 
 ```bash
 cd frontend
@@ -41,8 +74,12 @@ npm ci
 npm start
 ```
 
-Angular usa el proxy hacia Spring en 8080. Para puertos aislados, use un proxy
-local con el destino Spring del agente.
+Abre [Rutas Venezuela](http://localhost:4200). Angular envía las solicitudes a
+Spring en `127.0.0.1:8080`. La cabecera ofrece un único inicio de sesión. Las
+cuentas ficticias de visitante, guía, comercio y entes se definen en
+`database/07_seeds/01_datos_prueba_venezuela.sql`. Usa la licencia junto al RTN
+si entras como guía. La cotización está en el detalle de una experiencia para
+visitantes. El visor se puede demostrar con coordenadas de prueba en localhost.
 
 ## Contrato compartido de sesión
 
@@ -57,6 +94,4 @@ Los controladores usan `SesionService.exigirActor`, `exigirTipo` o
 `exigirPermiso`. Los permisos de administración patrimonial y transporte se
 asignan mediante listas de RIF institucionales en `RVZ_ADMIN_PATRIMONIAL` y
 `RVZ_OPERADOR_TRANSPORTE`, separadas por comas. Los módulos verifican la
-propiedad sobre el recurso y toman la identidad del servidor. Por ahora
-`rvz_app` solo ejecuta las dos funciones de sesión. Cada módulo propondrá
-concesiones mínimas sobre sus rutinas cuando las incorpore.
+propiedad sobre el recurso y toman la identidad del servidor. `rvz_app` usa las rutinas de sesión y las entradas SQL concedidas de los módulos.

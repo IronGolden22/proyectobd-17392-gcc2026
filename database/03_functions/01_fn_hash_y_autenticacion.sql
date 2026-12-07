@@ -7,7 +7,7 @@
 --           estado de cuenta (HU-01, HU-03, HU-05, HU-06, HU-07).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION fn_hash_contrasena(p_texto TEXT)
+CREATE OR REPLACE FUNCTION ga_fn_hash_contrasena(p_texto TEXT)
 RETURNS VARCHAR(64)
 LANGUAGE plpgsql
 IMMUTABLE
@@ -22,7 +22,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION fn_autenticar_usuario(
+CREATE OR REPLACE FUNCTION ga_fn_autenticar_usuario(
     p_identificador VARCHAR,
     p_contrasena    TEXT,
     p_cod_licencia  VARCHAR DEFAULT NULL
@@ -52,7 +52,7 @@ BEGIN
         RETURN;
     END IF;
 
-    v_hash_input := fn_hash_contrasena(p_contrasena);
+    v_hash_input := ga_fn_hash_contrasena(p_contrasena);
 
     -- 1. Caso Guía Turístico (requiere RTN + código de licencia)
     IF v_lic IS NOT NULL THEN

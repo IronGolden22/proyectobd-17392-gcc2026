@@ -7,43 +7,43 @@
 
 -- Subsistema 2.1: Jerarquía Político-Territorial, Hitos y RA (RM-01 a RM-04)
 ALTER TABLE municipio
-    ADD CONSTRAINT fk_municipio_estado
+    ADD CONSTRAINT ga_fk_municipio_estado
     FOREIGN KEY (nombre_estado)
     REFERENCES estado (nombre_estado)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE parroquia
-    ADD CONSTRAINT fk_parroquia_municipio
+    ADD CONSTRAINT ga_fk_parroquia_municipio
     FOREIGN KEY (nombre_estado, nombre_municipio)
     REFERENCES municipio (nombre_estado, nombre_municipio)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE hito
-    ADD CONSTRAINT fk_hito_parroquia
+    ADD CONSTRAINT ga_fk_hito_parroquia
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia)
     REFERENCES parroquia (nombre_estado, nombre_municipio, nombre_parroquia)
     ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE categoria_hito
-    ADD CONSTRAINT fk_categoria_hito
+    ADD CONSTRAINT ga_fk_categoria_hito
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE horario_hito
-    ADD CONSTRAINT fk_horario_hito
+    ADD CONSTRAINT ga_fk_horario_hito
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE cronograma_evento_hito
-    ADD CONSTRAINT fk_cronograma_evento_hito
+    ADD CONSTRAINT ga_fk_cronograma_evento_hito
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE punto_anclaje_ra
-    ADD CONSTRAINT fk_punto_anclaje_hito
+    ADD CONSTRAINT ga_fk_punto_anclaje_hito
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     ON DELETE CASCADE ON UPDATE CASCADE;
@@ -113,35 +113,35 @@ ALTER TABLE paso_itinerario
 
 -- Subsistema 2.3: Usuarios y Operación Turística (RM-12 a RM-19, RM-21)
 ALTER TABLE accesibilidad_visitante
-    ADD CONSTRAINT fk_accesibilidad_visitante
+    ADD CONSTRAINT ga_fk_accesibilidad_visitante
     FOREIGN KEY (cedula_pasaporte)
     REFERENCES visitante (cedula_pasaporte)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE guia_turistico
-    ADD CONSTRAINT fk_guia_zona_municipio
+    ADD CONSTRAINT ga_fk_guia_zona_municipio
     FOREIGN KEY (nombre_estado_zona, nombre_municipio_zona)
     REFERENCES municipio (nombre_estado, nombre_municipio)
     ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE especialidad_guia
-    ADD CONSTRAINT fk_especialidad_guia
+    ADD CONSTRAINT ga_fk_especialidad_guia
     FOREIGN KEY (nro_rtn, cod_licencia)
     REFERENCES guia_turistico (nro_rtn, cod_licencia)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE idioma_guia
-    ADD CONSTRAINT fk_idioma_guia
+    ADD CONSTRAINT ga_fk_idioma_guia
     FOREIGN KEY (nro_rtn, cod_licencia)
     REFERENCES guia_turistico (nro_rtn, cod_licencia)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE acompana_ruta
-    ADD CONSTRAINT fk_acompana_ruta_guia
+    ADD CONSTRAINT ga_fk_acompana_ruta_guia
     FOREIGN KEY (nro_rtn, cod_licencia)
     REFERENCES guia_turistico (nro_rtn, cod_licencia)
     ON DELETE CASCADE ON UPDATE CASCADE,
-    ADD CONSTRAINT fk_acompana_ruta_ruta
+    ADD CONSTRAINT ga_fk_acompana_ruta_ruta
     FOREIGN KEY (nombre_estado_origen, nombre_municipio_origen, nombre_ruta)
     REFERENCES ruta_turistica (nombre_estado_origen, nombre_municipio_origen, nombre_ruta)
     ON DELETE CASCADE ON UPDATE CASCADE;

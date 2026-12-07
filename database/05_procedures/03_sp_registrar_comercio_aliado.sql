@@ -6,7 +6,7 @@
 --           (HU-05, RE-15).
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_registrar_comercio_aliado(
+CREATE OR REPLACE PROCEDURE ga_sp_registrar_comercio_aliado(
     p_rif                 VARCHAR,
     p_contrasena          TEXT,
     p_razon_social        VARCHAR,

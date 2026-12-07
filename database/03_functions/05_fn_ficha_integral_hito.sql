@@ -7,7 +7,7 @@
 --           de hitos (HU-10, HU-14).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION fn_consultar_ficha_integral_hito(
+CREATE OR REPLACE FUNCTION ga_fn_consultar_ficha_integral_hito(
     p_estado      VARCHAR,
     p_municipio   VARCHAR,
     p_parroquia   VARCHAR,
@@ -94,7 +94,7 @@ AS $$
       AND LOWER(BTRIM(h.nombre_hito)) = LOWER(BTRIM(p_nombre_hito));
 $$;
 
-CREATE OR REPLACE FUNCTION fn_catalogo_hitos(
+CREATE OR REPLACE FUNCTION ga_fn_catalogo_hitos(
     p_estado           VARCHAR DEFAULT NULL,
     p_municipio        VARCHAR DEFAULT NULL,
     p_parroquia        VARCHAR DEFAULT NULL,

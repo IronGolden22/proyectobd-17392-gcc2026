@@ -10,36 +10,36 @@
 -- ============================================================================
 
 -- 1. Procedimientos almacenados (HU-01 a HU-14)
-DROP PROCEDURE IF EXISTS sp_actualizar_estado_operativo_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[]);
-DROP PROCEDURE IF EXISTS sp_registrar_hito_completo(VARCHAR, VARCHAR, VARCHAR, VARCHAR, NUMERIC, NUMERIC, NUMERIC, VARCHAR, BOOLEAN, TEXT, TEXT[], TEXT[], TEXT[]);
-DROP PROCEDURE IF EXISTS sp_registrar_jerarquia_territorial(VARCHAR, VARCHAR, VARCHAR);
-DROP PROCEDURE IF EXISTS sp_actualizar_contacto_actor(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT);
-DROP PROCEDURE IF EXISTS sp_actualizar_perfil_visitante(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[]);
-DROP PROCEDURE IF EXISTS sp_cambiar_estado_cuenta_usuario(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT);
-DROP PROCEDURE IF EXISTS sp_registrar_ente_publico(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR);
-DROP PROCEDURE IF EXISTS sp_registrar_comercio_aliado(VARCHAR, TEXT, VARCHAR, VARCHAR, INTEGER, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR);
-DROP PROCEDURE IF EXISTS sp_parametrizar_idiomas_zona_guia(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[], TEXT[]);
-DROP PROCEDURE IF EXISTS sp_registrar_guia_turistico(VARCHAR, VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, INTEGER, NUMERIC, VARCHAR, VARCHAR, TEXT[], TEXT[], VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR);
-DROP PROCEDURE IF EXISTS sp_registrar_visitante(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[]);
+DROP PROCEDURE IF EXISTS ga_sp_actualizar_estado_operativo_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[]);
+DROP PROCEDURE IF EXISTS ga_sp_registrar_hito_completo(VARCHAR, VARCHAR, VARCHAR, VARCHAR, NUMERIC, NUMERIC, NUMERIC, VARCHAR, BOOLEAN, TEXT, TEXT[], TEXT[], TEXT[]);
+DROP PROCEDURE IF EXISTS ga_sp_registrar_jerarquia_territorial(VARCHAR, VARCHAR, VARCHAR);
+DROP PROCEDURE IF EXISTS ga_sp_actualizar_contacto_actor(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT);
+DROP PROCEDURE IF EXISTS ga_sp_actualizar_perfil_visitante(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[]);
+DROP PROCEDURE IF EXISTS ga_sp_cambiar_estado_cuenta_usuario(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT);
+DROP PROCEDURE IF EXISTS ga_sp_registrar_ente_publico(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR);
+DROP PROCEDURE IF EXISTS ga_sp_registrar_comercio_aliado(VARCHAR, TEXT, VARCHAR, VARCHAR, INTEGER, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR);
+DROP PROCEDURE IF EXISTS ga_sp_parametrizar_idiomas_zona_guia(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[], TEXT[]);
+DROP PROCEDURE IF EXISTS ga_sp_registrar_guia_turistico(VARCHAR, VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, INTEGER, NUMERIC, VARCHAR, VARCHAR, TEXT[], TEXT[], VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR);
+DROP PROCEDURE IF EXISTS ga_sp_registrar_visitante(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[]);
 
 -- 2. Funciones de consulta, cálculo y triggers (HU-01 a HU-14)
-DROP FUNCTION IF EXISTS fn_catalogo_hitos(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR);
-DROP FUNCTION IF EXISTS fn_consultar_ficha_integral_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR);
-DROP FUNCTION IF EXISTS fn_buscar_hitos_cercanos_3d(NUMERIC, NUMERIC, NUMERIC, NUMERIC);
-DROP FUNCTION IF EXISTS fn_calcular_distancia_3d_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC);
-DROP FUNCTION IF EXISTS fn_listar_jerarquia_territorial(VARCHAR, VARCHAR);
-DROP FUNCTION IF EXISTS fn_buscar_guias_disponibles(VARCHAR, VARCHAR, VARCHAR, VARCHAR);
-DROP FUNCTION IF EXISTS fn_obtener_perfil_visitante(VARCHAR);
-DROP FUNCTION IF EXISTS fn_autenticar_usuario(VARCHAR, TEXT, VARCHAR);
-DROP FUNCTION IF EXISTS fn_hash_contrasena(TEXT);
+DROP FUNCTION IF EXISTS ga_fn_catalogo_hitos(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR);
+DROP FUNCTION IF EXISTS ga_fn_consultar_ficha_integral_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR);
+DROP FUNCTION IF EXISTS ga_fn_buscar_hitos_cercanos_3d(NUMERIC, NUMERIC, NUMERIC, NUMERIC);
+DROP FUNCTION IF EXISTS ga_fn_calcular_distancia_3d_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC);
+DROP FUNCTION IF EXISTS ga_fn_listar_jerarquia_territorial(VARCHAR, VARCHAR);
+DROP FUNCTION IF EXISTS ga_fn_buscar_guias_disponibles(VARCHAR, VARCHAR, VARCHAR, VARCHAR);
+DROP FUNCTION IF EXISTS ga_fn_obtener_perfil_visitante(VARCHAR);
+DROP FUNCTION IF EXISTS ga_fn_autenticar_usuario(VARCHAR, TEXT, VARCHAR);
+DROP FUNCTION IF EXISTS ga_fn_hash_contrasena(TEXT);
 
-DROP FUNCTION IF EXISTS trg_fn_validar_hito_horario_y_categoria() CASCADE;
-DROP FUNCTION IF EXISTS trg_fn_coherencia_hito_before() CASCADE;
-DROP FUNCTION IF EXISTS trg_fn_validar_rm13_guia_ruta() CASCADE;
-DROP FUNCTION IF EXISTS trg_fn_validar_rm02_municipio_parroquia() CASCADE;
-DROP FUNCTION IF EXISTS trg_fn_validar_rm01_estado_municipio() CASCADE;
-DROP FUNCTION IF EXISTS trg_fn_validar_disyuncion_usuarios() CASCADE;
-DROP FUNCTION IF EXISTS trg_fn_preparar_registro_usuario() CASCADE;
+DROP FUNCTION IF EXISTS ga_trg_fn_validar_hito_horario_y_categoria() CASCADE;
+DROP FUNCTION IF EXISTS ga_trg_fn_coherencia_hito_before() CASCADE;
+DROP FUNCTION IF EXISTS ga_trg_fn_validar_rm13_guia_ruta() CASCADE;
+DROP FUNCTION IF EXISTS ga_trg_fn_validar_rm02_municipio_parroquia() CASCADE;
+DROP FUNCTION IF EXISTS ga_trg_fn_validar_rm01_estado_municipio() CASCADE;
+DROP FUNCTION IF EXISTS ga_trg_fn_validar_disyuncion_usuarios() CASCADE;
+DROP FUNCTION IF EXISTS ga_trg_fn_preparar_registro_usuario() CASCADE;
 
 -- 3. Tablas en orden inverso de dependencias (31 tablas del modelo relacional)
 DROP TABLE IF EXISTS reporte_incidencia CASCADE;
@@ -73,7 +73,6 @@ DROP TABLE IF EXISTS estado CASCADE;
 DROP TABLE IF EXISTS ente_publico CASCADE;
 DROP TABLE IF EXISTS comercio_aliado CASCADE;
 DROP TABLE IF EXISTS visitante CASCADE;
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -159,7 +158,6 @@ CREATE TABLE punto_anclaje_ra (
     escala_visual      NUMERIC(6,3)  NOT NULL,
     PRIMARY KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, codigo_recurso_3d)
 );
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -260,7 +258,6 @@ CREATE TABLE paso_itinerario (
     nombre_hito             VARCHAR(150) NULL,
     PRIMARY KEY (nombre_estado_origen, nombre_municipio_origen, nombre_ruta, nro_orden_secuencia)
 );
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -456,7 +453,6 @@ CREATE TABLE reporte_incidencia (
     nombre_hito_afectado     VARCHAR(150) NULL
 );
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/02_constraints/01_fk_estructurales_base.sql
@@ -466,43 +462,43 @@ CREATE TABLE reporte_incidencia (
 
 -- Subsistema 2.1: Jerarquía Político-Territorial, Hitos y RA (RM-01 a RM-04)
 ALTER TABLE municipio
-    ADD CONSTRAINT fk_municipio_estado
+    ADD CONSTRAINT ga_fk_municipio_estado
     FOREIGN KEY (nombre_estado)
     REFERENCES estado (nombre_estado)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE parroquia
-    ADD CONSTRAINT fk_parroquia_municipio
+    ADD CONSTRAINT ga_fk_parroquia_municipio
     FOREIGN KEY (nombre_estado, nombre_municipio)
     REFERENCES municipio (nombre_estado, nombre_municipio)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE hito
-    ADD CONSTRAINT fk_hito_parroquia
+    ADD CONSTRAINT ga_fk_hito_parroquia
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia)
     REFERENCES parroquia (nombre_estado, nombre_municipio, nombre_parroquia)
     ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE categoria_hito
-    ADD CONSTRAINT fk_categoria_hito
+    ADD CONSTRAINT ga_fk_categoria_hito
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE horario_hito
-    ADD CONSTRAINT fk_horario_hito
+    ADD CONSTRAINT ga_fk_horario_hito
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE cronograma_evento_hito
-    ADD CONSTRAINT fk_cronograma_evento_hito
+    ADD CONSTRAINT ga_fk_cronograma_evento_hito
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE punto_anclaje_ra
-    ADD CONSTRAINT fk_punto_anclaje_hito
+    ADD CONSTRAINT ga_fk_punto_anclaje_hito
     FOREIGN KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     ON DELETE CASCADE ON UPDATE CASCADE;
@@ -572,35 +568,35 @@ ALTER TABLE paso_itinerario
 
 -- Subsistema 2.3: Usuarios y Operación Turística (RM-12 a RM-19, RM-21)
 ALTER TABLE accesibilidad_visitante
-    ADD CONSTRAINT fk_accesibilidad_visitante
+    ADD CONSTRAINT ga_fk_accesibilidad_visitante
     FOREIGN KEY (cedula_pasaporte)
     REFERENCES visitante (cedula_pasaporte)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE guia_turistico
-    ADD CONSTRAINT fk_guia_zona_municipio
+    ADD CONSTRAINT ga_fk_guia_zona_municipio
     FOREIGN KEY (nombre_estado_zona, nombre_municipio_zona)
     REFERENCES municipio (nombre_estado, nombre_municipio)
     ON DELETE RESTRICT ON UPDATE CASCADE;
 
 ALTER TABLE especialidad_guia
-    ADD CONSTRAINT fk_especialidad_guia
+    ADD CONSTRAINT ga_fk_especialidad_guia
     FOREIGN KEY (nro_rtn, cod_licencia)
     REFERENCES guia_turistico (nro_rtn, cod_licencia)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE idioma_guia
-    ADD CONSTRAINT fk_idioma_guia
+    ADD CONSTRAINT ga_fk_idioma_guia
     FOREIGN KEY (nro_rtn, cod_licencia)
     REFERENCES guia_turistico (nro_rtn, cod_licencia)
     ON DELETE CASCADE ON UPDATE CASCADE;
 
 ALTER TABLE acompana_ruta
-    ADD CONSTRAINT fk_acompana_ruta_guia
+    ADD CONSTRAINT ga_fk_acompana_ruta_guia
     FOREIGN KEY (nro_rtn, cod_licencia)
     REFERENCES guia_turistico (nro_rtn, cod_licencia)
     ON DELETE CASCADE ON UPDATE CASCADE,
-    ADD CONSTRAINT fk_acompana_ruta_ruta
+    ADD CONSTRAINT ga_fk_acompana_ruta_ruta
     FOREIGN KEY (nombre_estado_origen, nombre_municipio_origen, nombre_ruta)
     REFERENCES ruta_turistica (nombre_estado_origen, nombre_municipio_origen, nombre_ruta)
     ON DELETE CASCADE ON UPDATE CASCADE;
@@ -703,7 +699,6 @@ ALTER TABLE reporte_incidencia
     REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     MATCH FULL ON DELETE SET NULL ON UPDATE CASCADE;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/02_constraints/02_chk_dominio_usuarios_perfiles.sql
@@ -714,7 +709,7 @@ ALTER TABLE reporte_incidencia
 
 -- Visitante (HU-01, HU-02, HU-07, HU-08)
 ALTER TABLE visitante
-    ADD CONSTRAINT chk_visitante_campos_no_vacios
+    ADD CONSTRAINT ga_chk_visitante_campos_no_vacios
         CHECK (
             BTRIM(cedula_pasaporte) <> '' AND
             BTRIM(contrasena) <> '' AND
@@ -724,22 +719,22 @@ ALTER TABLE visitante
             BTRIM(idioma_nativo) <> '' AND
             BTRIM(telefono_emergencia) <> ''
         ),
-    ADD CONSTRAINT chk_visitante_grupo_sanguineo
+    ADD CONSTRAINT ga_chk_visitante_grupo_sanguineo
         CHECK (grupo_sanguineo IN ('O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-')),
-    ADD CONSTRAINT chk_visitante_estado_cuenta
+    ADD CONSTRAINT ga_chk_visitante_estado_cuenta
         CHECK (estado_cuenta IN ('activa', 'suspendida', 'bloqueada')),
-    ADD CONSTRAINT chk_visitante_formato_correo
+    ADD CONSTRAINT ga_chk_visitante_formato_correo
         CHECK (correo_contacto IS NULL OR correo_contacto ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
-    ADD CONSTRAINT uq_visitante_correo_contacto
+    ADD CONSTRAINT ga_uq_visitante_correo_contacto
         UNIQUE (correo_contacto);
 
 ALTER TABLE accesibilidad_visitante
-    ADD CONSTRAINT chk_accesibilidad_no_vacia
+    ADD CONSTRAINT ga_chk_accesibilidad_no_vacia
         CHECK (BTRIM(req_accesibilidad) <> '');
 
 -- Guía Turístico (HU-03, HU-04, HU-07, HU-08, RE-14)
 ALTER TABLE guia_turistico
-    ADD CONSTRAINT chk_guia_campos_no_vacios
+    ADD CONSTRAINT ga_chk_guia_campos_no_vacios
         CHECK (
             BTRIM(nro_rtn) <> '' AND
             BTRIM(cod_licencia) <> '' AND
@@ -748,26 +743,26 @@ ALTER TABLE guia_turistico
             BTRIM(apellidos) <> '' AND
             BTRIM(acreditacion_oficial) <> ''
         ),
-    ADD CONSTRAINT chk_guia_trayectoria_tarifa
+    ADD CONSTRAINT ga_chk_guia_trayectoria_tarifa
         CHECK (anos_trayectoria >= 0 AND tarifa_horaria >= 0),
-    ADD CONSTRAINT chk_guia_estado_cuenta
+    ADD CONSTRAINT ga_chk_guia_estado_cuenta
         CHECK (estado_cuenta IN ('activa', 'suspendida', 'bloqueada')),
-    ADD CONSTRAINT chk_guia_formato_correo
+    ADD CONSTRAINT ga_chk_guia_formato_correo
         CHECK (correo_contacto IS NULL OR correo_contacto ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
-    ADD CONSTRAINT uq_guia_correo_contacto
+    ADD CONSTRAINT ga_uq_guia_correo_contacto
         UNIQUE (correo_contacto);
 
 ALTER TABLE especialidad_guia
-    ADD CONSTRAINT chk_especialidad_guia_no_vacia
+    ADD CONSTRAINT ga_chk_especialidad_guia_no_vacia
         CHECK (BTRIM(especialidades) <> '');
 
 ALTER TABLE idioma_guia
-    ADD CONSTRAINT chk_idioma_guia_no_vacio
+    ADD CONSTRAINT ga_chk_idioma_guia_no_vacio
         CHECK (BTRIM(idiomas_dominados) <> '');
 
 -- Comercio Aliado (HU-05, HU-07, HU-08, RE-15)
 ALTER TABLE comercio_aliado
-    ADD CONSTRAINT chk_comercio_campos_no_vacios
+    ADD CONSTRAINT ga_chk_comercio_campos_no_vacios
         CHECK (
             BTRIM(rif) <> '' AND
             BTRIM(contrasena) <> '' AND
@@ -777,22 +772,22 @@ ALTER TABLE comercio_aliado
             BTRIM(cuenta_bancaria) <> '' AND
             BTRIM(horario_comercial) <> ''
         ),
-    ADD CONSTRAINT chk_comercio_formato_rif
+    ADD CONSTRAINT ga_chk_comercio_formato_rif
         CHECK (rif ~ '^[JVEGP]-[0-9]{8}-[0-9]$'),
-    ADD CONSTRAINT chk_comercio_aforo_positivo
+    ADD CONSTRAINT ga_chk_comercio_aforo_positivo
         CHECK (aforo_max > 0),
-    ADD CONSTRAINT chk_comercio_estado_cuenta
+    ADD CONSTRAINT ga_chk_comercio_estado_cuenta
         CHECK (estado_cuenta IN ('activa', 'suspendida', 'bloqueada')),
-    ADD CONSTRAINT chk_comercio_formato_correo
+    ADD CONSTRAINT ga_chk_comercio_formato_correo
         CHECK (correo_contacto IS NULL OR correo_contacto ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
-    ADD CONSTRAINT uq_comercio_razon_social
+    ADD CONSTRAINT ga_uq_comercio_razon_social
         UNIQUE (razon_social),
-    ADD CONSTRAINT uq_comercio_correo_contacto
+    ADD CONSTRAINT ga_uq_comercio_correo_contacto
         UNIQUE (correo_contacto);
 
 -- Ente Público (HU-06, HU-07, HU-08, RE-16)
 ALTER TABLE ente_publico
-    ADD CONSTRAINT chk_ente_campos_no_vacios
+    ADD CONSTRAINT ga_chk_ente_campos_no_vacios
         CHECK (
             BTRIM(rif_gubernamental) <> '' AND
             BTRIM(contrasena) <> '' AND
@@ -800,19 +795,18 @@ ALTER TABLE ente_publico
             BTRIM(funcionario_enlace) <> '' AND
             BTRIM(decreto_adscripcion) <> ''
         ),
-    ADD CONSTRAINT chk_ente_formato_rif
+    ADD CONSTRAINT ga_chk_ente_formato_rif
         CHECK (rif_gubernamental ~ '^G-[0-9]{8}-[0-9]$'),
-    ADD CONSTRAINT chk_ente_nivel_competencia
+    ADD CONSTRAINT ga_chk_ente_nivel_competencia
         CHECK (nivel_competencia IN ('nacional', 'estadal', 'municipal')),
-    ADD CONSTRAINT chk_ente_estado_cuenta
+    ADD CONSTRAINT ga_chk_ente_estado_cuenta
         CHECK (estado_cuenta IN ('activa', 'suspendida', 'bloqueada')),
-    ADD CONSTRAINT chk_ente_formato_correo
+    ADD CONSTRAINT ga_chk_ente_formato_correo
         CHECK (correo_contacto IS NULL OR correo_contacto ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
-    ADD CONSTRAINT uq_ente_denominacion_oficial
+    ADD CONSTRAINT ga_uq_ente_denominacion_oficial
         UNIQUE (denominacion_oficial),
-    ADD CONSTRAINT uq_ente_correo_contacto
+    ADD CONSTRAINT ga_uq_ente_correo_contacto
         UNIQUE (correo_contacto);
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -824,40 +818,40 @@ ALTER TABLE ente_publico
 
 -- Jerarquía Político-Territorial (HU-09)
 ALTER TABLE estado
-    ADD CONSTRAINT chk_estado_nombre_no_vacio
+    ADD CONSTRAINT ga_chk_estado_nombre_no_vacio
         CHECK (BTRIM(nombre_estado) <> '');
 
 ALTER TABLE municipio
-    ADD CONSTRAINT chk_municipio_nombre_no_vacio
+    ADD CONSTRAINT ga_chk_municipio_nombre_no_vacio
         CHECK (BTRIM(nombre_municipio) <> '');
 
 ALTER TABLE parroquia
-    ADD CONSTRAINT chk_parroquia_nombre_no_vacio
+    ADD CONSTRAINT ga_chk_parroquia_nombre_no_vacio
         CHECK (BTRIM(nombre_parroquia) <> '');
 
 -- Hitos Turísticos y Culturales (HU-10 a HU-14, RE-01, RE-03)
 ALTER TABLE hito
-    ADD CONSTRAINT chk_hito_campos_no_vacios
+    ADD CONSTRAINT ga_chk_hito_campos_no_vacios
         CHECK (BTRIM(nombre_hito) <> '' AND BTRIM(historia) <> ''),
-    ADD CONSTRAINT chk_hito_estado_operativo
+    ADD CONSTRAINT ga_chk_hito_estado_operativo
         CHECK (estado_operativo IN (
             'disponible',
             'en restauracion',
             'clausurado temporalmente',
             'cerrado permanentemente'
         )),
-    ADD CONSTRAINT chk_hito_coordenadas_geodesicas
+    ADD CONSTRAINT ga_chk_hito_coordenadas_geodesicas
         CHECK (
             latitud BETWEEN -90 AND 90 AND
             longitud BETWEEN -180 AND 180 AND
             altitud_msnm BETWEEN -500 AND 9000
         ),
     -- HU-13: Permite compartir latitud/longitud siempre que difiera la altitud/elevación
-    ADD CONSTRAINT uq_hito_coordenada_3d
+    ADD CONSTRAINT ga_uq_hito_coordenada_3d
         UNIQUE (latitud, longitud, altitud_msnm);
 
 -- HU-12: Garantiza unicidad del nombre normalizado dentro del mismo Municipio y Parroquia
-CREATE UNIQUE INDEX uq_hito_nombre_normalizado_parroquia
+CREATE UNIQUE INDEX ga_uq_hito_nombre_normalizado_parroquia
     ON hito (
         LOWER(BTRIM(nombre_estado)),
         LOWER(BTRIM(nombre_municipio)),
@@ -867,7 +861,7 @@ CREATE UNIQUE INDEX uq_hito_nombre_normalizado_parroquia
 
 -- Categorías, Horarios y Cronogramas del Hito (HU-10, HU-14, RE-02)
 ALTER TABLE categoria_hito
-    ADD CONSTRAINT chk_categoria_hito_catalogo
+    ADD CONSTRAINT ga_chk_categoria_hito_catalogo
         CHECK (categoria_hito IN (
             'historico',
             'religioso',
@@ -878,13 +872,12 @@ ALTER TABLE categoria_hito
         ));
 
 ALTER TABLE horario_hito
-    ADD CONSTRAINT chk_horario_hito_no_vacio
+    ADD CONSTRAINT ga_chk_horario_hito_no_vacio
         CHECK (BTRIM(horario_visita) <> '');
 
 ALTER TABLE cronograma_evento_hito
-    ADD CONSTRAINT chk_cronograma_evento_no_vacio
+    ADD CONSTRAINT ga_chk_cronograma_evento_no_vacio
         CHECK (BTRIM(cronograma_eventos) <> '');
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -1016,7 +1009,6 @@ ALTER TABLE credencial_acceso
             cantidad_beneficiarios >= 1
         );
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/03_functions/01_fn_hash_y_autenticacion.sql
@@ -1026,7 +1018,7 @@ ALTER TABLE credencial_acceso
 --           estado de cuenta (HU-01, HU-03, HU-05, HU-06, HU-07).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION fn_hash_contrasena(p_texto TEXT)
+CREATE OR REPLACE FUNCTION ga_fn_hash_contrasena(p_texto TEXT)
 RETURNS VARCHAR(64)
 LANGUAGE plpgsql
 IMMUTABLE
@@ -1041,7 +1033,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION fn_autenticar_usuario(
+CREATE OR REPLACE FUNCTION ga_fn_autenticar_usuario(
     p_identificador VARCHAR,
     p_contrasena    TEXT,
     p_cod_licencia  VARCHAR DEFAULT NULL
@@ -1071,7 +1063,7 @@ BEGIN
         RETURN;
     END IF;
 
-    v_hash_input := fn_hash_contrasena(p_contrasena);
+    v_hash_input := ga_fn_hash_contrasena(p_contrasena);
 
     -- 1. Caso Guía Turístico (requiere RTN + código de licencia)
     IF v_lic IS NOT NULL THEN
@@ -1175,7 +1167,6 @@ BEGIN
 END;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/03_functions/02_fn_consultar_perfil_usuario.sql
@@ -1185,7 +1176,7 @@ $$;
 --           zona geográfica asignada y especialidades (HU-03, HU-04).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION fn_obtener_perfil_visitante(
+CREATE OR REPLACE FUNCTION ga_fn_obtener_perfil_visitante(
     p_cedula_pasaporte VARCHAR
 )
 RETURNS TABLE (
@@ -1237,7 +1228,7 @@ AS $$
         v.estado_cuenta;
 $$;
 
-CREATE OR REPLACE FUNCTION fn_buscar_guias_disponibles(
+CREATE OR REPLACE FUNCTION ga_fn_buscar_guias_disponibles(
     p_idioma         VARCHAR DEFAULT NULL,
     p_estado_zona    VARCHAR DEFAULT NULL,
     p_municipio_zona VARCHAR DEFAULT NULL,
@@ -1322,7 +1313,6 @@ AS $$
     ORDER BY g.anos_trayectoria DESC, g.tarifa_horaria ASC, g.apellidos ASC;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/03_functions/03_fn_jerarquia_territorial.sql
@@ -1331,7 +1321,7 @@ $$;
 --           Estado -> Municipio -> Parroquia y conteo de hitos (HU-09).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION fn_listar_jerarquia_territorial(
+CREATE OR REPLACE FUNCTION ga_fn_listar_jerarquia_territorial(
     p_nombre_estado    VARCHAR DEFAULT NULL,
     p_nombre_municipio VARCHAR DEFAULT NULL
 )
@@ -1373,7 +1363,6 @@ AS $$
     ORDER BY e.nombre_estado, m.nombre_municipio, p.nombre_parroquia;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/03_functions/04_fn_distancia_3d_hitos.sql
@@ -1383,7 +1372,7 @@ $$;
 --           espaciales (HU-11, HU-13).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION fn_calcular_distancia_3d_m(
+CREATE OR REPLACE FUNCTION ga_fn_calcular_distancia_3d_m(
     p_lat1 NUMERIC,
     p_lon1 NUMERIC,
     p_alt1 NUMERIC,
@@ -1422,7 +1411,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION fn_buscar_hitos_cercanos_3d(
+CREATE OR REPLACE FUNCTION ga_fn_buscar_hitos_cercanos_3d(
     p_latitud      NUMERIC,
     p_longitud     NUMERIC,
     p_altitud_msnm NUMERIC,
@@ -1453,18 +1442,17 @@ AS $$
         h.altitud_msnm,
         h.estado_operativo,
         ABS(h.altitud_msnm - p_altitud_msnm) AS diferencia_alt_m,
-        fn_calcular_distancia_3d_m(
+        ga_fn_calcular_distancia_3d_m(
             p_latitud, p_longitud, p_altitud_msnm,
             h.latitud, h.longitud, h.altitud_msnm
         ) AS distancia_3d_m
     FROM hito h
-    WHERE fn_calcular_distancia_3d_m(
+    WHERE ga_fn_calcular_distancia_3d_m(
         p_latitud, p_longitud, p_altitud_msnm,
         h.latitud, h.longitud, h.altitud_msnm
     ) <= p_radio_max_m
     ORDER BY distancia_3d_m ASC, h.nombre_hito ASC;
 $$;
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -1475,7 +1463,7 @@ $$;
 --           de hitos (HU-10, HU-14).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION fn_consultar_ficha_integral_hito(
+CREATE OR REPLACE FUNCTION ga_fn_consultar_ficha_integral_hito(
     p_estado      VARCHAR,
     p_municipio   VARCHAR,
     p_parroquia   VARCHAR,
@@ -1562,7 +1550,7 @@ AS $$
       AND LOWER(BTRIM(h.nombre_hito)) = LOWER(BTRIM(p_nombre_hito));
 $$;
 
-CREATE OR REPLACE FUNCTION fn_catalogo_hitos(
+CREATE OR REPLACE FUNCTION ga_fn_catalogo_hitos(
     p_estado           VARCHAR DEFAULT NULL,
     p_municipio        VARCHAR DEFAULT NULL,
     p_parroquia        VARCHAR DEFAULT NULL,
@@ -1634,7 +1622,6 @@ AS $$
     ORDER BY h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/04_triggers/01_trg_normalizar_y_hash_usuarios.sql
@@ -1644,7 +1631,7 @@ $$;
 --           (HU-01, HU-03, HU-05, HU-06, HU-07, HU-08).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION trg_fn_preparar_registro_usuario()
+CREATE OR REPLACE FUNCTION ga_trg_fn_preparar_registro_usuario()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -1701,7 +1688,7 @@ BEGIN
             IF char_length(BTRIM(NEW.contrasena)) < 8 THEN
                 RAISE EXCEPTION 'La contraseña debe tener al menos 8 caracteres.';
             END IF;
-            NEW.contrasena := fn_hash_contrasena(NEW.contrasena);
+            NEW.contrasena := ga_fn_hash_contrasena(NEW.contrasena);
         END IF;
     END IF;
 
@@ -1709,30 +1696,29 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_visitante_preparar ON visitante;
-CREATE TRIGGER trg_visitante_preparar
+DROP TRIGGER IF EXISTS ga_trg_visitante_preparar ON visitante;
+CREATE TRIGGER ga_trg_visitante_preparar
     BEFORE INSERT OR UPDATE ON visitante
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_preparar_registro_usuario();
+    EXECUTE FUNCTION ga_trg_fn_preparar_registro_usuario();
 
-DROP TRIGGER IF EXISTS trg_guia_preparar ON guia_turistico;
-CREATE TRIGGER trg_guia_preparar
+DROP TRIGGER IF EXISTS ga_trg_guia_preparar ON guia_turistico;
+CREATE TRIGGER ga_trg_guia_preparar
     BEFORE INSERT OR UPDATE ON guia_turistico
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_preparar_registro_usuario();
+    EXECUTE FUNCTION ga_trg_fn_preparar_registro_usuario();
 
-DROP TRIGGER IF EXISTS trg_comercio_preparar ON comercio_aliado;
-CREATE TRIGGER trg_comercio_preparar
+DROP TRIGGER IF EXISTS ga_trg_comercio_preparar ON comercio_aliado;
+CREATE TRIGGER ga_trg_comercio_preparar
     BEFORE INSERT OR UPDATE ON comercio_aliado
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_preparar_registro_usuario();
+    EXECUTE FUNCTION ga_trg_fn_preparar_registro_usuario();
 
-DROP TRIGGER IF EXISTS trg_ente_preparar ON ente_publico;
-CREATE TRIGGER trg_ente_preparar
+DROP TRIGGER IF EXISTS ga_trg_ente_preparar ON ente_publico;
+CREATE TRIGGER ga_trg_ente_preparar
     BEFORE INSERT OR UPDATE ON ente_publico
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_preparar_registro_usuario();
-
+    EXECUTE FUNCTION ga_trg_fn_preparar_registro_usuario();
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -1742,7 +1728,7 @@ CREATE TRIGGER trg_ente_preparar
 --           (RM-12: Visitante, Guía Turístico, Comercio Aliado y Ente Público).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION trg_fn_validar_disyuncion_usuarios()
+CREATE OR REPLACE FUNCTION ga_trg_fn_validar_disyuncion_usuarios()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -1786,30 +1772,29 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_rm12_disyuncion_visitante ON visitante;
-CREATE TRIGGER trg_rm12_disyuncion_visitante
+DROP TRIGGER IF EXISTS ga_trg_rm12_disyuncion_visitante ON visitante;
+CREATE TRIGGER ga_trg_rm12_disyuncion_visitante
     BEFORE INSERT OR UPDATE ON visitante
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_disyuncion_usuarios();
+    EXECUTE FUNCTION ga_trg_fn_validar_disyuncion_usuarios();
 
-DROP TRIGGER IF EXISTS trg_rm12_disyuncion_guia ON guia_turistico;
-CREATE TRIGGER trg_rm12_disyuncion_guia
+DROP TRIGGER IF EXISTS ga_trg_rm12_disyuncion_guia ON guia_turistico;
+CREATE TRIGGER ga_trg_rm12_disyuncion_guia
     BEFORE INSERT OR UPDATE ON guia_turistico
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_disyuncion_usuarios();
+    EXECUTE FUNCTION ga_trg_fn_validar_disyuncion_usuarios();
 
-DROP TRIGGER IF EXISTS trg_rm12_disyuncion_comercio ON comercio_aliado;
-CREATE TRIGGER trg_rm12_disyuncion_comercio
+DROP TRIGGER IF EXISTS ga_trg_rm12_disyuncion_comercio ON comercio_aliado;
+CREATE TRIGGER ga_trg_rm12_disyuncion_comercio
     BEFORE INSERT OR UPDATE ON comercio_aliado
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_disyuncion_usuarios();
+    EXECUTE FUNCTION ga_trg_fn_validar_disyuncion_usuarios();
 
-DROP TRIGGER IF EXISTS trg_rm12_disyuncion_ente ON ente_publico;
-CREATE TRIGGER trg_rm12_disyuncion_ente
+DROP TRIGGER IF EXISTS ga_trg_rm12_disyuncion_ente ON ente_publico;
+CREATE TRIGGER ga_trg_rm12_disyuncion_ente
     BEFORE INSERT OR UPDATE ON ente_publico
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_disyuncion_usuarios();
-
+    EXECUTE FUNCTION ga_trg_fn_validar_disyuncion_usuarios();
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -1820,7 +1805,7 @@ CREATE TRIGGER trg_rm12_disyuncion_ente
 --           en PARROQUIA (RM-02) al cierre de cada transacción (HU-09).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION trg_fn_validar_rm01_estado_municipio()
+CREATE OR REPLACE FUNCTION ga_trg_fn_validar_rm01_estado_municipio()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -1842,7 +1827,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION trg_fn_validar_rm02_municipio_parroquia()
+CREATE OR REPLACE FUNCTION ga_trg_fn_validar_rm02_municipio_parroquia()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -1874,34 +1859,33 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_rm01_estado_posee_municipio ON estado;
-CREATE CONSTRAINT TRIGGER trg_rm01_estado_posee_municipio
+DROP TRIGGER IF EXISTS ga_trg_rm01_estado_posee_municipio ON estado;
+CREATE CONSTRAINT TRIGGER ga_trg_rm01_estado_posee_municipio
     AFTER INSERT OR UPDATE ON estado
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_rm01_estado_municipio();
+    EXECUTE FUNCTION ga_trg_fn_validar_rm01_estado_municipio();
 
-DROP TRIGGER IF EXISTS trg_rm01_municipio_minimo ON municipio;
-CREATE CONSTRAINT TRIGGER trg_rm01_municipio_minimo
+DROP TRIGGER IF EXISTS ga_trg_rm01_municipio_minimo ON municipio;
+CREATE CONSTRAINT TRIGGER ga_trg_rm01_municipio_minimo
     AFTER DELETE OR UPDATE OF nombre_estado ON municipio
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_rm01_estado_municipio();
+    EXECUTE FUNCTION ga_trg_fn_validar_rm01_estado_municipio();
 
-DROP TRIGGER IF EXISTS trg_rm02_municipio_posee_parroquia ON municipio;
-CREATE CONSTRAINT TRIGGER trg_rm02_municipio_posee_parroquia
+DROP TRIGGER IF EXISTS ga_trg_rm02_municipio_posee_parroquia ON municipio;
+CREATE CONSTRAINT TRIGGER ga_trg_rm02_municipio_posee_parroquia
     AFTER INSERT OR UPDATE ON municipio
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_rm02_municipio_parroquia();
+    EXECUTE FUNCTION ga_trg_fn_validar_rm02_municipio_parroquia();
 
-DROP TRIGGER IF EXISTS trg_rm02_parroquia_minima ON parroquia;
-CREATE CONSTRAINT TRIGGER trg_rm02_parroquia_minima
+DROP TRIGGER IF EXISTS ga_trg_rm02_parroquia_minima ON parroquia;
+CREATE CONSTRAINT TRIGGER ga_trg_rm02_parroquia_minima
     AFTER DELETE OR UPDATE OF nombre_estado, nombre_municipio ON parroquia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_rm02_municipio_parroquia();
-
+    EXECUTE FUNCTION ga_trg_fn_validar_rm02_municipio_parroquia();
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -1912,7 +1896,7 @@ CREATE CONSTRAINT TRIGGER trg_rm02_parroquia_minima
 --           ACOMPANA_RUTA (RM-13, HU-03, HU-04).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION trg_fn_validar_rm13_guia_ruta()
+CREATE OR REPLACE FUNCTION ga_trg_fn_validar_rm13_guia_ruta()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -1942,20 +1926,19 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_rm13_guia_tiene_ruta ON guia_turistico;
-CREATE CONSTRAINT TRIGGER trg_rm13_guia_tiene_ruta
+DROP TRIGGER IF EXISTS ga_trg_rm13_guia_tiene_ruta ON guia_turistico;
+CREATE CONSTRAINT TRIGGER ga_trg_rm13_guia_tiene_ruta
     AFTER INSERT OR UPDATE ON guia_turistico
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_rm13_guia_ruta();
+    EXECUTE FUNCTION ga_trg_fn_validar_rm13_guia_ruta();
 
-DROP TRIGGER IF EXISTS trg_rm13_acompana_ruta_minimo ON acompana_ruta;
-CREATE CONSTRAINT TRIGGER trg_rm13_acompana_ruta_minimo
+DROP TRIGGER IF EXISTS ga_trg_rm13_acompana_ruta_minimo ON acompana_ruta;
+CREATE CONSTRAINT TRIGGER ga_trg_rm13_acompana_ruta_minimo
     AFTER DELETE OR UPDATE OF nro_rtn, cod_licencia ON acompana_ruta
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_rm13_guia_ruta();
-
+    EXECUTE FUNCTION ga_trg_fn_validar_rm13_guia_ruta();
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -1967,7 +1950,7 @@ CREATE CONSTRAINT TRIGGER trg_rm13_acompana_ruta_minimo
 --           libre_acceso = FALSE y estado_operativo = 'disponible' (HU-14).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION trg_fn_coherencia_hito_before()
+CREATE OR REPLACE FUNCTION ga_trg_fn_coherencia_hito_before()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -2007,7 +1990,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION trg_fn_validar_hito_horario_y_categoria()
+CREATE OR REPLACE FUNCTION ga_trg_fn_validar_hito_horario_y_categoria()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -2067,33 +2050,32 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_hito_coherencia_before ON hito;
-CREATE TRIGGER trg_hito_coherencia_before
+DROP TRIGGER IF EXISTS ga_trg_hito_coherencia_before ON hito;
+CREATE TRIGGER ga_trg_hito_coherencia_before
     BEFORE INSERT OR UPDATE ON hito
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_coherencia_hito_before();
+    EXECUTE FUNCTION ga_trg_fn_coherencia_hito_before();
 
-DROP TRIGGER IF EXISTS trg_hito_horario_y_categoria ON hito;
-CREATE CONSTRAINT TRIGGER trg_hito_horario_y_categoria
+DROP TRIGGER IF EXISTS ga_trg_hito_horario_y_categoria ON hito;
+CREATE CONSTRAINT TRIGGER ga_trg_hito_horario_y_categoria
     AFTER INSERT OR UPDATE ON hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_hito_horario_y_categoria();
+    EXECUTE FUNCTION ga_trg_fn_validar_hito_horario_y_categoria();
 
-DROP TRIGGER IF EXISTS trg_categoria_hito_minima ON categoria_hito;
-CREATE CONSTRAINT TRIGGER trg_categoria_hito_minima
+DROP TRIGGER IF EXISTS ga_trg_categoria_hito_minima ON categoria_hito;
+CREATE CONSTRAINT TRIGGER ga_trg_categoria_hito_minima
     AFTER DELETE OR UPDATE ON categoria_hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_hito_horario_y_categoria();
+    EXECUTE FUNCTION ga_trg_fn_validar_hito_horario_y_categoria();
 
-DROP TRIGGER IF EXISTS trg_horario_hito_coherencia ON horario_hito;
-CREATE CONSTRAINT TRIGGER trg_horario_hito_coherencia
+DROP TRIGGER IF EXISTS ga_trg_horario_hito_coherencia ON horario_hito;
+CREATE CONSTRAINT TRIGGER ga_trg_horario_hito_coherencia
     AFTER DELETE OR UPDATE ON horario_hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_hito_horario_y_categoria();
-
+    EXECUTE FUNCTION ga_trg_fn_validar_hito_horario_y_categoria();
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -2103,7 +2085,7 @@ CREATE CONSTRAINT TRIGGER trg_horario_hito_coherencia
 --           accesibilidad física o sensorial (HU-01, HU-02).
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_registrar_visitante(
+CREATE OR REPLACE PROCEDURE ga_sp_registrar_visitante(
     p_cedula_pasaporte    VARCHAR,
     p_contrasena          TEXT,
     p_nombres             VARCHAR,
@@ -2160,7 +2142,6 @@ BEGIN
 END;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/02_sp_registrar_guia_turistico.sql
@@ -2170,7 +2151,7 @@ $$;
 --           zona geográfica asignada (HU-04).
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_registrar_guia_turistico(
+CREATE OR REPLACE PROCEDURE ga_sp_registrar_guia_turistico(
     p_nro_rtn               VARCHAR,
     p_cod_licencia          VARCHAR,
     p_contrasena            TEXT,
@@ -2266,7 +2247,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE PROCEDURE sp_parametrizar_idiomas_zona_guia(
+CREATE OR REPLACE PROCEDURE ga_sp_parametrizar_idiomas_zona_guia(
     p_nro_rtn               VARCHAR,
     p_cod_licencia          VARCHAR,
     p_nombre_estado_zona    VARCHAR,
@@ -2323,7 +2304,6 @@ BEGIN
 END;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/03_sp_registrar_comercio_aliado.sql
@@ -2332,7 +2312,7 @@ $$;
 --           (HU-05, RE-15).
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_registrar_comercio_aliado(
+CREATE OR REPLACE PROCEDURE ga_sp_registrar_comercio_aliado(
     p_rif                 VARCHAR,
     p_contrasena          TEXT,
     p_razon_social        VARCHAR,
@@ -2378,7 +2358,6 @@ BEGIN
 END;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/04_sp_registrar_ente_publico.sql
@@ -2387,7 +2366,7 @@ $$;
 --           gubernamental y denominación oficial única (HU-06, RE-16).
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_registrar_ente_publico(
+CREATE OR REPLACE PROCEDURE ga_sp_registrar_ente_publico(
     p_rif_gubernamental    VARCHAR,
     p_contrasena           TEXT,
     p_denominacion_oficial VARCHAR,
@@ -2427,7 +2406,6 @@ BEGIN
 END;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/05_sp_gestionar_estado_cuenta.sql
@@ -2436,7 +2414,7 @@ $$;
 --           administrador del sistema (HU-07).
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_cambiar_estado_cuenta_usuario(
+CREATE OR REPLACE PROCEDURE ga_sp_cambiar_estado_cuenta_usuario(
     p_tipo_actor    VARCHAR,
     p_identificador VARCHAR,
     p_nuevo_estado  VARCHAR,
@@ -2497,7 +2475,6 @@ BEGIN
 END;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/06_sp_actualizar_perfil_usuario.sql
@@ -2506,7 +2483,7 @@ $$;
 --           accesibilidad de los actores del sistema (HU-02, HU-08).
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_actualizar_perfil_visitante(
+CREATE OR REPLACE PROCEDURE ga_sp_actualizar_perfil_visitante(
     p_cedula_pasaporte    VARCHAR,
     p_correo_contacto     VARCHAR DEFAULT NULL,
     p_telefono_contacto   VARCHAR DEFAULT NULL,
@@ -2550,7 +2527,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE PROCEDURE sp_actualizar_contacto_actor(
+CREATE OR REPLACE PROCEDURE ga_sp_actualizar_contacto_actor(
     p_tipo_actor          VARCHAR,
     p_identificador       VARCHAR,
     p_cod_licencia        VARCHAR DEFAULT NULL,
@@ -2607,7 +2584,6 @@ BEGIN
 END;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/07_sp_registrar_territorio.sql
@@ -2616,7 +2592,7 @@ $$;
 --           Estado -> Municipio -> Parroquia cumpliendo RM-01 y RM-02 (HU-09).
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_registrar_jerarquia_territorial(
+CREATE OR REPLACE PROCEDURE ga_sp_registrar_jerarquia_territorial(
     p_nombre_estado    VARCHAR,
     p_nombre_municipio VARCHAR,
     p_nombre_parroquia VARCHAR
@@ -2642,7 +2618,6 @@ BEGIN
 END;
 $$;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/08_sp_registrar_y_actualizar_hito.sql
@@ -2652,7 +2627,7 @@ $$;
 --           actualización de estado operativo y agenda cultural.
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_registrar_hito_completo(
+CREATE OR REPLACE PROCEDURE ga_sp_registrar_hito_completo(
     p_nombre_estado      VARCHAR,
     p_nombre_municipio   VARCHAR,
     p_nombre_parroquia   VARCHAR,
@@ -2735,7 +2710,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE PROCEDURE sp_actualizar_estado_operativo_hito(
+CREATE OR REPLACE PROCEDURE ga_sp_actualizar_estado_operativo_hito(
     p_nombre_estado    VARCHAR,
     p_nombre_municipio VARCHAR,
     p_nombre_parroquia VARCHAR,
@@ -2791,7 +2766,6 @@ BEGIN
     END IF;
 END;
 $$;
-
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -2898,47 +2872,47 @@ GRANT UPDATE (estado_cuenta) ON visitante, guia_turistico, comercio_aliado, ente
 
 -- 9. Privilegios de ejecución sobre funciones y procedimientos (HU-01 a HU-14)
 GRANT EXECUTE ON FUNCTION
-    fn_hash_contrasena(TEXT),
-    fn_autenticar_usuario(VARCHAR, TEXT, VARCHAR),
-    fn_obtener_perfil_visitante(VARCHAR),
-    fn_buscar_guias_disponibles(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
-    fn_listar_jerarquia_territorial(VARCHAR, VARCHAR),
-    fn_calcular_distancia_3d_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC),
-    fn_buscar_hitos_cercanos_3d(NUMERIC, NUMERIC, NUMERIC, NUMERIC),
-    fn_consultar_ficha_integral_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
-    fn_catalogo_hitos(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
+    ga_fn_hash_contrasena(TEXT),
+    ga_fn_autenticar_usuario(VARCHAR, TEXT, VARCHAR),
+    ga_fn_obtener_perfil_visitante(VARCHAR),
+    ga_fn_buscar_guias_disponibles(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
+    ga_fn_listar_jerarquia_territorial(VARCHAR, VARCHAR),
+    ga_fn_calcular_distancia_3d_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC),
+    ga_fn_buscar_hitos_cercanos_3d(NUMERIC, NUMERIC, NUMERIC, NUMERIC),
+    ga_fn_consultar_ficha_integral_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
+    ga_fn_catalogo_hitos(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
 TO rol_admin_sistema, rol_admin_patrimonial, rol_visitante, rol_guia_turistico, rol_comercio_aliado, rol_ente_publico;
 
 GRANT EXECUTE ON PROCEDURE
-    sp_registrar_visitante(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[]),
-    sp_actualizar_perfil_visitante(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[])
+    ga_sp_registrar_visitante(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[]),
+    ga_sp_actualizar_perfil_visitante(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[])
 TO rol_visitante, rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
-    sp_registrar_guia_turistico(VARCHAR, VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, INTEGER, NUMERIC, VARCHAR, VARCHAR, TEXT[], TEXT[], VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR),
-    sp_parametrizar_idiomas_zona_guia(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[], TEXT[])
+    ga_sp_registrar_guia_turistico(VARCHAR, VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, INTEGER, NUMERIC, VARCHAR, VARCHAR, TEXT[], TEXT[], VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR),
+    ga_sp_parametrizar_idiomas_zona_guia(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[], TEXT[])
 TO rol_guia_turistico, rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
-    sp_registrar_comercio_aliado(VARCHAR, TEXT, VARCHAR, VARCHAR, INTEGER, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
+    ga_sp_registrar_comercio_aliado(VARCHAR, TEXT, VARCHAR, VARCHAR, INTEGER, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
 TO rol_comercio_aliado, rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
-    sp_registrar_ente_publico(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
+    ga_sp_registrar_ente_publico(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
 TO rol_ente_publico, rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
-    sp_actualizar_contacto_actor(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT)
+    ga_sp_actualizar_contacto_actor(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT)
 TO rol_visitante, rol_guia_turistico, rol_comercio_aliado, rol_ente_publico, rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
-    sp_cambiar_estado_cuenta_usuario(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT)
+    ga_sp_cambiar_estado_cuenta_usuario(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT)
 TO rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
-    sp_registrar_jerarquia_territorial(VARCHAR, VARCHAR, VARCHAR),
-    sp_registrar_hito_completo(VARCHAR, VARCHAR, VARCHAR, VARCHAR, NUMERIC, NUMERIC, NUMERIC, VARCHAR, BOOLEAN, TEXT, TEXT[], TEXT[], TEXT[]),
-    sp_actualizar_estado_operativo_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[])
+    ga_sp_registrar_jerarquia_territorial(VARCHAR, VARCHAR, VARCHAR),
+    ga_sp_registrar_hito_completo(VARCHAR, VARCHAR, VARCHAR, VARCHAR, NUMERIC, NUMERIC, NUMERIC, VARCHAR, BOOLEAN, TEXT, TEXT[], TEXT[], TEXT[]),
+    ga_sp_actualizar_estado_operativo_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[])
 TO rol_admin_patrimonial, rol_ente_publico, rol_admin_sistema;
 
 -- 10. Concesión integral al usuario técnico de la aplicación (Spring Boot / db_user)
@@ -2949,7 +2923,6 @@ GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO db_user;
 GRANT ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public TO db_user;
 GRANT ALL PRIVILEGES ON ALL PROCEDURES IN SCHEMA public TO db_user;
 
-
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/07_seeds/01_datos_prueba_venezuela.sql
@@ -2959,18 +2932,18 @@ GRANT ALL PRIVILEGES ON ALL PROCEDURES IN SCHEMA public TO db_user;
 -- ============================================================================
 
 -- 1. Jerarquía Político-Territorial (incluye homónimos en distintos estados - HU-09)
-CALL sp_registrar_jerarquia_territorial('Distrito Capital', 'Libertador', 'Catedral');
-CALL sp_registrar_jerarquia_territorial('Distrito Capital', 'Libertador', 'Altagracia');
-CALL sp_registrar_jerarquia_territorial('Distrito Capital', 'Libertador', 'San José');
-CALL sp_registrar_jerarquia_territorial('Miranda', 'Chacao', 'Chacao');
-CALL sp_registrar_jerarquia_territorial('Miranda', 'Sucre', 'Petare');
-CALL sp_registrar_jerarquia_territorial('Mérida', 'Libertador', 'El Sagrario');
-CALL sp_registrar_jerarquia_territorial('Falcón', 'Miranda', 'Santa Ana');
-CALL sp_registrar_jerarquia_territorial('Sucre', 'Sucre', 'Santa Inés');
-CALL sp_registrar_jerarquia_territorial('La Guaira', 'Vargas', 'Macuto');
+CALL ga_sp_registrar_jerarquia_territorial('Distrito Capital', 'Libertador', 'Catedral');
+CALL ga_sp_registrar_jerarquia_territorial('Distrito Capital', 'Libertador', 'Altagracia');
+CALL ga_sp_registrar_jerarquia_territorial('Distrito Capital', 'Libertador', 'San José');
+CALL ga_sp_registrar_jerarquia_territorial('Miranda', 'Chacao', 'Chacao');
+CALL ga_sp_registrar_jerarquia_territorial('Miranda', 'Sucre', 'Petare');
+CALL ga_sp_registrar_jerarquia_territorial('Mérida', 'Libertador', 'El Sagrario');
+CALL ga_sp_registrar_jerarquia_territorial('Falcón', 'Miranda', 'Santa Ana');
+CALL ga_sp_registrar_jerarquia_territorial('Sucre', 'Sucre', 'Santa Inés');
+CALL ga_sp_registrar_jerarquia_territorial('La Guaira', 'Vargas', 'Macuto');
 
 -- 2. Hitos Turísticos y Culturales en 3D (HU-10 a HU-14)
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Distrito Capital', 'Libertador', 'Catedral',
     'Casa Natal del Libertador',
     10.506080, -66.912690, 908.00,
@@ -2981,7 +2954,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Recorrido guiado teatralizado: Sábados 11:00', 'Tertulia Bolivariana: Jueves 15:00']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Distrito Capital', 'Libertador', 'Catedral',
     'Plaza Bolívar de Caracas',
     10.506180, -66.914630, 910.00,
@@ -2993,7 +2966,7 @@ CALL sp_registrar_hito_completo(
 );
 
 -- Prueba explícita de HU-13: Misma latitud y longitud que Plaza Bolívar de Caracas, distinta elevación/altitud
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Distrito Capital', 'Libertador', 'Catedral',
     'Estatua Ecuestre del Libertador',
     10.506180, -66.914630, 914.50,
@@ -3004,7 +2977,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Ofrenda floral conmemorativa: 24 de julio 08:30']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Distrito Capital', 'Libertador', 'Altagracia',
     'Panteón Nacional',
     10.511750, -66.911450, 935.00,
@@ -3015,7 +2988,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Cambio de guardia de honor: Sábados 12:00']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Distrito Capital', 'Libertador', 'San José',
     'Museo de Arte Colonial Quinta de Anauco',
     10.508200, -66.899400, 920.00,
@@ -3026,7 +2999,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Jornada de conservación preventiva de techos coloniales']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Miranda', 'Chacao', 'Chacao',
     'Estación Warairarepano Pico Ávila',
     10.543200, -66.885500, 2105.00,
@@ -3038,7 +3011,7 @@ CALL sp_registrar_hito_completo(
 );
 
 -- Segundo ejemplo HU-13: Misma coordenada horizontal en la cima del Ávila con distinta altitud
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Miranda', 'Chacao', 'Chacao',
     'Mirador Circular Hotel Humboldt',
     10.543200, -66.885500, 2140.00,
@@ -3049,7 +3022,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Visita arquitectónica comentada: Sábados 15:00']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Falcón', 'Miranda', 'Santa Ana',
     'Catedral Basílica de Santa Ana de Coro',
     11.409167, -69.676389, 21.00,
@@ -3060,7 +3033,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Misa patrimonial y concierto coral: Domingos 10:00']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Mérida', 'Libertador', 'El Sagrario',
     'Basílica Menor Inmaculada Concepción de Mérida',
     8.597778, -71.144167, 1630.00,
@@ -3071,7 +3044,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Recorrido de vitrales y cripta: Sábados 16:00']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Sucre', 'Sucre', 'Santa Inés',
     'Castillo San Antonio de la Eminencia',
     10.464444, -64.171111, 68.00,
@@ -3082,7 +3055,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Atardecer histórico sobre el Golfo de Cariaco: Viernes 17:00']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Miranda', 'Sucre', 'Petare',
     'Centro Histórico y Museo Bárbaro Rivas',
     10.476944, -66.803889, 855.00,
@@ -3159,21 +3132,21 @@ INSERT INTO parada_cercana_hito (
 ('TERM-FAL-CORO', 'Falcón', 'Miranda', 'Santa Ana', 'Catedral Basílica de Santa Ana de Coro', 95.00);
 
 -- 6. Visitantes (HU-01, HU-02)
-CALL sp_registrar_visitante(
+CALL ga_sp_registrar_visitante(
     'V-28451902', 'ClaveVisitante2026!', 'Valeria Sofía', 'Mendoza Ríos',
     'Venezuela', 'Español', '+58-412-5550192', 'O+',
     'valeria.mendoza@correo.ve', '+58-414-5550101',
     ARRAY['Silla de ruedas', 'Rampas de acceso continuo']
 );
 
-CALL sp_registrar_visitante(
+CALL ga_sp_registrar_visitante(
     'V-30821466', 'GabrielClave2026!', 'Gabriel', 'López',
     'Venezuela', 'Español', '+58-424-5550200', 'A+',
     'gabriel.lopez@ucab.edu.ve', '+58-424-5550201',
     ARRAY[]::TEXT[]
 );
 
-CALL sp_registrar_visitante(
+CALL ga_sp_registrar_visitante(
     'P-FR994821', 'JeanLucParis2026!', 'Jean-Luc', 'Moreau',
     'Francia', 'Francés', '+33-612-889900', 'B+',
     'jeanluc.moreau@voyage.fr', '+58-412-5550998',
@@ -3224,7 +3197,7 @@ INSERT INTO paso_itinerario (
 ('Distrito Capital', 'Libertador', 'Mi Paseo por Catedral', 2, 60.00, 'VIA-CCS-01', NULL, 'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador');
 
 -- 8. Guías Turísticos (HU-03, HU-04, RM-13)
-CALL sp_registrar_guia_turistico(
+CALL ga_sp_registrar_guia_turistico(
     'RTN-CCS-1042', 'LIC-MINTUR-881', 'GuiaCaracas2026!',
     'Carlos Eduardo', 'Rivas Briceño',
     'Guía Nacional Certificado INATUR Nro. 881', 12, 250.00,
@@ -3235,7 +3208,7 @@ CALL sp_registrar_guia_turistico(
     'carlos.rivas@guias.ve', '+58-414-2201188', '+58-412-2209900'
 );
 
-CALL sp_registrar_guia_turistico(
+CALL ga_sp_registrar_guia_turistico(
     'RTN-MIR-2075', 'LIC-MINTUR-914', 'GuiaAvila2026!',
     'Mariana del Valle', 'Quintero Peña',
     'Baqueana Comunitaria Warairarepano - Mintur 914', 8, 220.00,
@@ -3246,7 +3219,7 @@ CALL sp_registrar_guia_turistico(
     'mariana.quintero@guias.ve', '+58-416-3304455', '+58-414-3300011'
 );
 
-CALL sp_registrar_guia_turistico(
+CALL ga_sp_registrar_guia_turistico(
     'RTN-SUC-3190', 'LIC-MINTUR-502', 'GuiaCumana2026!',
     'Rafael Antonio', 'Salazar Marcano',
     'Cronista y Guía Patrimonial de Cumaná Nro. 502', 15, 190.00,
@@ -3258,14 +3231,14 @@ CALL sp_registrar_guia_turistico(
 );
 
 -- 9. Comercios Aliados (HU-05)
-CALL sp_registrar_comercio_aliado(
+CALL ga_sp_registrar_comercio_aliado(
     'J-40123456-7', 'ComercioSanJacinto26!',
     'Chocolatería y Café San Jacinto C.A.', 'Gastronomía y Cacao', 45,
     'PS-DC-2026-0091', '01020111220000123456', 'Lunes a Domingo 08:00-19:00',
     'contacto@cafesanjacinto.ve', '+58-212-5553311', '+58-414-5553312'
 );
 
-CALL sp_registrar_comercio_aliado(
+CALL ga_sp_registrar_comercio_aliado(
     'J-50987654-3', 'ComercioAvila2026!',
     'Posada y Fogón Galipán S.R.L.', 'Gastronomía de Montaña', 60,
     'PS-MIR-2026-0412', '01080222330000654321', 'Miércoles a Domingo 09:00-20:00',
@@ -3273,14 +3246,14 @@ CALL sp_registrar_comercio_aliado(
 );
 
 -- 10. Entes Públicos Patrimoniales (HU-06)
-CALL sp_registrar_ente_publico(
+CALL ga_sp_registrar_ente_publico(
     'G-20001234-5', 'EnteIpc2026!',
     'Instituto del Patrimonio Cultural de Venezuela', 'nacional',
     'Dra. Beatriz Eugenia Tovar', 'Decreto Nro. 2.145 Gaceta Oficial 41.200',
     'patrimonio@ipc.gob.ve', '+58-212-4821100', '+58-212-4821199'
 );
 
-CALL sp_registrar_ente_publico(
+CALL ga_sp_registrar_ente_publico(
     'G-20009876-1', 'EnteCaracas2026!',
     'Fundación para la Cultura y las Artes de Caracas', 'municipal',
     'Lic. Andrés Felipe Zambrano', 'Ordenanza Municipal de Patrimonio 04-2025',

@@ -6,7 +6,7 @@
 --           (RM-12: Visitante, Guía Turístico, Comercio Aliado y Ente Público).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION trg_fn_validar_disyuncion_usuarios()
+CREATE OR REPLACE FUNCTION ga_trg_fn_validar_disyuncion_usuarios()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -50,26 +50,26 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_rm12_disyuncion_visitante ON visitante;
-CREATE TRIGGER trg_rm12_disyuncion_visitante
+DROP TRIGGER IF EXISTS ga_trg_rm12_disyuncion_visitante ON visitante;
+CREATE TRIGGER ga_trg_rm12_disyuncion_visitante
     BEFORE INSERT OR UPDATE ON visitante
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_disyuncion_usuarios();
+    EXECUTE FUNCTION ga_trg_fn_validar_disyuncion_usuarios();
 
-DROP TRIGGER IF EXISTS trg_rm12_disyuncion_guia ON guia_turistico;
-CREATE TRIGGER trg_rm12_disyuncion_guia
+DROP TRIGGER IF EXISTS ga_trg_rm12_disyuncion_guia ON guia_turistico;
+CREATE TRIGGER ga_trg_rm12_disyuncion_guia
     BEFORE INSERT OR UPDATE ON guia_turistico
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_disyuncion_usuarios();
+    EXECUTE FUNCTION ga_trg_fn_validar_disyuncion_usuarios();
 
-DROP TRIGGER IF EXISTS trg_rm12_disyuncion_comercio ON comercio_aliado;
-CREATE TRIGGER trg_rm12_disyuncion_comercio
+DROP TRIGGER IF EXISTS ga_trg_rm12_disyuncion_comercio ON comercio_aliado;
+CREATE TRIGGER ga_trg_rm12_disyuncion_comercio
     BEFORE INSERT OR UPDATE ON comercio_aliado
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_disyuncion_usuarios();
+    EXECUTE FUNCTION ga_trg_fn_validar_disyuncion_usuarios();
 
-DROP TRIGGER IF EXISTS trg_rm12_disyuncion_ente ON ente_publico;
-CREATE TRIGGER trg_rm12_disyuncion_ente
+DROP TRIGGER IF EXISTS ga_trg_rm12_disyuncion_ente ON ente_publico;
+CREATE TRIGGER ga_trg_rm12_disyuncion_ente
     BEFORE INSERT OR UPDATE ON ente_publico
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_disyuncion_usuarios();
+    EXECUTE FUNCTION ga_trg_fn_validar_disyuncion_usuarios();

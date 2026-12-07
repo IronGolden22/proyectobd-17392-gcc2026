@@ -38,7 +38,7 @@ public class HitoService {
         return jdbcTemplate.query(
                 con -> {
                     PreparedStatement ps = con.prepareStatement(
-                            "SELECT * FROM fn_catalogo_hitos(?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::varchar)"
+                            "SELECT * FROM ga_fn_catalogo_hitos(?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::varchar)"
                     );
                     JdbcArrayHelper.setNullableVarchar(ps, 1, estado);
                     JdbcArrayHelper.setNullableVarchar(ps, 2, municipio);
@@ -71,7 +71,7 @@ public class HitoService {
         List<HitoFichaIntegralDto> fichas = jdbcTemplate.query(
                 con -> {
                     PreparedStatement ps = con.prepareStatement(
-                            "SELECT * FROM fn_consultar_ficha_integral_hito(?::varchar, ?::varchar, ?::varchar, ?::varchar)"
+                            "SELECT * FROM ga_fn_consultar_ficha_integral_hito(?::varchar, ?::varchar, ?::varchar, ?::varchar)"
                     );
                     ps.setString(1, estado.trim());
                     ps.setString(2, municipio.trim());
@@ -162,7 +162,7 @@ public class HitoService {
     public HitoFichaIntegralDto registrarHito(RegistrarHitoRequest req) {
         jdbcTemplate.execute((Connection con) -> {
             try (PreparedStatement ps = con.prepareStatement(
-                    "CALL sp_registrar_hito_completo(?::varchar, ?::varchar, ?::varchar, ?::varchar, " +
+                    "CALL ga_sp_registrar_hito_completo(?::varchar, ?::varchar, ?::varchar, ?::varchar, " +
                             "?::numeric, ?::numeric, ?::numeric, ?::varchar, ?::boolean, ?::text, " +
                             "?::text[], ?::text[], ?::text[])"
             )) {
@@ -194,7 +194,7 @@ public class HitoService {
     public HitoFichaIntegralDto actualizarEstadoOperativo(ActualizarEstadoHitoRequest req) {
         jdbcTemplate.execute((Connection con) -> {
             try (PreparedStatement ps = con.prepareStatement(
-                    "CALL sp_actualizar_estado_operativo_hito(?::varchar, ?::varchar, ?::varchar, ?::varchar, " +
+                    "CALL ga_sp_actualizar_estado_operativo_hito(?::varchar, ?::varchar, ?::varchar, ?::varchar, " +
                             "?::varchar, ?::text, ?::text[])"
             )) {
                 ps.setString(1, req.nombreEstado().trim());
@@ -219,12 +219,12 @@ public class HitoService {
             BigDecimal lat2, BigDecimal lon2, BigDecimal alt2
     ) {
         BigDecimal distancia3d = jdbcTemplate.queryForObject(
-                "SELECT fn_calcular_distancia_3d_m(?::numeric, ?::numeric, ?::numeric, ?::numeric, ?::numeric, ?::numeric)",
+                "SELECT ga_fn_calcular_distancia_3d_m(?::numeric, ?::numeric, ?::numeric, ?::numeric, ?::numeric, ?::numeric)",
                 BigDecimal.class,
                 lat1, lon1, alt1, lat2, lon2, alt2
         );
         BigDecimal distancia2d = jdbcTemplate.queryForObject(
-                "SELECT fn_calcular_distancia_3d_m(?::numeric, ?::numeric, 0::numeric, ?::numeric, ?::numeric, 0::numeric)",
+                "SELECT ga_fn_calcular_distancia_3d_m(?::numeric, ?::numeric, 0::numeric, ?::numeric, ?::numeric, 0::numeric)",
                 BigDecimal.class,
                 lat1, lon1, lat2, lon2
         );
@@ -247,7 +247,7 @@ public class HitoService {
         return jdbcTemplate.query(
                 con -> {
                     PreparedStatement ps = con.prepareStatement(
-                            "SELECT * FROM fn_buscar_hitos_cercanos_3d(?::numeric, ?::numeric, ?::numeric, ?::numeric)"
+                            "SELECT * FROM ga_fn_buscar_hitos_cercanos_3d(?::numeric, ?::numeric, ?::numeric, ?::numeric)"
                     );
                     ps.setBigDecimal(1, latitud);
                     ps.setBigDecimal(2, longitud);

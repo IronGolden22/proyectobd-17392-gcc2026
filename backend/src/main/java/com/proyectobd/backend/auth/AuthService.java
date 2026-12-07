@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 
 /**
  * Servicio de autenticacion multi-actor delegando hashing SHA-256 y validacion de
- * estado de cuenta a la funcion PostgreSQL fn_autenticar_usuario.
+ * estado de cuenta a la funcion PostgreSQL ga_fn_autenticar_usuario.
  */
 @Service
 public class AuthService {
@@ -27,7 +27,7 @@ public class AuthService {
                 con -> {
                     var ps = con.prepareStatement(
                             "SELECT tipo_actor, identificador, nombre_mostrar, estado_cuenta, autenticado, mensaje " +
-                                    "FROM fn_autenticar_usuario(?::varchar, ?::text, ?::varchar)"
+                                    "FROM ga_fn_autenticar_usuario(?::varchar, ?::text, ?::varchar)"
                     );
                     ps.setString(1, idLimpio);
                     ps.setString(2, request.contrasena());

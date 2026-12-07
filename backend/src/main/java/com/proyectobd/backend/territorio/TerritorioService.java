@@ -27,7 +27,7 @@ public class TerritorioService {
         return jdbcTemplate.query(
                 con -> {
                     PreparedStatement ps = con.prepareStatement(
-                            "SELECT * FROM fn_listar_jerarquia_territorial(?::varchar, ?::varchar)"
+                            "SELECT * FROM ga_fn_listar_jerarquia_territorial(?::varchar, ?::varchar)"
                     );
                     JdbcArrayHelper.setNullableVarchar(ps, 1, estado);
                     JdbcArrayHelper.setNullableVarchar(ps, 2, municipio);
@@ -90,7 +90,7 @@ public class TerritorioService {
     public JerarquiaTerritorialDto registrarJerarquia(RegistrarJerarquiaRequest req) {
         jdbcTemplate.execute((Connection con) -> {
             try (PreparedStatement ps = con.prepareStatement(
-                    "CALL sp_registrar_jerarquia_territorial(?::varchar, ?::varchar, ?::varchar)"
+                    "CALL ga_sp_registrar_jerarquia_territorial(?::varchar, ?::varchar, ?::varchar)"
             )) {
                 ps.setString(1, req.nombreEstado().trim());
                 ps.setString(2, req.nombreMunicipio().trim());

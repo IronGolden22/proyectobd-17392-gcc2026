@@ -109,7 +109,8 @@ public class GlobalExceptionHandler {
         Matcher matcher = CONSTRAINT_PATTERN.matcher(firstLine);
         while (matcher.find()) {
             String candidate = matcher.group(1).toLowerCase();
-            if (candidate.startsWith("chk_")
+            if (candidate.startsWith("ga_")
+                    || candidate.startsWith("chk_")
                     || candidate.startsWith("uq_")
                     || candidate.startsWith("fk_")
                     || candidate.endsWith("_pkey")) {
@@ -133,77 +134,77 @@ public class GlobalExceptionHandler {
         }
 
         return switch (constraint) {
-            case "uq_hito_coordenada_3d" -> new Translation(
+            case "ga_uq_hito_coordenada_3d" -> new Translation(
                     "HU-13",
                     "HU-13 violada: ya existe un hito registrado exactamente en esas mismas coordenadas 3D (latitud, longitud y altitud_msnm)."
             );
-            case "uq_hito_nombre_normalizado_parroquia" -> new Translation(
+            case "ga_uq_hito_nombre_normalizado_parroquia" -> new Translation(
                     "HU-12",
                     "HU-12 violada: ya existe un hito con ese mismo nombre normalizado en la parroquia y municipio seleccionados."
             );
-            case "chk_comercio_formato_rif" -> new Translation(
+            case "ga_chk_comercio_formato_rif" -> new Translation(
                     "HU-05 / RE-15",
                     "Formato de RIF comercial invalido. Debe cumplir el patron ^[JVEGP]-[0-9]{8}-[0-9]$ (ej. J-40123456-7)."
             );
-            case "chk_ente_formato_rif" -> new Translation(
+            case "ga_chk_ente_formato_rif" -> new Translation(
                     "HU-06 / RE-16",
                     "Formato de RIF gubernamental invalido. Debe cumplir el patron ^G-[0-9]{8}-[0-9]$ (ej. G-20001234-5)."
             );
-            case "chk_ente_nivel_competencia" -> new Translation(
+            case "ga_chk_ente_nivel_competencia" -> new Translation(
                     "HU-06",
                     "Nivel de competencia invalido. Valores permitidos: nacional, estadal o municipal."
             );
-            case "chk_comercio_aforo_positivo" -> new Translation(
+            case "ga_chk_comercio_aforo_positivo" -> new Translation(
                     "HU-05 / RE-15",
                     "El aforo maximo del comercio aliado debe ser mayor que cero."
             );
-            case "chk_visitante_grupo_sanguineo" -> new Translation(
+            case "ga_chk_visitante_grupo_sanguineo" -> new Translation(
                     "HU-01",
                     "Grupo sanguineo invalido. Valores permitidos: O+, O-, A+, A-, B+, B-, AB+, AB-."
             );
-            case "chk_visitante_formato_correo", "chk_guia_formato_correo",
-                    "chk_comercio_formato_correo", "chk_ente_formato_correo" -> new Translation(
+            case "ga_chk_visitante_formato_correo", "ga_chk_guia_formato_correo",
+                    "ga_chk_comercio_formato_correo", "ga_chk_ente_formato_correo" -> new Translation(
                     "HU-08",
                     "El formato del correo electronico de contacto no es valido."
             );
-            case "uq_visitante_correo_contacto", "uq_guia_correo_contacto",
-                    "uq_comercio_correo_contacto", "uq_ente_correo_contacto" -> new Translation(
+            case "ga_uq_visitante_correo_contacto", "ga_uq_guia_correo_contacto",
+                    "ga_uq_comercio_correo_contacto", "ga_uq_ente_correo_contacto" -> new Translation(
                     "CORREO_DUPLICADO",
                     "El correo de contacto indicado ya se encuentra registrado en otro usuario de esa categoria."
             );
-            case "uq_comercio_razon_social" -> new Translation(
+            case "ga_uq_comercio_razon_social" -> new Translation(
                     "HU-05",
                     "Ya existe un comercio aliado registrado con esa misma razon social."
             );
-            case "uq_ente_denominacion_oficial" -> new Translation(
+            case "ga_uq_ente_denominacion_oficial" -> new Translation(
                     "HU-06",
                     "Ya existe un ente publico registrado con esa misma denominacion oficial."
             );
-            case "chk_hito_estado_operativo" -> new Translation(
+            case "ga_chk_hito_estado_operativo" -> new Translation(
                     "HU-10",
                     "Estado operativo de hito invalido. Use: disponible, en restauracion, clausurado temporalmente o cerrado permanentemente."
             );
-            case "chk_categoria_hito_catalogo" -> new Translation(
+            case "ga_chk_categoria_hito_catalogo" -> new Translation(
                     "HU-10 / RE-02",
                     "Categoria de hito invalida. Use: historico, religioso, natural, gastronomico, recreativo o descanso."
             );
-            case "chk_hito_coordenadas_geodesicas" -> new Translation(
+            case "ga_chk_hito_coordenadas_geodesicas" -> new Translation(
                     "HU-11 / HU-13",
                     "Coordenadas fuera de rango geodesico: latitud [-90, 90], longitud [-180, 180], altitud [-500, 9000] msnm."
             );
-            case "chk_guia_trayectoria_tarifa" -> new Translation(
+            case "ga_chk_guia_trayectoria_tarifa" -> new Translation(
                     "HU-03 / RE-14",
                     "Los anos de trayectoria y la tarifa horaria del guia no pueden ser negativos."
             );
-            case "fk_hito_parroquia" -> new Translation(
+            case "ga_fk_hito_parroquia" -> new Translation(
                     "HU-09 / HU-10",
                     "La combinacion Estado / Municipio / Parroquia indicada no existe en la jerarquia politico-territorial."
             );
-            case "fk_guia_zona_municipio" -> new Translation(
+            case "ga_fk_guia_zona_municipio" -> new Translation(
                     "HU-03 / HU-04",
                     "La zona geografica (Estado / Municipio) asignada al guia no existe en el catalogo territorial."
             );
-            case "fk_acompana_ruta_ruta" -> new Translation(
+            case "ga_fk_acompana_ruta_ruta" -> new Translation(
                     "HU-03 / RM-13",
                     "La ruta turistica seleccionada para el guia no existe en el catalogo de rutas."
             );

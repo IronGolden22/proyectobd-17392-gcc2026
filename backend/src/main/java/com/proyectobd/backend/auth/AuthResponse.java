@@ -1,7 +1,7 @@
 package com.proyectobd.backend.auth;
 
 /**
- * Respuesta de autenticacion emitida por fn_autenticar_usuario.
+ * Respuesta de autenticacion emitida por ga_fn_autenticar_usuario.
  */
 public record AuthResponse(
         String tipoActor,

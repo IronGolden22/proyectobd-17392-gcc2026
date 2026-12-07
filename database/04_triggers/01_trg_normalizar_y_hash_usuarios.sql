@@ -7,7 +7,7 @@
 --           (HU-01, HU-03, HU-05, HU-06, HU-07, HU-08).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION trg_fn_preparar_registro_usuario()
+CREATE OR REPLACE FUNCTION ga_trg_fn_preparar_registro_usuario()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -64,7 +64,7 @@ BEGIN
             IF char_length(BTRIM(NEW.contrasena)) < 8 THEN
                 RAISE EXCEPTION 'La contraseña debe tener al menos 8 caracteres.';
             END IF;
-            NEW.contrasena := fn_hash_contrasena(NEW.contrasena);
+            NEW.contrasena := ga_fn_hash_contrasena(NEW.contrasena);
         END IF;
     END IF;
 
@@ -72,26 +72,26 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_visitante_preparar ON visitante;
-CREATE TRIGGER trg_visitante_preparar
+DROP TRIGGER IF EXISTS ga_trg_visitante_preparar ON visitante;
+CREATE TRIGGER ga_trg_visitante_preparar
     BEFORE INSERT OR UPDATE ON visitante
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_preparar_registro_usuario();
+    EXECUTE FUNCTION ga_trg_fn_preparar_registro_usuario();
 
-DROP TRIGGER IF EXISTS trg_guia_preparar ON guia_turistico;
-CREATE TRIGGER trg_guia_preparar
+DROP TRIGGER IF EXISTS ga_trg_guia_preparar ON guia_turistico;
+CREATE TRIGGER ga_trg_guia_preparar
     BEFORE INSERT OR UPDATE ON guia_turistico
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_preparar_registro_usuario();
+    EXECUTE FUNCTION ga_trg_fn_preparar_registro_usuario();
 
-DROP TRIGGER IF EXISTS trg_comercio_preparar ON comercio_aliado;
-CREATE TRIGGER trg_comercio_preparar
+DROP TRIGGER IF EXISTS ga_trg_comercio_preparar ON comercio_aliado;
+CREATE TRIGGER ga_trg_comercio_preparar
     BEFORE INSERT OR UPDATE ON comercio_aliado
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_preparar_registro_usuario();
+    EXECUTE FUNCTION ga_trg_fn_preparar_registro_usuario();
 
-DROP TRIGGER IF EXISTS trg_ente_preparar ON ente_publico;
-CREATE TRIGGER trg_ente_preparar
+DROP TRIGGER IF EXISTS ga_trg_ente_preparar ON ente_publico;
+CREATE TRIGGER ga_trg_ente_preparar
     BEFORE INSERT OR UPDATE ON ente_publico
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_preparar_registro_usuario();
+    EXECUTE FUNCTION ga_trg_fn_preparar_registro_usuario();

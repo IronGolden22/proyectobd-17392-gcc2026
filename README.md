@@ -24,12 +24,12 @@ proyectobd-17392-gcc2026/
 
 | Historias | Módulo Backend (`/api/...`) | Vista Frontend (`/`) | Objetos PostgreSQL Invocados |
 | :--- | :--- | :--- | :--- |
-| `HU-01`, `HU-02` | `/api/auth/login`, `/api/visitantes` | `/acceso`, `/usuarios` | `fn_autenticar_usuario`, `sp_registrar_visitante`, `fn_obtener_perfil_visitante`, `sp_actualizar_perfil_visitante` |
-| `HU-03`, `HU-04` | `/api/guias` (`rutas-catalogo`, `parametrizacion`, `rutas`) | `/acceso`, `/usuarios` | `sp_registrar_guia_turistico`, `sp_parametrizar_idiomas_zona_guia`, `fn_buscar_guias_disponibles`, `trg_rm13_*` |
-| `HU-05`, `HU-06` | `/api/comercios`, `/api/entes` | `/acceso`, `/usuarios` | `sp_registrar_comercio_aliado`, `sp_registrar_ente_publico` |
-| `HU-07`, `HU-08` | `/api/cuentas/estado`, `/api/cuentas/contacto` | `/usuarios` | `sp_cambiar_estado_cuenta_usuario`, `sp_actualizar_contacto_actor` |
-| `HU-09` | `/api/territorio/*` | `/territorio` | `sp_registrar_jerarquia_territorial`, `fn_listar_jerarquia_territorial`, `trg_rm01_*`, `trg_rm02_*` |
-| `HU-10`..`HU-14` | `/api/hitos`, `/api/hitos/ficha`, `/api/hitos/distancia-3d`, `/api/hitos/cercanos-3d`, `/api/hitos/coexistencia-vertical`, `/api/hitos/validar-unicidad` | `/hitos` | `sp_registrar_hito_completo`, `sp_actualizar_estado_operativo_hito`, `fn_catalogo_hitos`, `fn_consultar_ficha_integral_hito`, `fn_calcular_distancia_3d_m`, `fn_buscar_hitos_cercanos_3d` |
+| `HU-01`, `HU-02` | `/api/auth/login`, `/api/visitantes` | `/acceso`, `/usuarios` | `ga_fn_autenticar_usuario`, `ga_sp_registrar_visitante`, `ga_fn_obtener_perfil_visitante`, `ga_sp_actualizar_perfil_visitante` |
+| `HU-03`, `HU-04` | `/api/guias` (`rutas-catalogo`, `parametrizacion`, `rutas`) | `/acceso`, `/usuarios` | `ga_sp_registrar_guia_turistico`, `ga_sp_parametrizar_idiomas_zona_guia`, `ga_fn_buscar_guias_disponibles`, `ga_trg_rm13_*` |
+| `HU-05`, `HU-06` | `/api/comercios`, `/api/entes` | `/acceso`, `/usuarios` | `ga_sp_registrar_comercio_aliado`, `ga_sp_registrar_ente_publico` |
+| `HU-07`, `HU-08` | `/api/cuentas/estado`, `/api/cuentas/contacto` | `/usuarios` | `ga_sp_cambiar_estado_cuenta_usuario`, `ga_sp_actualizar_contacto_actor` |
+| `HU-09` | `/api/territorio/*` | `/territorio` | `ga_sp_registrar_jerarquia_territorial`, `ga_fn_listar_jerarquia_territorial`, `ga_trg_rm01_*`, `ga_trg_rm02_*` |
+| `HU-10`..`HU-14` | `/api/hitos`, `/api/hitos/ficha`, `/api/hitos/distancia-3d`, `/api/hitos/cercanos-3d`, `/api/hitos/coexistencia-vertical`, `/api/hitos/validar-unicidad` | `/hitos` | `ga_sp_registrar_hito_completo`, `ga_sp_actualizar_estado_operativo_hito`, `ga_fn_catalogo_hitos`, `ga_fn_consultar_ficha_integral_hito`, `ga_fn_calcular_distancia_3d_m`, `ga_fn_buscar_hitos_cercanos_3d` |
 
 ## Ejecución Rápida
 

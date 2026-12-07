@@ -7,7 +7,7 @@
 --           zona geográfica asignada (HU-04).
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_registrar_guia_turistico(
+CREATE OR REPLACE PROCEDURE ga_sp_registrar_guia_turistico(
     p_nro_rtn               VARCHAR,
     p_cod_licencia          VARCHAR,
     p_contrasena            TEXT,
@@ -103,7 +103,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE PROCEDURE sp_parametrizar_idiomas_zona_guia(
+CREATE OR REPLACE PROCEDURE ga_sp_parametrizar_idiomas_zona_guia(
     p_nro_rtn               VARCHAR,
     p_cod_licencia          VARCHAR,
     p_nombre_estado_zona    VARCHAR,

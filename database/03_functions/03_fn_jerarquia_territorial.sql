@@ -6,7 +6,7 @@
 --           Estado -> Municipio -> Parroquia y conteo de hitos (HU-09).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION fn_listar_jerarquia_territorial(
+CREATE OR REPLACE FUNCTION ga_fn_listar_jerarquia_territorial(
     p_nombre_estado    VARCHAR DEFAULT NULL,
     p_nombre_municipio VARCHAR DEFAULT NULL
 )

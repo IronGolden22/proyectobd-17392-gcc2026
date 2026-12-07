@@ -7,18 +7,18 @@
 -- ============================================================================
 
 -- 1. Jerarquía Político-Territorial (incluye homónimos en distintos estados - HU-09)
-CALL sp_registrar_jerarquia_territorial('Distrito Capital', 'Libertador', 'Catedral');
-CALL sp_registrar_jerarquia_territorial('Distrito Capital', 'Libertador', 'Altagracia');
-CALL sp_registrar_jerarquia_territorial('Distrito Capital', 'Libertador', 'San José');
-CALL sp_registrar_jerarquia_territorial('Miranda', 'Chacao', 'Chacao');
-CALL sp_registrar_jerarquia_territorial('Miranda', 'Sucre', 'Petare');
-CALL sp_registrar_jerarquia_territorial('Mérida', 'Libertador', 'El Sagrario');
-CALL sp_registrar_jerarquia_territorial('Falcón', 'Miranda', 'Santa Ana');
-CALL sp_registrar_jerarquia_territorial('Sucre', 'Sucre', 'Santa Inés');
-CALL sp_registrar_jerarquia_territorial('La Guaira', 'Vargas', 'Macuto');
+CALL ga_sp_registrar_jerarquia_territorial('Distrito Capital', 'Libertador', 'Catedral');
+CALL ga_sp_registrar_jerarquia_territorial('Distrito Capital', 'Libertador', 'Altagracia');
+CALL ga_sp_registrar_jerarquia_territorial('Distrito Capital', 'Libertador', 'San José');
+CALL ga_sp_registrar_jerarquia_territorial('Miranda', 'Chacao', 'Chacao');
+CALL ga_sp_registrar_jerarquia_territorial('Miranda', 'Sucre', 'Petare');
+CALL ga_sp_registrar_jerarquia_territorial('Mérida', 'Libertador', 'El Sagrario');
+CALL ga_sp_registrar_jerarquia_territorial('Falcón', 'Miranda', 'Santa Ana');
+CALL ga_sp_registrar_jerarquia_territorial('Sucre', 'Sucre', 'Santa Inés');
+CALL ga_sp_registrar_jerarquia_territorial('La Guaira', 'Vargas', 'Macuto');
 
 -- 2. Hitos Turísticos y Culturales en 3D (HU-10 a HU-14)
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Distrito Capital', 'Libertador', 'Catedral',
     'Casa Natal del Libertador',
     10.506080, -66.912690, 908.00,
@@ -29,7 +29,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Recorrido guiado teatralizado: Sábados 11:00', 'Tertulia Bolivariana: Jueves 15:00']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Distrito Capital', 'Libertador', 'Catedral',
     'Plaza Bolívar de Caracas',
     10.506180, -66.914630, 910.00,
@@ -41,7 +41,7 @@ CALL sp_registrar_hito_completo(
 );
 
 -- Prueba explícita de HU-13: Misma latitud y longitud que Plaza Bolívar de Caracas, distinta elevación/altitud
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Distrito Capital', 'Libertador', 'Catedral',
     'Estatua Ecuestre del Libertador',
     10.506180, -66.914630, 914.50,
@@ -52,7 +52,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Ofrenda floral conmemorativa: 24 de julio 08:30']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Distrito Capital', 'Libertador', 'Altagracia',
     'Panteón Nacional',
     10.511750, -66.911450, 935.00,
@@ -63,7 +63,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Cambio de guardia de honor: Sábados 12:00']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Distrito Capital', 'Libertador', 'San José',
     'Museo de Arte Colonial Quinta de Anauco',
     10.508200, -66.899400, 920.00,
@@ -74,7 +74,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Jornada de conservación preventiva de techos coloniales']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Miranda', 'Chacao', 'Chacao',
     'Estación Warairarepano Pico Ávila',
     10.543200, -66.885500, 2105.00,
@@ -86,7 +86,7 @@ CALL sp_registrar_hito_completo(
 );
 
 -- Segundo ejemplo HU-13: Misma coordenada horizontal en la cima del Ávila con distinta altitud
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Miranda', 'Chacao', 'Chacao',
     'Mirador Circular Hotel Humboldt',
     10.543200, -66.885500, 2140.00,
@@ -97,7 +97,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Visita arquitectónica comentada: Sábados 15:00']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Falcón', 'Miranda', 'Santa Ana',
     'Catedral Basílica de Santa Ana de Coro',
     11.409167, -69.676389, 21.00,
@@ -108,7 +108,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Misa patrimonial y concierto coral: Domingos 10:00']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Mérida', 'Libertador', 'El Sagrario',
     'Basílica Menor Inmaculada Concepción de Mérida',
     8.597778, -71.144167, 1630.00,
@@ -119,7 +119,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Recorrido de vitrales y cripta: Sábados 16:00']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Sucre', 'Sucre', 'Santa Inés',
     'Castillo San Antonio de la Eminencia',
     10.464444, -64.171111, 68.00,
@@ -130,7 +130,7 @@ CALL sp_registrar_hito_completo(
     ARRAY['Atardecer histórico sobre el Golfo de Cariaco: Viernes 17:00']
 );
 
-CALL sp_registrar_hito_completo(
+CALL ga_sp_registrar_hito_completo(
     'Miranda', 'Sucre', 'Petare',
     'Centro Histórico y Museo Bárbaro Rivas',
     10.476944, -66.803889, 855.00,
@@ -207,21 +207,21 @@ INSERT INTO parada_cercana_hito (
 ('TERM-FAL-CORO', 'Falcón', 'Miranda', 'Santa Ana', 'Catedral Basílica de Santa Ana de Coro', 95.00);
 
 -- 6. Visitantes (HU-01, HU-02)
-CALL sp_registrar_visitante(
+CALL ga_sp_registrar_visitante(
     'V-28451902', 'ClaveVisitante2026!', 'Valeria Sofía', 'Mendoza Ríos',
     'Venezuela', 'Español', '+58-412-5550192', 'O+',
     'valeria.mendoza@correo.ve', '+58-414-5550101',
     ARRAY['Silla de ruedas', 'Rampas de acceso continuo']
 );
 
-CALL sp_registrar_visitante(
+CALL ga_sp_registrar_visitante(
     'V-30821466', 'GabrielClave2026!', 'Gabriel', 'López',
     'Venezuela', 'Español', '+58-424-5550200', 'A+',
     'gabriel.lopez@ucab.edu.ve', '+58-424-5550201',
     ARRAY[]::TEXT[]
 );
 
-CALL sp_registrar_visitante(
+CALL ga_sp_registrar_visitante(
     'P-FR994821', 'JeanLucParis2026!', 'Jean-Luc', 'Moreau',
     'Francia', 'Francés', '+33-612-889900', 'B+',
     'jeanluc.moreau@voyage.fr', '+58-412-5550998',
@@ -272,7 +272,7 @@ INSERT INTO paso_itinerario (
 ('Distrito Capital', 'Libertador', 'Mi Paseo por Catedral', 2, 60.00, 'VIA-CCS-01', NULL, 'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador');
 
 -- 8. Guías Turísticos (HU-03, HU-04, RM-13)
-CALL sp_registrar_guia_turistico(
+CALL ga_sp_registrar_guia_turistico(
     'RTN-CCS-1042', 'LIC-MINTUR-881', 'GuiaCaracas2026!',
     'Carlos Eduardo', 'Rivas Briceño',
     'Guía Nacional Certificado INATUR Nro. 881', 12, 250.00,
@@ -283,7 +283,7 @@ CALL sp_registrar_guia_turistico(
     'carlos.rivas@guias.ve', '+58-414-2201188', '+58-412-2209900'
 );
 
-CALL sp_registrar_guia_turistico(
+CALL ga_sp_registrar_guia_turistico(
     'RTN-MIR-2075', 'LIC-MINTUR-914', 'GuiaAvila2026!',
     'Mariana del Valle', 'Quintero Peña',
     'Baqueana Comunitaria Warairarepano - Mintur 914', 8, 220.00,
@@ -294,7 +294,7 @@ CALL sp_registrar_guia_turistico(
     'mariana.quintero@guias.ve', '+58-416-3304455', '+58-414-3300011'
 );
 
-CALL sp_registrar_guia_turistico(
+CALL ga_sp_registrar_guia_turistico(
     'RTN-SUC-3190', 'LIC-MINTUR-502', 'GuiaCumana2026!',
     'Rafael Antonio', 'Salazar Marcano',
     'Cronista y Guía Patrimonial de Cumaná Nro. 502', 15, 190.00,
@@ -306,14 +306,14 @@ CALL sp_registrar_guia_turistico(
 );
 
 -- 9. Comercios Aliados (HU-05)
-CALL sp_registrar_comercio_aliado(
+CALL ga_sp_registrar_comercio_aliado(
     'J-40123456-7', 'ComercioSanJacinto26!',
     'Chocolatería y Café San Jacinto C.A.', 'Gastronomía y Cacao', 45,
     'PS-DC-2026-0091', '01020111220000123456', 'Lunes a Domingo 08:00-19:00',
     'contacto@cafesanjacinto.ve', '+58-212-5553311', '+58-414-5553312'
 );
 
-CALL sp_registrar_comercio_aliado(
+CALL ga_sp_registrar_comercio_aliado(
     'J-50987654-3', 'ComercioAvila2026!',
     'Posada y Fogón Galipán S.R.L.', 'Gastronomía de Montaña', 60,
     'PS-MIR-2026-0412', '01080222330000654321', 'Miércoles a Domingo 09:00-20:00',
@@ -321,14 +321,14 @@ CALL sp_registrar_comercio_aliado(
 );
 
 -- 10. Entes Públicos Patrimoniales (HU-06)
-CALL sp_registrar_ente_publico(
+CALL ga_sp_registrar_ente_publico(
     'G-20001234-5', 'EnteIpc2026!',
     'Instituto del Patrimonio Cultural de Venezuela', 'nacional',
     'Dra. Beatriz Eugenia Tovar', 'Decreto Nro. 2.145 Gaceta Oficial 41.200',
     'patrimonio@ipc.gob.ve', '+58-212-4821100', '+58-212-4821199'
 );
 
-CALL sp_registrar_ente_publico(
+CALL ga_sp_registrar_ente_publico(
     'G-20009876-1', 'EnteCaracas2026!',
     'Fundación para la Cultura y las Artes de Caracas', 'municipal',
     'Lic. Andrés Felipe Zambrano', 'Ordenanza Municipal de Patrimonio 04-2025',

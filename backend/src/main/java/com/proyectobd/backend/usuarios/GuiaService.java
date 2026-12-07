@@ -81,7 +81,7 @@ public class GuiaService {
         return jdbcTemplate.query(
                 con -> {
                     PreparedStatement ps = con.prepareStatement(
-                            "SELECT * FROM fn_buscar_guias_disponibles(?::varchar, ?::varchar, ?::varchar, ?::varchar)"
+                            "SELECT * FROM ga_fn_buscar_guias_disponibles(?::varchar, ?::varchar, ?::varchar, ?::varchar)"
                     );
                     JdbcArrayHelper.setNullableVarchar(ps, 1, idioma);
                     JdbcArrayHelper.setNullableVarchar(ps, 2, estadoZona);
@@ -204,7 +204,7 @@ public class GuiaService {
     public GuiaDto registrarGuia(GuiaRegistroRequest req) {
         jdbcTemplate.execute((Connection con) -> {
             try (PreparedStatement ps = con.prepareStatement(
-                    "CALL sp_registrar_guia_turistico(?::varchar, ?::varchar, ?::text, ?::varchar, ?::varchar, " +
+                    "CALL ga_sp_registrar_guia_turistico(?::varchar, ?::varchar, ?::text, ?::varchar, ?::varchar, " +
                             "?::varchar, ?::integer, ?::numeric, ?::varchar, ?::varchar, ?::text[], ?::text[], " +
                             "?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::varchar)"
             )) {
@@ -238,7 +238,7 @@ public class GuiaService {
     public GuiaDto parametrizarGuia(String nroRtn, String codLicencia, GuiaParametrizacionRequest req) {
         jdbcTemplate.execute((Connection con) -> {
             try (PreparedStatement ps = con.prepareStatement(
-                    "CALL sp_parametrizar_idiomas_zona_guia(?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::text[], ?::text[])"
+                    "CALL ga_sp_parametrizar_idiomas_zona_guia(?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::text[], ?::text[])"
             )) {
                 ps.setString(1, nroRtn.trim());
                 ps.setString(2, codLicencia.trim());

@@ -7,7 +7,7 @@
 --           en PARROQUIA (RM-02) al cierre de cada transacción (HU-09).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION trg_fn_validar_rm01_estado_municipio()
+CREATE OR REPLACE FUNCTION ga_trg_fn_validar_rm01_estado_municipio()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -29,7 +29,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION trg_fn_validar_rm02_municipio_parroquia()
+CREATE OR REPLACE FUNCTION ga_trg_fn_validar_rm02_municipio_parroquia()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -61,30 +61,30 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_rm01_estado_posee_municipio ON estado;
-CREATE CONSTRAINT TRIGGER trg_rm01_estado_posee_municipio
+DROP TRIGGER IF EXISTS ga_trg_rm01_estado_posee_municipio ON estado;
+CREATE CONSTRAINT TRIGGER ga_trg_rm01_estado_posee_municipio
     AFTER INSERT OR UPDATE ON estado
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_rm01_estado_municipio();
+    EXECUTE FUNCTION ga_trg_fn_validar_rm01_estado_municipio();
 
-DROP TRIGGER IF EXISTS trg_rm01_municipio_minimo ON municipio;
-CREATE CONSTRAINT TRIGGER trg_rm01_municipio_minimo
+DROP TRIGGER IF EXISTS ga_trg_rm01_municipio_minimo ON municipio;
+CREATE CONSTRAINT TRIGGER ga_trg_rm01_municipio_minimo
     AFTER DELETE OR UPDATE OF nombre_estado ON municipio
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_rm01_estado_municipio();
+    EXECUTE FUNCTION ga_trg_fn_validar_rm01_estado_municipio();
 
-DROP TRIGGER IF EXISTS trg_rm02_municipio_posee_parroquia ON municipio;
-CREATE CONSTRAINT TRIGGER trg_rm02_municipio_posee_parroquia
+DROP TRIGGER IF EXISTS ga_trg_rm02_municipio_posee_parroquia ON municipio;
+CREATE CONSTRAINT TRIGGER ga_trg_rm02_municipio_posee_parroquia
     AFTER INSERT OR UPDATE ON municipio
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_rm02_municipio_parroquia();
+    EXECUTE FUNCTION ga_trg_fn_validar_rm02_municipio_parroquia();
 
-DROP TRIGGER IF EXISTS trg_rm02_parroquia_minima ON parroquia;
-CREATE CONSTRAINT TRIGGER trg_rm02_parroquia_minima
+DROP TRIGGER IF EXISTS ga_trg_rm02_parroquia_minima ON parroquia;
+CREATE CONSTRAINT TRIGGER ga_trg_rm02_parroquia_minima
     AFTER DELETE OR UPDATE OF nombre_estado, nombre_municipio ON parroquia
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_rm02_municipio_parroquia();
+    EXECUTE FUNCTION ga_trg_fn_validar_rm02_municipio_parroquia();

@@ -6,7 +6,7 @@
 --           accesibilidad de los actores del sistema (HU-02, HU-08).
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_actualizar_perfil_visitante(
+CREATE OR REPLACE PROCEDURE ga_sp_actualizar_perfil_visitante(
     p_cedula_pasaporte    VARCHAR,
     p_correo_contacto     VARCHAR DEFAULT NULL,
     p_telefono_contacto   VARCHAR DEFAULT NULL,
@@ -50,7 +50,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE PROCEDURE sp_actualizar_contacto_actor(
+CREATE OR REPLACE PROCEDURE ga_sp_actualizar_contacto_actor(
     p_tipo_actor          VARCHAR,
     p_identificador       VARCHAR,
     p_cod_licencia        VARCHAR DEFAULT NULL,

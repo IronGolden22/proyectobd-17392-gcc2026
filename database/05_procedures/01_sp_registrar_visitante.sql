@@ -6,7 +6,7 @@
 --           accesibilidad física o sensorial (HU-01, HU-02).
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_registrar_visitante(
+CREATE OR REPLACE PROCEDURE ga_sp_registrar_visitante(
     p_cedula_pasaporte    VARCHAR,
     p_contrasena          TEXT,
     p_nombres             VARCHAR,

@@ -6,7 +6,7 @@
 --           gubernamental y denominación oficial única (HU-06, RE-16).
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_registrar_ente_publico(
+CREATE OR REPLACE PROCEDURE ga_sp_registrar_ente_publico(
     p_rif_gubernamental    VARCHAR,
     p_contrasena           TEXT,
     p_denominacion_oficial VARCHAR,

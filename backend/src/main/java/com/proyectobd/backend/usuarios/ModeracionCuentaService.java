@@ -99,7 +99,7 @@ public class ModeracionCuentaService {
     public CuentaResumenDto cambiarEstadoCuenta(CambiarEstadoCuentaRequest req) {
         jdbcTemplate.execute((Connection con) -> {
             try (PreparedStatement ps = con.prepareStatement(
-                    "CALL sp_cambiar_estado_cuenta_usuario(?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::text)"
+                    "CALL ga_sp_cambiar_estado_cuenta_usuario(?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::text)"
             )) {
                 ps.setString(1, req.tipoActor().trim().toUpperCase());
                 ps.setString(2, req.identificador().trim());
@@ -118,7 +118,7 @@ public class ModeracionCuentaService {
     public CuentaResumenDto actualizarContactoActor(ActualizarContactoRequest req) {
         jdbcTemplate.execute((Connection con) -> {
             try (PreparedStatement ps = con.prepareStatement(
-                    "CALL sp_actualizar_contacto_actor(?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::text)"
+                    "CALL ga_sp_actualizar_contacto_actor(?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::text)"
             )) {
                 ps.setString(1, req.tipoActor().trim().toUpperCase());
                 ps.setString(2, req.identificador().trim());

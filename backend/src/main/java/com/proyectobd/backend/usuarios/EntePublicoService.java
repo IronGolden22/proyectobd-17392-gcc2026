@@ -72,7 +72,7 @@ public class EntePublicoService {
     public EntePublicoDto registrarEnte(EnteRegistroRequest req) {
         jdbcTemplate.execute((Connection con) -> {
             try (PreparedStatement ps = con.prepareStatement(
-                    "CALL sp_registrar_ente_publico(?::varchar, ?::text, ?::varchar, ?::varchar, ?::varchar, " +
+                    "CALL ga_sp_registrar_ente_publico(?::varchar, ?::text, ?::varchar, ?::varchar, ?::varchar, " +
                             "?::varchar, ?::varchar, ?::varchar, ?::varchar)"
             )) {
                 ps.setString(1, req.rifGubernamental().trim());

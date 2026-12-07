@@ -7,7 +7,7 @@
 --           espaciales (HU-11, HU-13).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION fn_calcular_distancia_3d_m(
+CREATE OR REPLACE FUNCTION ga_fn_calcular_distancia_3d_m(
     p_lat1 NUMERIC,
     p_lon1 NUMERIC,
     p_alt1 NUMERIC,
@@ -46,7 +46,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION fn_buscar_hitos_cercanos_3d(
+CREATE OR REPLACE FUNCTION ga_fn_buscar_hitos_cercanos_3d(
     p_latitud      NUMERIC,
     p_longitud     NUMERIC,
     p_altitud_msnm NUMERIC,
@@ -77,12 +77,12 @@ AS $$
         h.altitud_msnm,
         h.estado_operativo,
         ABS(h.altitud_msnm - p_altitud_msnm) AS diferencia_alt_m,
-        fn_calcular_distancia_3d_m(
+        ga_fn_calcular_distancia_3d_m(
             p_latitud, p_longitud, p_altitud_msnm,
             h.latitud, h.longitud, h.altitud_msnm
         ) AS distancia_3d_m
     FROM hito h
-    WHERE fn_calcular_distancia_3d_m(
+    WHERE ga_fn_calcular_distancia_3d_m(
         p_latitud, p_longitud, p_altitud_msnm,
         h.latitud, h.longitud, h.altitud_msnm
     ) <= p_radio_max_m

@@ -8,7 +8,7 @@
 --           libre_acceso = FALSE y estado_operativo = 'disponible' (HU-14).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION trg_fn_coherencia_hito_before()
+CREATE OR REPLACE FUNCTION ga_trg_fn_coherencia_hito_before()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -48,7 +48,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE FUNCTION trg_fn_validar_hito_horario_y_categoria()
+CREATE OR REPLACE FUNCTION ga_trg_fn_validar_hito_horario_y_categoria()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -108,29 +108,29 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_hito_coherencia_before ON hito;
-CREATE TRIGGER trg_hito_coherencia_before
+DROP TRIGGER IF EXISTS ga_trg_hito_coherencia_before ON hito;
+CREATE TRIGGER ga_trg_hito_coherencia_before
     BEFORE INSERT OR UPDATE ON hito
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_coherencia_hito_before();
+    EXECUTE FUNCTION ga_trg_fn_coherencia_hito_before();
 
-DROP TRIGGER IF EXISTS trg_hito_horario_y_categoria ON hito;
-CREATE CONSTRAINT TRIGGER trg_hito_horario_y_categoria
+DROP TRIGGER IF EXISTS ga_trg_hito_horario_y_categoria ON hito;
+CREATE CONSTRAINT TRIGGER ga_trg_hito_horario_y_categoria
     AFTER INSERT OR UPDATE ON hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_hito_horario_y_categoria();
+    EXECUTE FUNCTION ga_trg_fn_validar_hito_horario_y_categoria();
 
-DROP TRIGGER IF EXISTS trg_categoria_hito_minima ON categoria_hito;
-CREATE CONSTRAINT TRIGGER trg_categoria_hito_minima
+DROP TRIGGER IF EXISTS ga_trg_categoria_hito_minima ON categoria_hito;
+CREATE CONSTRAINT TRIGGER ga_trg_categoria_hito_minima
     AFTER DELETE OR UPDATE ON categoria_hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_hito_horario_y_categoria();
+    EXECUTE FUNCTION ga_trg_fn_validar_hito_horario_y_categoria();
 
-DROP TRIGGER IF EXISTS trg_horario_hito_coherencia ON horario_hito;
-CREATE CONSTRAINT TRIGGER trg_horario_hito_coherencia
+DROP TRIGGER IF EXISTS ga_trg_horario_hito_coherencia ON horario_hito;
+CREATE CONSTRAINT TRIGGER ga_trg_horario_hito_coherencia
     AFTER DELETE OR UPDATE ON horario_hito
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_hito_horario_y_categoria();
+    EXECUTE FUNCTION ga_trg_fn_validar_hito_horario_y_categoria();

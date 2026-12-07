@@ -53,7 +53,7 @@ public class VisitanteService {
         List<VisitantePerfilDto> rows = jdbcTemplate.query(
                 con -> {
                     PreparedStatement ps = con.prepareStatement(
-                            "SELECT * FROM fn_obtener_perfil_visitante(?::varchar)"
+                            "SELECT * FROM ga_fn_obtener_perfil_visitante(?::varchar)"
                     );
                     ps.setString(1, cedulaPasaporte.trim());
                     return ps;
@@ -70,7 +70,7 @@ public class VisitanteService {
     public VisitantePerfilDto registrarVisitante(VisitanteRegistroRequest req) {
         jdbcTemplate.execute((Connection con) -> {
             try (PreparedStatement ps = con.prepareStatement(
-                    "CALL sp_registrar_visitante(?::varchar, ?::text, ?::varchar, ?::varchar, ?::varchar, " +
+                    "CALL ga_sp_registrar_visitante(?::varchar, ?::text, ?::varchar, ?::varchar, ?::varchar, " +
                             "?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::text[])"
             )) {
                 ps.setString(1, req.cedulaPasaporte().trim());
@@ -97,7 +97,7 @@ public class VisitanteService {
     public VisitantePerfilDto actualizarPerfilVisitante(String cedula, VisitanteActualizacionRequest req) {
         jdbcTemplate.execute((Connection con) -> {
             try (PreparedStatement ps = con.prepareStatement(
-                    "CALL sp_actualizar_perfil_visitante(?::varchar, ?::varchar, ?::varchar, ?::varchar, " +
+                    "CALL ga_sp_actualizar_perfil_visitante(?::varchar, ?::varchar, ?::varchar, ?::varchar, " +
                             "?::varchar, ?::varchar, ?::text, ?::text[])"
             )) {
                 ps.setString(1, cedula.trim());
@@ -120,7 +120,7 @@ public class VisitanteService {
     public VisitantePerfilDto actualizarAccesibilidadVisitante(String cedula, List<String> accesibilidades) {
         jdbcTemplate.execute((Connection con) -> {
             try (PreparedStatement ps = con.prepareStatement(
-                    "CALL sp_actualizar_perfil_visitante(?::varchar, NULL::varchar, NULL::varchar, NULL::varchar, " +
+                    "CALL ga_sp_actualizar_perfil_visitante(?::varchar, NULL::varchar, NULL::varchar, NULL::varchar, " +
                             "NULL::varchar, NULL::varchar, NULL::text, ?::text[])"
             )) {
                 ps.setString(1, cedula.trim());

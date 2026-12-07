@@ -7,7 +7,7 @@
 --           zona geográfica asignada y especialidades (HU-03, HU-04).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION fn_obtener_perfil_visitante(
+CREATE OR REPLACE FUNCTION ga_fn_obtener_perfil_visitante(
     p_cedula_pasaporte VARCHAR
 )
 RETURNS TABLE (
@@ -59,7 +59,7 @@ AS $$
         v.estado_cuenta;
 $$;
 
-CREATE OR REPLACE FUNCTION fn_buscar_guias_disponibles(
+CREATE OR REPLACE FUNCTION ga_fn_buscar_guias_disponibles(
     p_idioma         VARCHAR DEFAULT NULL,
     p_estado_zona    VARCHAR DEFAULT NULL,
     p_municipio_zona VARCHAR DEFAULT NULL,

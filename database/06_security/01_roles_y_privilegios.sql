@@ -103,47 +103,47 @@ GRANT UPDATE (estado_cuenta) ON visitante, guia_turistico, comercio_aliado, ente
 
 -- 9. Privilegios de ejecución sobre funciones y procedimientos (HU-01 a HU-14)
 GRANT EXECUTE ON FUNCTION
-    fn_hash_contrasena(TEXT),
-    fn_autenticar_usuario(VARCHAR, TEXT, VARCHAR),
-    fn_obtener_perfil_visitante(VARCHAR),
-    fn_buscar_guias_disponibles(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
-    fn_listar_jerarquia_territorial(VARCHAR, VARCHAR),
-    fn_calcular_distancia_3d_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC),
-    fn_buscar_hitos_cercanos_3d(NUMERIC, NUMERIC, NUMERIC, NUMERIC),
-    fn_consultar_ficha_integral_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
-    fn_catalogo_hitos(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
+    ga_fn_hash_contrasena(TEXT),
+    ga_fn_autenticar_usuario(VARCHAR, TEXT, VARCHAR),
+    ga_fn_obtener_perfil_visitante(VARCHAR),
+    ga_fn_buscar_guias_disponibles(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
+    ga_fn_listar_jerarquia_territorial(VARCHAR, VARCHAR),
+    ga_fn_calcular_distancia_3d_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC),
+    ga_fn_buscar_hitos_cercanos_3d(NUMERIC, NUMERIC, NUMERIC, NUMERIC),
+    ga_fn_consultar_ficha_integral_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
+    ga_fn_catalogo_hitos(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
 TO rol_admin_sistema, rol_admin_patrimonial, rol_visitante, rol_guia_turistico, rol_comercio_aliado, rol_ente_publico;
 
 GRANT EXECUTE ON PROCEDURE
-    sp_registrar_visitante(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[]),
-    sp_actualizar_perfil_visitante(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[])
+    ga_sp_registrar_visitante(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[]),
+    ga_sp_actualizar_perfil_visitante(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[])
 TO rol_visitante, rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
-    sp_registrar_guia_turistico(VARCHAR, VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, INTEGER, NUMERIC, VARCHAR, VARCHAR, TEXT[], TEXT[], VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR),
-    sp_parametrizar_idiomas_zona_guia(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[], TEXT[])
+    ga_sp_registrar_guia_turistico(VARCHAR, VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, INTEGER, NUMERIC, VARCHAR, VARCHAR, TEXT[], TEXT[], VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR),
+    ga_sp_parametrizar_idiomas_zona_guia(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[], TEXT[])
 TO rol_guia_turistico, rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
-    sp_registrar_comercio_aliado(VARCHAR, TEXT, VARCHAR, VARCHAR, INTEGER, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
+    ga_sp_registrar_comercio_aliado(VARCHAR, TEXT, VARCHAR, VARCHAR, INTEGER, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
 TO rol_comercio_aliado, rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
-    sp_registrar_ente_publico(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
+    ga_sp_registrar_ente_publico(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
 TO rol_ente_publico, rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
-    sp_actualizar_contacto_actor(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT)
+    ga_sp_actualizar_contacto_actor(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT)
 TO rol_visitante, rol_guia_turistico, rol_comercio_aliado, rol_ente_publico, rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
-    sp_cambiar_estado_cuenta_usuario(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT)
+    ga_sp_cambiar_estado_cuenta_usuario(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT)
 TO rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
-    sp_registrar_jerarquia_territorial(VARCHAR, VARCHAR, VARCHAR),
-    sp_registrar_hito_completo(VARCHAR, VARCHAR, VARCHAR, VARCHAR, NUMERIC, NUMERIC, NUMERIC, VARCHAR, BOOLEAN, TEXT, TEXT[], TEXT[], TEXT[]),
-    sp_actualizar_estado_operativo_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[])
+    ga_sp_registrar_jerarquia_territorial(VARCHAR, VARCHAR, VARCHAR),
+    ga_sp_registrar_hito_completo(VARCHAR, VARCHAR, VARCHAR, VARCHAR, NUMERIC, NUMERIC, NUMERIC, VARCHAR, BOOLEAN, TEXT, TEXT[], TEXT[], TEXT[]),
+    ga_sp_actualizar_estado_operativo_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[])
 TO rol_admin_patrimonial, rol_ente_publico, rol_admin_sistema;
 
 -- 10. Concesión integral al usuario técnico de la aplicación (Spring Boot / db_user)

@@ -7,7 +7,7 @@
 --           actualización de estado operativo y agenda cultural.
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_registrar_hito_completo(
+CREATE OR REPLACE PROCEDURE ga_sp_registrar_hito_completo(
     p_nombre_estado      VARCHAR,
     p_nombre_municipio   VARCHAR,
     p_nombre_parroquia   VARCHAR,
@@ -90,7 +90,7 @@ BEGIN
 END;
 $$;
 
-CREATE OR REPLACE PROCEDURE sp_actualizar_estado_operativo_hito(
+CREATE OR REPLACE PROCEDURE ga_sp_actualizar_estado_operativo_hito(
     p_nombre_estado    VARCHAR,
     p_nombre_municipio VARCHAR,
     p_nombre_parroquia VARCHAR,

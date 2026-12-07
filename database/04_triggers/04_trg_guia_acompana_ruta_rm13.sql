@@ -7,7 +7,7 @@
 --           ACOMPANA_RUTA (RM-13, HU-03, HU-04).
 -- ============================================================================
 
-CREATE OR REPLACE FUNCTION trg_fn_validar_rm13_guia_ruta()
+CREATE OR REPLACE FUNCTION ga_trg_fn_validar_rm13_guia_ruta()
 RETURNS TRIGGER
 LANGUAGE plpgsql
 AS $$
@@ -37,16 +37,16 @@ BEGIN
 END;
 $$;
 
-DROP TRIGGER IF EXISTS trg_rm13_guia_tiene_ruta ON guia_turistico;
-CREATE CONSTRAINT TRIGGER trg_rm13_guia_tiene_ruta
+DROP TRIGGER IF EXISTS ga_trg_rm13_guia_tiene_ruta ON guia_turistico;
+CREATE CONSTRAINT TRIGGER ga_trg_rm13_guia_tiene_ruta
     AFTER INSERT OR UPDATE ON guia_turistico
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_rm13_guia_ruta();
+    EXECUTE FUNCTION ga_trg_fn_validar_rm13_guia_ruta();
 
-DROP TRIGGER IF EXISTS trg_rm13_acompana_ruta_minimo ON acompana_ruta;
-CREATE CONSTRAINT TRIGGER trg_rm13_acompana_ruta_minimo
+DROP TRIGGER IF EXISTS ga_trg_rm13_acompana_ruta_minimo ON acompana_ruta;
+CREATE CONSTRAINT TRIGGER ga_trg_rm13_acompana_ruta_minimo
     AFTER DELETE OR UPDATE OF nro_rtn, cod_licencia ON acompana_ruta
     DEFERRABLE INITIALLY DEFERRED
     FOR EACH ROW
-    EXECUTE FUNCTION trg_fn_validar_rm13_guia_ruta();
+    EXECUTE FUNCTION ga_trg_fn_validar_rm13_guia_ruta();

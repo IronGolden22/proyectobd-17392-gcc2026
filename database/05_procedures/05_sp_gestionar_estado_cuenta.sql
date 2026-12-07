@@ -6,7 +6,7 @@
 --           administrador del sistema (HU-07).
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_cambiar_estado_cuenta_usuario(
+CREATE OR REPLACE PROCEDURE ga_sp_cambiar_estado_cuenta_usuario(
     p_tipo_actor    VARCHAR,
     p_identificador VARCHAR,
     p_nuevo_estado  VARCHAR,

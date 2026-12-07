@@ -6,7 +6,7 @@
 --           Estado -> Municipio -> Parroquia cumpliendo RM-01 y RM-02 (HU-09).
 -- ============================================================================
 
-CREATE OR REPLACE PROCEDURE sp_registrar_jerarquia_territorial(
+CREATE OR REPLACE PROCEDURE ga_sp_registrar_jerarquia_territorial(
     p_nombre_estado    VARCHAR,
     p_nombre_municipio VARCHAR,
     p_nombre_parroquia VARCHAR

@@ -76,7 +76,7 @@ public class ComercioService {
     public ComercioDto registrarComercio(ComercioRegistroRequest req) {
         jdbcTemplate.execute((Connection con) -> {
             try (PreparedStatement ps = con.prepareStatement(
-                    "CALL sp_registrar_comercio_aliado(?::varchar, ?::text, ?::varchar, ?::varchar, ?::integer, " +
+                    "CALL ga_sp_registrar_comercio_aliado(?::varchar, ?::text, ?::varchar, ?::varchar, ?::integer, " +
                             "?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::varchar, ?::varchar)"
             )) {
                 ps.setString(1, req.rif().trim());

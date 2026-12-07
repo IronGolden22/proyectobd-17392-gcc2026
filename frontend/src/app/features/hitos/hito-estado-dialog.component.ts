@@ -15,16 +15,29 @@ import { SessionService } from '../../core/session.service';
       </div>
       @if (ficha(); as f) {
         <div class="dialog-body">
-          <p>
-            <strong>{{ f.nombreHito }}</strong> — {{ f.nombreParroquia }}, {{ f.nombreMunicipio }}, {{ f.nombreEstado }}
-            <span class="badge" style="margin-inline-start: 0.4rem" [class.badge-disponible]="f.estadoOperativo === 'disponible'" [class.badge-cerrado]="f.estadoOperativo === 'cerrado permanentemente'">
+          <div class="dialog-meta-strip">
+            <div>
+              <strong>{{ f.nombreHito }}</strong>
+              <div class="muted">
+                {{ f.nombreParroquia }}, {{ f.nombreMunicipio }}, {{ f.nombreEstado }}
+              </div>
+            </div>
+            <span
+              class="badge"
+              [class.badge-disponible]="f.estadoOperativo === 'disponible'"
+              [class.badge-restauracion]="f.estadoOperativo === 'en restauracion'"
+              [class.badge-clausurado]="f.estadoOperativo === 'clausurado temporalmente'"
+              [class.badge-cerrado]="f.estadoOperativo === 'cerrado permanentemente'"
+            >
               {{ f.estadoOperativo }}
             </span>
-          </p>
+          </div>
 
           @if (f.estadoOperativo === 'cerrado permanentemente') {
-            <div class="alert alert-error">
-              <strong>Regla HU-10:</strong> Este hito está en estado <em>cerrado permanentemente</em>. PostgreSQL bloqueará cualquier intento de reapertura.
+            <div class="alert alert-error" role="alert">
+              <strong>Regla HU-10:</strong> Este hito está en estado
+              <em>cerrado permanentemente</em>. PostgreSQL bloqueará cualquier intento de
+              reapertura.
             </div>
           }
 
@@ -34,15 +47,23 @@ import { SessionService } from '../../core/session.service';
               <div class="choice-group">
                 @for (op of estadosOperativos; track op) {
                   <label class="choice-item">
-                    <input type="radio" name="nuevoEstadoHito" [value]="op" [(ngModel)]="nuevoEstado" />
+                    <input
+                      type="radio"
+                      name="nuevoEstadoHito"
+                      [value]="op"
+                      [(ngModel)]="nuevoEstado"
+                    />
                     <span>{{ op }}</span>
                   </label>
                 }
               </div>
             </fieldset>
 
-            @if (nuevoEstado === 'cerrado permanentemente' && f.estadoOperativo !== 'cerrado permanentemente') {
-              <div class="alert alert-error">
+            @if (
+              nuevoEstado === 'cerrado permanentemente' &&
+              f.estadoOperativo !== 'cerrado permanentemente'
+            ) {
+              <div class="alert alert-error" role="alert">
                 <label class="choice-item">
                   <input type="checkbox" name="confirmarCierre" [(ngModel)]="confirmarCierre" />
                   <span>Confirmo que el cierre permanente es irreversible (HU-10).</span>
@@ -52,21 +73,42 @@ import { SessionService } from '../../core/session.service';
 
             <div class="field">
               <label for="eh-evento">Añadir evento al cronograma cultural (opcional)</label>
-              <input id="eh-evento" name="nuevoEvento" type="text" [(ngModel)]="nuevoEvento" placeholder="Ej. Recorrido nocturno patrimonial: Viernes 19:00" />
+              <input
+                id="eh-evento"
+                name="nuevoEvento"
+                type="text"
+                [(ngModel)]="nuevoEvento"
+                placeholder="Ej. Recorrido nocturno patrimonial: Viernes 19:00"
+              />
             </div>
 
             <div class="field">
-              <label for="eh-horarios">Actualizar horarios de visita (uno por línea, opcional)</label>
-              <span id="eh-hor-hint" class="hint">Si se modifica, reemplaza la lista actual de horarios. Si el hito no es de libre acceso y queda disponible, requiere al menos un horario (HU-14).</span>
-              <textarea id="eh-horarios" name="horariosTexto" aria-describedby="eh-hor-hint" [(ngModel)]="horariosTexto"></textarea>
+              <label for="eh-horarios"
+                >Actualizar horarios de visita (uno por línea, opcional)</label
+              >
+              <span id="eh-hor-hint" class="hint"
+                >Si se modifica, reemplaza la lista actual de horarios. Si el hito no es de libre
+                acceso y queda disponible, requiere al menos un horario (HU-14).</span
+              >
+              <textarea
+                id="eh-horarios"
+                name="horariosTexto"
+                aria-describedby="eh-hor-hint"
+                [(ngModel)]="horariosTexto"
+              ></textarea>
             </div>
 
-            @if (errorMsg()) { <div class="alert alert-error">{{ errorMsg() }}</div> }
+            @if (errorMsg()) {
+              <div class="alert alert-error" role="alert">{{ errorMsg() }}</div>
+            }
 
             <div class="dialog-actions">
               <button type="button" class="btn" autofocus (click)="cerrar()">Cancelar</button>
               <button type="submit" class="btn btn-primary" [disabled]="guardando()">
-                {{ guardando() ? 'Guardando...' : 'Actualizar estado y agenda' }}
+                @if (guardando()) {
+                  <span class="spinner" aria-hidden="true"></span>
+                }
+                <span>{{ guardando() ? 'Guardando…' : 'Actualizar estado y agenda' }}</span>
               </button>
             </div>
           </form>
@@ -127,7 +169,9 @@ export class HitoEstadoDialogComponent {
       f.estadoOperativo !== 'cerrado permanentemente' &&
       !this.confirmarCierre
     ) {
-      this.errorMsg.set('Debes marcar la casilla de confirmación para aplicar un cierre permanente irreversible.');
+      this.errorMsg.set(
+        'Debes marcar la casilla de confirmación para aplicar un cierre permanente irreversible.',
+      );
       return;
     }
 
@@ -154,7 +198,10 @@ export class HitoEstadoDialogComponent {
           this.guardando.set(false);
           this.cerrar();
           this.actualizado.emit(updated);
-          this.session.mostrarNotificacion('success', `Estado operativo de "${updated.nombreHito}" actualizado a ${updated.estadoOperativo}.`);
+          this.session.mostrarNotificacion(
+            'success',
+            `Estado operativo de "${updated.nombreHito}" actualizado a ${updated.estadoOperativo}.`,
+          );
         },
         error: (err) => {
           this.guardando.set(false);

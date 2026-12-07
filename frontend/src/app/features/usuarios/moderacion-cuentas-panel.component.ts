@@ -8,10 +8,16 @@ import { SessionService } from '../../core/session.service';
   selector: 'app-moderacion-cuentas-panel',
   imports: [FormsModule],
   template: `
-    <h2 style="margin-block: 0 0.35rem">Moderación de Cuentas Multi-Actor (HU-07) y Contacto (HU-08)</h2>
-    <p class="muted" style="margin-block: 0 1rem">
-      Activa, suspende o bloquea cualquier cuenta (<span class="mono">sp_cambiar_estado_cuenta_usuario</span>). Las cuentas bloqueadas no pueden autenticarse ni editar su perfil.
-    </p>
+    <div class="panel-header">
+      <div>
+        <h2>Moderación de Cuentas Multi-Actor (HU-07) y Contacto (HU-08)</h2>
+        <p class="muted">
+          Activa, suspende o bloquea cualquier cuenta (<span class="mono"
+            >sp_cambiar_estado_cuenta_usuario</span
+          >). Las cuentas bloqueadas no pueden autenticarse ni editar su perfil.
+        </p>
+      </div>
+    </div>
 
     <search>
       <form class="filter-bar" (submit)="buscar($event)">
@@ -36,13 +42,21 @@ import { SessionService } from '../../core/session.service';
         </div>
         <div class="field">
           <label for="mc-q">Buscar identificador o nombre</label>
-          <input id="mc-q" name="q" type="text" [(ngModel)]="q" placeholder="Cédula, RTN, RIF o nombre..." />
+          <input
+            id="mc-q"
+            name="q"
+            type="text"
+            [(ngModel)]="q"
+            placeholder="Cédula, RTN, RIF o nombre…"
+          />
         </div>
         <button type="submit" class="btn btn-primary">Filtrar</button>
       </form>
     </search>
 
-    @if (error()) { <div class="alert alert-error">{{ error() }}</div> }
+    @if (error()) {
+      <div class="alert alert-error" role="alert">{{ error() }}</div>
+    }
 
     <div class="table-wrapper" tabindex="0" role="region" aria-label="Cuentas del sistema">
       <table>
@@ -59,24 +73,50 @@ import { SessionService } from '../../core/session.service';
         <tbody>
           @for (c of cuentas(); track c.tipoActor + c.identificador + (c.codLicencia || '')) {
             <tr>
-              <th>{{ c.identificador }} @if (c.codLicencia) { <div class="muted mono">{{ c.codLicencia }}</div> }</th>
-              <td data-label="Actor"><span class="badge badge-neutral">{{ c.tipoActor }}</span></td>
-              <td data-label="Nombre"><strong>{{ c.nombreMostrar }}</strong><div class="muted">{{ c.detalleSecundario }}</div></td>
-              <td data-label="Contacto">{{ c.correoContacto || '—' }}<div class="muted">{{ c.telefonoContacto || '—' }} / Emerg: {{ c.telefonoEmergencia || '—' }}</div></td>
+              <th>
+                <span class="mono">{{ c.identificador }}</span>
+                @if (c.codLicencia) {
+                  <div class="muted mono">{{ c.codLicencia }}</div>
+                }
+              </th>
+              <td data-label="Actor">
+                <span class="badge badge-neutral">{{ c.tipoActor }}</span>
+              </td>
+              <td data-label="Nombre">
+                <strong>{{ c.nombreMostrar }}</strong>
+                <div class="muted">{{ c.detalleSecundario }}</div>
+              </td>
+              <td data-label="Contacto">
+                {{ c.correoContacto || '—' }}
+                <div class="muted mono">
+                  {{ c.telefonoContacto || '—' }} / Emerg: {{ c.telefonoEmergencia || '—' }}
+                </div>
+              </td>
               <td data-label="Estado">
-                <span class="badge" [class.badge-activa]="c.estadoCuenta === 'activa'" [class.badge-suspendida]="c.estadoCuenta === 'suspendida'" [class.badge-bloqueada]="c.estadoCuenta === 'bloqueada'">
+                <span
+                  class="badge"
+                  [class.badge-activa]="c.estadoCuenta === 'activa'"
+                  [class.badge-suspendida]="c.estadoCuenta === 'suspendida'"
+                  [class.badge-bloqueada]="c.estadoCuenta === 'bloqueada'"
+                >
                   {{ c.estadoCuenta }}
                 </span>
               </td>
               <td data-label="Operaciones">
                 <div class="actions-row">
-                  <button type="button" class="btn btn-sm btn-primary" (click)="abrirModeracion(c)">Moderar (HU-07)</button>
-                  <button type="button" class="btn btn-sm" (click)="editarContacto.emit(c)">Contacto / Clave (HU-08)</button>
+                  <button type="button" class="btn btn-sm btn-primary" (click)="abrirModeracion(c)">
+                    Moderar (HU-07)
+                  </button>
+                  <button type="button" class="btn btn-sm" (click)="editarContacto.emit(c)">
+                    Contacto / Clave (HU-08)
+                  </button>
                 </div>
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="muted">No hay cuentas coincidentes.</td></tr>
+            <tr>
+              <td colspan="6" class="empty-cell">No hay cuentas coincidentes.</td>
+            </tr>
           }
         </tbody>
       </table>
@@ -89,10 +129,20 @@ import { SessionService } from '../../core/session.service';
       </div>
       @if (cuentaActiva(); as c) {
         <div class="dialog-body">
-          <p>
-            <strong>{{ c.nombreMostrar }}</strong> (<span class="mono">{{ c.identificador }}</span>)
-            — Estado actual: <strong>{{ c.estadoCuenta }}</strong>
-          </p>
+          <div class="dialog-meta-strip">
+            <div>
+              <strong>{{ c.nombreMostrar }}</strong>
+              <span class="mono ms-2">{{ c.identificador }}</span>
+            </div>
+            <span
+              class="badge"
+              [class.badge-activa]="c.estadoCuenta === 'activa'"
+              [class.badge-suspendida]="c.estadoCuenta === 'suspendida'"
+              [class.badge-bloqueada]="c.estadoCuenta === 'bloqueada'"
+            >
+              Actual: {{ c.estadoCuenta }}
+            </span>
+          </div>
           <form (submit)="confirmarEstado($event)">
             <fieldset>
               <legend>Nuevo estado operativo de la cuenta</legend>
@@ -102,11 +152,21 @@ import { SessionService } from '../../core/session.service';
                   <span>Activa</span>
                 </label>
                 <label class="choice-item">
-                  <input type="radio" name="nuevoEstado" value="suspendida" [(ngModel)]="nuevoEstado" />
+                  <input
+                    type="radio"
+                    name="nuevoEstado"
+                    value="suspendida"
+                    [(ngModel)]="nuevoEstado"
+                  />
                   <span>Suspendida</span>
                 </label>
                 <label class="choice-item">
-                  <input type="radio" name="nuevoEstado" value="bloqueada" [(ngModel)]="nuevoEstado" />
+                  <input
+                    type="radio"
+                    name="nuevoEstado"
+                    value="bloqueada"
+                    [(ngModel)]="nuevoEstado"
+                  />
                   <span>Bloqueada</span>
                 </label>
               </div>
@@ -114,15 +174,25 @@ import { SessionService } from '../../core/session.service';
 
             <div class="field">
               <label for="mod-motivo">Motivo administrativo</label>
-              <textarea id="mod-motivo" name="motivo" [(ngModel)]="motivo" placeholder="Describe la razón del cambio de estado..."></textarea>
+              <textarea
+                id="mod-motivo"
+                name="motivo"
+                [(ngModel)]="motivo"
+                placeholder="Describe la razón del cambio de estado…"
+              ></textarea>
             </div>
 
-            @if (dialogError()) { <div class="alert alert-error">{{ dialogError() }}</div> }
+            @if (dialogError()) {
+              <div class="alert alert-error mt-4" role="alert">{{ dialogError() }}</div>
+            }
 
             <div class="dialog-actions">
               <button type="button" class="btn" autofocus (click)="cerrarDialog()">Cancelar</button>
               <button type="submit" class="btn btn-danger" [disabled]="guardando()">
-                {{ guardando() ? 'Aplicando...' : 'Confirmar cambio de estado' }}
+                @if (guardando()) {
+                  <span class="spinner" aria-hidden="true"></span>
+                }
+                <span>{{ guardando() ? 'Aplicando…' : 'Confirmar cambio de estado' }}</span>
               </button>
             </div>
           </form>
@@ -150,14 +220,23 @@ export class ModeracionCuentasPanelComponent implements OnInit {
   nuevoEstado: 'activa' | 'suspendida' | 'bloqueada' = 'activa';
   motivo = '';
 
-  ngOnInit(): void { this.cargar(); }
+  ngOnInit(): void {
+    this.cargar();
+  }
 
-  buscar(ev: Event): void { ev.preventDefault(); this.cargar(); }
+  buscar(ev: Event): void {
+    ev.preventDefault();
+    this.cargar();
+  }
 
   cargar(): void {
     this.error.set(null);
     this.api
-      .listarCuentas(this.tipoActor || undefined, this.estadoCuenta || undefined, this.q.trim() || undefined)
+      .listarCuentas(
+        this.tipoActor || undefined,
+        this.estadoCuenta || undefined,
+        this.q.trim() || undefined,
+      )
       .subscribe({
         next: (list) => this.cuentas.set(list),
         error: (err) => this.error.set(extraerMensajeError(err)),
@@ -196,7 +275,10 @@ export class ModeracionCuentasPanelComponent implements OnInit {
           this.guardando.set(false);
           this.cerrarDialog();
           this.cargar();
-          this.session.mostrarNotificacion('success', `Cuenta ${updated.identificador} actualizada a "${updated.estadoCuenta}".`);
+          this.session.mostrarNotificacion(
+            'success',
+            `Cuenta ${updated.identificador} actualizada a "${updated.estadoCuenta}".`,
+          );
         },
         error: (err) => {
           this.guardando.set(false);

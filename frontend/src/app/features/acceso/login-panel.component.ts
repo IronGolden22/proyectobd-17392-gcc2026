@@ -1,7 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
-import { actualizarCampoAlSalir, limpiarErrorAlEscribir, sincronizarValidacionFormulario } from '../../core/form-validation.util';
+import {
+  actualizarCampoAlSalir,
+  limpiarErrorAlEscribir,
+  sincronizarValidacionFormulario,
+} from '../../core/form-validation.util';
 import { AuthResponse, extraerMensajeError } from '../../core/models';
 import { SessionService } from '../../core/session.service';
 
@@ -11,14 +15,42 @@ import { SessionService } from '../../core/session.service';
   template: `
     <section class="card" aria-labelledby="login-title">
       <h2 id="login-title">Autenticación Unificada Multi-Actor</h2>
-      <p class="muted">Valida credenciales SHA-256 y estado de cuenta (<span class="mono">fn_autenticar_usuario</span>).</p>
+      <p class="muted">
+        Valida credenciales SHA-256 y estado de cuenta (<span class="mono"
+          >fn_autenticar_usuario</span
+        >).
+      </p>
 
-      <div class="actions-row" style="margin-block: 0.75rem">
+      <div class="seed-bar">
         <span class="muted">Carga rápida semilla:</span>
-        <button type="button" class="btn btn-sm" (click)="cargarSeed('UNICO', 'V-30821466', '', 'GabrielClave2026!')">Visitante</button>
-        <button type="button" class="btn btn-sm" (click)="cargarSeed('GUIA', 'RTN-CCS-1042', 'LIC-MINTUR-881', 'GuiaCaracas2026!')">Guía</button>
-        <button type="button" class="btn btn-sm" (click)="cargarSeed('UNICO', 'J-40123456-7', '', 'ComercioSanJacinto26!')">Comercio</button>
-        <button type="button" class="btn btn-sm" (click)="cargarSeed('UNICO', 'G-20001234-5', '', 'EnteIpc2026!')">Ente</button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          (click)="cargarSeed('UNICO', 'V-30821466', '', 'GabrielClave2026!')"
+        >
+          Visitante
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          (click)="cargarSeed('GUIA', 'RTN-CCS-1042', 'LIC-MINTUR-881', 'GuiaCaracas2026!')"
+        >
+          Guía
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          (click)="cargarSeed('UNICO', 'J-40123456-7', '', 'ComercioSanJacinto26!')"
+        >
+          Comercio
+        </button>
+        <button
+          type="button"
+          class="btn btn-sm"
+          (click)="cargarSeed('UNICO', 'G-20001234-5', '', 'EnteIpc2026!')"
+        >
+          Ente
+        </button>
       </div>
 
       <form (submit)="onSubmit($event)" novalidate>
@@ -37,8 +69,13 @@ import { SessionService } from '../../core/session.service';
         </fieldset>
 
         <div class="field">
-          <label for="login-id">{{ modo === 'GUIA' ? 'Número de RTN' : 'Cédula / Pasaporte / RIF' }} <span aria-hidden="true">*</span></label>
-          <span id="login-id-hint" class="hint">{{ modo === 'GUIA' ? 'Ej.: RTN-CCS-1042' : 'Ej.: V-30821466, J-40123456-7 o G-20001234-5' }}</span>
+          <label for="login-id"
+            >{{ modo === 'GUIA' ? 'Número de RTN' : 'Cédula / Pasaporte / RIF' }}
+            <span aria-hidden="true">*</span></label
+          >
+          <span id="login-id-hint" class="hint">{{
+            modo === 'GUIA' ? 'Ej.: RTN-CCS-1042' : 'Ej.: V-30821466, J-40123456-7 o G-20001234-5'
+          }}</span>
           <input
             id="login-id"
             name="identificador"
@@ -54,7 +91,7 @@ import { SessionService } from '../../core/session.service';
             (blur)="onBlur($event)"
             (input)="onInput($event)"
           />
-          <div id="login-id-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Ingresa un identificador válido.</div>
+          <div id="login-id-err" class="error-msg">Ingresa un identificador válido.</div>
         </div>
 
         @if (modo === 'GUIA') {
@@ -73,7 +110,9 @@ import { SessionService } from '../../core/session.service';
               (blur)="onBlur($event)"
               (input)="onInput($event)"
             />
-            <div id="login-lic-err" class="error-msg"><span role="img" aria-label="Error">❌</span> El código de licencia es obligatorio para guías.</div>
+            <div id="login-lic-err" class="error-msg">
+              El código de licencia es obligatorio para guías.
+            </div>
           </div>
         }
 
@@ -100,24 +139,36 @@ import { SessionService } from '../../core/session.service';
               {{ mostrarClave() ? 'Ocultar' : 'Mostrar' }}
             </button>
           </div>
-          <div id="login-pass-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Ingresa tu contraseña.</div>
+          <div id="login-pass-err" class="error-msg">Ingresa tu contraseña.</div>
         </div>
 
         @if (resultado(); as res) {
-          <div class="alert" [class.alert-success]="res.autenticado" [class.alert-error]="!res.autenticado">
+          <div
+            class="alert mt-4"
+            [class.alert-success]="res.autenticado"
+            [class.alert-error]="!res.autenticado"
+            role="alert"
+          >
             <div>
               <strong>{{ res.autenticado ? 'Acceso concedido' : 'Acceso denegado' }}:</strong>
               {{ res.mensaje }}
               @if (res.tipoActor) {
-                <span class="badge badge-neutral" style="margin-inline-start: 0.4rem">{{ res.tipoActor }} · {{ res.estadoCuenta }}</span>
+                <span class="badge badge-neutral ms-2"
+                  >{{ res.tipoActor }} ({{ res.estadoCuenta }})</span
+                >
               }
             </div>
           </div>
         }
 
-        <button type="submit" class="btn btn-primary" [disabled]="cargando()">
-          {{ cargando() ? 'Verificando...' : 'Autenticar usuario' }}
-        </button>
+        <div class="form-actions">
+          <button type="submit" class="btn btn-primary" [disabled]="cargando()">
+            @if (cargando()) {
+              <span class="spinner" aria-hidden="true"></span>
+            }
+            <span>{{ cargando() ? 'Verificando…' : 'Autenticar usuario' }}</span>
+          </button>
+        </div>
       </form>
     </section>
   `,
@@ -168,7 +219,10 @@ export class LoginPanelComponent {
           this.resultado.set(res);
           if (res.autenticado) {
             this.session.iniciarSesion(res);
-            this.session.mostrarNotificacion('success', `Bienvenido(a), ${res.nombreMostrar} (${res.tipoActor}).`);
+            this.session.mostrarNotificacion(
+              'success',
+              `Bienvenido(a), ${res.nombreMostrar} (${res.tipoActor}).`,
+            );
           }
         },
         error: (err) => {

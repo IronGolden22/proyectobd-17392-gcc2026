@@ -13,55 +13,104 @@ import { SessionService } from '../../core/session.service';
       </div>
       @if (ficha(); as f) {
         <div class="dialog-body">
-          <div class="actions-row" style="justify-content: space-between; margin-block-end: 0.75rem">
+          <div class="section-bar">
             <div>
-              <h2 style="margin: 0">{{ f.nombreHito }}</h2>
-              <div class="muted">{{ f.nombreParroquia }}, {{ f.nombreMunicipio }}, {{ f.nombreEstado }}</div>
+              <h2>{{ f.nombreHito }}</h2>
+              <div class="muted">
+                {{ f.nombreParroquia }}, {{ f.nombreMunicipio }}, {{ f.nombreEstado }}
+              </div>
             </div>
             <div class="chip-list">
-              <span class="badge" [class.badge-disponible]="f.estadoOperativo === 'disponible'" [class.badge-restauracion]="f.estadoOperativo === 'en restauracion'" [class.badge-cerrado]="f.estadoOperativo === 'cerrado permanentemente'">
+              <span
+                class="badge"
+                [class.badge-disponible]="f.estadoOperativo === 'disponible'"
+                [class.badge-restauracion]="f.estadoOperativo === 'en restauracion'"
+                [class.badge-clausurado]="f.estadoOperativo === 'clausurado temporalmente'"
+                [class.badge-cerrado]="f.estadoOperativo === 'cerrado permanentemente'"
+              >
                 {{ f.estadoOperativo }}
               </span>
-              <span class="badge badge-neutral">{{ f.libreAcceso ? 'Libre acceso' : 'Acceso controlado' }}</span>
+              <span class="badge badge-neutral">{{
+                f.libreAcceso ? 'Libre acceso' : 'Acceso controlado'
+              }}</span>
             </div>
           </div>
 
-          <p class="mono">Coordenadas 3D: Lat {{ f.latitud }}, Lon {{ f.longitud }}, Altitud {{ f.altitudMsnm }} msnm</p>
+          <dl class="meta-grid">
+            <div class="meta-item">
+              <dt>Latitud</dt>
+              <dd>{{ f.latitud }}</dd>
+            </div>
+            <div class="meta-item">
+              <dt>Longitud</dt>
+              <dd>{{ f.longitud }}</dd>
+            </div>
+            <div class="meta-item">
+              <dt>Altitud</dt>
+              <dd>{{ f.altitudMsnm }} msnm</dd>
+            </div>
+          </dl>
           <p>{{ f.historia }}</p>
 
-          <div class="chip-list" style="margin-block-end: 1rem">
+          <div class="chip-list mb-4">
             @for (cat of f.categorias; track cat) {
               <span class="badge badge-accent">{{ cat }}</span>
             }
           </div>
 
-          <div class="two-col">
-            <div>
+          <div class="detail-grid">
+            <div class="detail-section">
               <h3>Horarios de visita</h3>
-              <ul>
-                @for (h of f.horariosVisita; track h) { <li>{{ h }}</li> } @empty { <li class="muted">Sin horarios registrados</li> }
+              <ul class="detail-list">
+                @for (h of f.horariosVisita; track h) {
+                  <li>{{ h }}</li>
+                } @empty {
+                  <li class="muted">Sin horarios registrados</li>
+                }
               </ul>
               <h3>Cronograma de eventos</h3>
-              <ul>
-                @for (ev of f.cronogramaEventos; track ev) { <li>{{ ev }}</li> } @empty { <li class="muted">Sin eventos programados</li> }
+              <ul class="detail-list">
+                @for (ev of f.cronogramaEventos; track ev) {
+                  <li>{{ ev }}</li>
+                } @empty {
+                  <li class="muted">Sin eventos programados</li>
+                }
               </ul>
             </div>
-            <div>
+            <div class="detail-section">
               <h3>Rutas asociadas</h3>
-              <ul>
-                @for (r of f.rutasAsociadas; track r) { <li>{{ r }}</li> } @empty { <li class="muted">Sin rutas asociadas</li> }
+              <ul class="detail-list">
+                @for (r of f.rutasAsociadas; track r) {
+                  <li>{{ r }}</li>
+                } @empty {
+                  <li class="muted">Sin rutas asociadas</li>
+                }
               </ul>
-              <h3>Anclajes RA ({{ f.cantidadAnclajesRa }})</h3>
-              <ul>
+              <h3>
+                Anclajes RA (<span class="tabular">{{ f.cantidadAnclajesRa }}</span
+                >)
+              </h3>
+              <ul class="detail-list">
                 @for (ra of f.anclajesRa; track ra.codigoRecurso3d) {
-                  <li><span class="mono">{{ ra.codigoRecurso3d }}</span> (radio {{ ra.radioActivacionM }} m, azimut {{ ra.azimut }}°)</li>
-                } @empty { <li class="muted">Sin puntos de anclaje RA</li> }
+                  <li>
+                    <span class="mono">{{ ra.codigoRecurso3d }}</span> (radio
+                    <span class="tabular">{{ ra.radioActivacionM }} m</span>, azimut
+                    <span class="tabular">{{ ra.azimut }}°</span>)
+                  </li>
+                } @empty {
+                  <li class="muted">Sin puntos de anclaje RA</li>
+                }
               </ul>
               <h3>Paradas de transporte cercanas</h3>
-              <ul>
+              <ul class="detail-list">
                 @for (p of f.paradasCercanas; track p.codigoTerminal) {
-                  <li>{{ p.nombreDescriptivo }} ({{ p.modalidadTransp }}) — {{ p.distanciaMetros }} m</li>
-                } @empty { <li class="muted">Sin paradas vinculadas</li> }
+                  <li>
+                    {{ p.nombreDescriptivo }} ({{ p.modalidadTransp }}) —
+                    <span class="mono">{{ p.distanciaMetros }} m</span>
+                  </li>
+                } @empty {
+                  <li class="muted">Sin paradas vinculadas</li>
+                }
               </ul>
             </div>
           </div>

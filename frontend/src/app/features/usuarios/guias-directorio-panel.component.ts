@@ -1,27 +1,50 @@
 import { Component, ElementRef, OnInit, ViewChild, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
-import { CuentaResumen, Guia, RutaAsignada, RutaCatalogo, extraerMensajeError } from '../../core/models';
+import {
+  CuentaResumen,
+  Guia,
+  RutaAsignada,
+  RutaCatalogo,
+  extraerMensajeError,
+} from '../../core/models';
 import { SessionService } from '../../core/session.service';
 
 @Component({
   selector: 'app-guias-directorio-panel',
   imports: [FormsModule],
   template: `
-    <h2 style="margin-block: 0 0.35rem">Directorio y Parametrización de Guías Turísticos (HU-03, HU-04, RM-13)</h2>
-    <p class="muted" style="margin-block: 0 1rem">
-      Búsqueda multi-criterio con <span class="mono">fn_buscar_guias_disponibles</span>, parametrización de idiomas/zona y protección <span class="mono">RM-13</span> de rutas acompañadas.
-    </p>
+    <div class="panel-header">
+      <div>
+        <h2>Directorio y Parametrización de Guías Turísticos (HU-03, HU-04, RM-13)</h2>
+        <p class="muted">
+          Búsqueda multi-criterio con <span class="mono">fn_buscar_guias_disponibles</span>,
+          parametrización de idiomas/zona y protección <span class="mono">RM-13</span> de rutas
+          acompañadas.
+        </p>
+      </div>
+    </div>
 
     <search>
       <form class="filter-bar" (submit)="buscar($event)">
         <div class="field">
           <label for="fg-idioma">Idioma</label>
-          <input id="fg-idioma" name="idioma" type="text" placeholder="Ej. Francés, Inglés" [(ngModel)]="fIdioma" />
+          <input
+            id="fg-idioma"
+            name="idioma"
+            type="text"
+            placeholder="Ej. Francés, Inglés"
+            [(ngModel)]="fIdioma"
+          />
         </div>
         <div class="field">
           <label for="fg-estado">Estado de zona</label>
-          <select id="fg-estado" name="estadoZona" [(ngModel)]="fEstado" (ngModelChange)="onFiltroEstado($event)">
+          <select
+            id="fg-estado"
+            name="estadoZona"
+            [(ngModel)]="fEstado"
+            (ngModelChange)="onFiltroEstado($event)"
+          >
             <option value="">Todos</option>
             @for (e of estados(); track e) {
               <option [value]="e">{{ e }}</option>
@@ -39,9 +62,15 @@ import { SessionService } from '../../core/session.service';
         </div>
         <div class="field">
           <label for="fg-esp">Especialidad</label>
-          <input id="fg-esp" name="especialidad" type="text" placeholder="Ej. Cacao, Historia" [(ngModel)]="fEspecialidad" />
+          <input
+            id="fg-esp"
+            name="especialidad"
+            type="text"
+            placeholder="Ej. Cacao, Historia"
+            [(ngModel)]="fEspecialidad"
+          />
         </div>
-        <label class="choice-item" style="min-block-size: 48px">
+        <label class="choice-item">
           <input type="checkbox" name="incluirInactivos" [(ngModel)]="incluirInactivos" />
           <span>Incluir suspendidos/bloqueados</span>
         </label>
@@ -53,7 +82,7 @@ import { SessionService } from '../../core/session.service';
     </search>
 
     @if (error()) {
-      <div class="alert alert-error">{{ error() }}</div>
+      <div class="alert alert-error" role="alert">{{ error() }}</div>
     }
 
     <div class="table-wrapper" tabindex="0" role="region" aria-label="Listado de guías turísticos">
@@ -72,11 +101,19 @@ import { SessionService } from '../../core/session.service';
         <tbody>
           @for (g of guias(); track g.nroRtn + g.codLicencia) {
             <tr>
-              <th>{{ g.nroRtn }}<br /><span class="muted mono">{{ g.codLicencia }}</span></th>
+              <th>
+                <span class="mono">{{ g.nroRtn }}</span><br />
+                <span class="muted mono">{{ g.codLicencia }}</span>
+              </th>
               <td data-label="Guía">
                 <strong>{{ g.nombres }} {{ g.apellidos }}</strong>
                 <div class="muted">{{ g.acreditacionOficial }}</div>
-                <span class="badge" [class.badge-activa]="g.estadoCuenta === 'activa'" [class.badge-suspendida]="g.estadoCuenta === 'suspendida'" [class.badge-bloqueada]="g.estadoCuenta === 'bloqueada'">
+                <span
+                  class="badge mt-2"
+                  [class.badge-activa]="g.estadoCuenta === 'activa'"
+                  [class.badge-suspendida]="g.estadoCuenta === 'suspendida'"
+                  [class.badge-bloqueada]="g.estadoCuenta === 'bloqueada'"
+                >
                   {{ g.estadoCuenta }}
                 </span>
               </td>
@@ -91,22 +128,35 @@ import { SessionService } from '../../core/session.service';
                   }
                 </div>
               </td>
-              <td data-label="Tarifa">Bs. {{ g.tarifaHoraria }}/h<br /><span class="muted">{{ g.anosTrayectoria }} años</span></td>
+              <td data-label="Tarifa">
+                <span class="tabular">Bs. {{ g.tarifaHoraria }}/h</span><br />
+                <span class="muted tabular">{{ g.anosTrayectoria }} años</span>
+              </td>
               <td data-label="Rutas">
-                <strong>{{ g.cantidadRutas }} ruta(s)</strong>
+                <strong class="tabular">{{ g.cantidadRutas }} ruta(s)</strong>
                 @for (r of g.rutasAsignadas; track r.nombreRuta + r.municipioOrigen) {
-                  <div class="muted">• {{ r.nombreRuta }}</div>
+                  <div class="muted">{{ r.nombreRuta }}</div>
                 }
               </td>
               <td data-label="Acciones">
                 <div class="actions-row">
-                  <button type="button" class="btn btn-sm btn-primary" (click)="abrirParametrizacion(g)">Idiomas / Zona / Rutas</button>
-                  <button type="button" class="btn btn-sm" (click)="solicitarContacto(g)">Contacto</button>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-primary"
+                    (click)="abrirParametrizacion(g)"
+                  >
+                    Idiomas / Zona / Rutas
+                  </button>
+                  <button type="button" class="btn btn-sm" (click)="solicitarContacto(g)">
+                    Contacto
+                  </button>
                 </div>
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="7" class="muted">No se encontraron guías para esos criterios.</td></tr>
+            <tr>
+              <td colspan="7" class="empty-cell">No se encontraron guías para esos criterios.</td>
+            </tr>
           }
         </tbody>
       </table>
@@ -119,20 +169,33 @@ import { SessionService } from '../../core/session.service';
       </div>
       @if (guiaActiva(); as g) {
         <div class="dialog-body">
-          <p><strong>{{ g.nombres }} {{ g.apellidos }}</strong> (<span class="mono">{{ g.nroRtn }} / {{ g.codLicencia }}</span>)</p>
+          <div class="dialog-meta-strip">
+            <strong>{{ g.nombres }} {{ g.apellidos }}</strong>
+            <span class="mono">{{ g.nroRtn }} / {{ g.codLicencia }}</span>
+          </div>
 
           <form (submit)="guardarParametrizacion($event)">
             <div class="form-grid">
               <div class="field">
                 <label for="pg-est">Estado de zona</label>
-                <select id="pg-est" name="pEstado" [(ngModel)]="pEstado" (ngModelChange)="cargarMunicipiosParam($event)" required>
-                  @for (e of estados(); track e) { <option [value]="e">{{ e }}</option> }
+                <select
+                  id="pg-est"
+                  name="pEstado"
+                  [(ngModel)]="pEstado"
+                  (ngModelChange)="cargarMunicipiosParam($event)"
+                  required
+                >
+                  @for (e of estados(); track e) {
+                    <option [value]="e">{{ e }}</option>
+                  }
                 </select>
               </div>
               <div class="field">
                 <label for="pg-mun">Municipio de zona</label>
                 <select id="pg-mun" name="pMunicipio" [(ngModel)]="pMunicipio" required>
-                  @for (m of municipiosParam(); track m) { <option [value]="m">{{ m }}</option> }
+                  @for (m of municipiosParam(); track m) {
+                    <option [value]="m">{{ m }}</option>
+                  }
                 </select>
               </div>
               <div class="field form-span-all">
@@ -144,39 +207,66 @@ import { SessionService } from '../../core/session.service';
                 <input id="pg-esp" name="pEsp" type="text" [(ngModel)]="pEspecialidades" />
               </div>
             </div>
-            <div style="margin-block-start: 0.75rem">
-              <button type="submit" class="btn btn-primary" [disabled]="guardando()">Guardar idiomas y zona (HU-04)</button>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+                @if (guardando()) {
+                  <span class="spinner" aria-hidden="true"></span>
+                }
+                <span>{{ guardando() ? 'Guardando…' : 'Guardar idiomas y zona (HU-04)' }}</span>
+              </button>
             </div>
           </form>
 
-          <hr style="margin-block: 1.25rem; border: 0; border-block-start: 1px solid var(--border)" />
-
-          <h3>Rutas acompañadas (<span class="mono">RM-13</span>)</h3>
-          <p class="muted">La base de datos impide eliminar la última ruta asignada mediante el trigger diferible <span class="mono">trg_rm13_acompana_ruta_minimo</span>.</p>
-          <ul style="padding-inline-start: 1.25rem">
-            @for (r of g.rutasAsignadas; track r.estadoOrigen + r.municipioOrigen + r.nombreRuta) {
-              <li style="margin-block-end: 0.4rem">
-                <strong>{{ r.nombreRuta }}</strong> ({{ r.municipioOrigen }}, {{ r.estadoOrigen }})
-                <button type="button" class="btn btn-sm btn-danger" style="margin-inline-start: 0.5rem" (click)="quitarRuta(g, r)">Quitar</button>
-              </li>
-            }
-          </ul>
-
-          <div class="actions-row" style="margin-block-start: 0.75rem">
-            <select name="rutaAgregar" aria-label="Seleccionar ruta para asignar" [(ngModel)]="rutaAgregarKey"
-                    style="flex: 1 1 240px; min-block-size: 42px; padding: 0.4rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm)">
-              <option value="">Asignar nueva ruta...</option>
-              @for (rc of rutasCatalogo(); track rc.estadoOrigen + '|' + rc.municipioOrigen + '|' + rc.nombreRuta) {
-                <option [value]="rc.estadoOrigen + '|' + rc.municipioOrigen + '|' + rc.nombreRuta">
-                  {{ rc.nombreRuta }} ({{ rc.municipioOrigen }}, {{ rc.estadoOrigen }})
-                </option>
+          <section class="sub-panel mt-4" aria-labelledby="rutas-rm13-title">
+            <h3 id="rutas-rm13-title">Rutas acompañadas (<span class="mono">RM-13</span>)</h3>
+            <p class="muted">
+              La base de datos impide eliminar la última ruta asignada mediante el trigger diferible
+              <span class="mono">trg_rm13_acompana_ruta_minimo</span>.
+            </p>
+            <ul class="detail-list mt-3">
+              @for (
+                r of g.rutasAsignadas;
+                track r.estadoOrigen + r.municipioOrigen + r.nombreRuta
+              ) {
+                <li class="actions-row">
+                  <span
+                    ><strong>{{ r.nombreRuta }}</strong> ({{ r.municipioOrigen }},
+                    {{ r.estadoOrigen }})</span
+                  >
+                  <button type="button" class="btn btn-sm btn-danger" (click)="quitarRuta(g, r)">
+                    Quitar
+                  </button>
+                </li>
               }
-            </select>
-            <button type="button" class="btn btn-sm" (click)="agregarRuta(g)">Asignar ruta</button>
-          </div>
+            </ul>
+
+            <div class="actions-row mt-3">
+              <select
+                class="select-inline"
+                name="rutaAgregar"
+                aria-label="Seleccionar ruta para asignar"
+                [(ngModel)]="rutaAgregarKey"
+              >
+                <option value="">Asignar nueva ruta…</option>
+                @for (
+                  rc of rutasCatalogo();
+                  track rc.estadoOrigen + '|' + rc.municipioOrigen + '|' + rc.nombreRuta
+                ) {
+                  <option
+                    [value]="rc.estadoOrigen + '|' + rc.municipioOrigen + '|' + rc.nombreRuta"
+                  >
+                    {{ rc.nombreRuta }} ({{ rc.municipioOrigen }}, {{ rc.estadoOrigen }})
+                  </option>
+                }
+              </select>
+              <button type="button" class="btn btn-sm" (click)="agregarRuta(g)">
+                Asignar ruta
+              </button>
+            </div>
+          </section>
 
           @if (dialogError()) {
-            <div class="alert alert-error" style="margin-block-start: 0.85rem">{{ dialogError() }}</div>
+            <div class="alert alert-error mt-4" role="alert">{{ dialogError() }}</div>
           }
 
           <div class="dialog-actions">
@@ -224,7 +314,10 @@ export class GuiasDirectorioPanelComponent implements OnInit {
 
   onFiltroEstado(est: string): void {
     this.fMunicipio = '';
-    if (!est) { this.municipiosFiltro.set([]); return; }
+    if (!est) {
+      this.municipiosFiltro.set([]);
+      return;
+    }
     this.api.listarMunicipios(est).subscribe((m) => this.municipiosFiltro.set(m));
   }
 
@@ -283,8 +376,14 @@ export class GuiasDirectorioPanelComponent implements OnInit {
     ev.preventDefault();
     const g = this.guiaActiva();
     if (!g) return;
-    const idiomas = this.pIdiomas.split(',').map((s) => s.trim()).filter(Boolean);
-    const especialidades = this.pEspecialidades.split(',').map((s) => s.trim()).filter(Boolean);
+    const idiomas = this.pIdiomas
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
+    const especialidades = this.pEspecialidades
+      .split(',')
+      .map((s) => s.trim())
+      .filter(Boolean);
 
     this.guardando.set(true);
     this.dialogError.set(null);
@@ -300,7 +399,10 @@ export class GuiasDirectorioPanelComponent implements OnInit {
           this.guardando.set(false);
           this.guiaActiva.set(updated);
           this.ejecutarBusqueda();
-          this.session.mostrarNotificacion('success', `Parámetros de ${updated.nroRtn} actualizados (HU-04).`);
+          this.session.mostrarNotificacion(
+            'success',
+            `Parámetros de ${updated.nroRtn} actualizados (HU-04).`,
+          );
         },
         error: (err) => {
           this.guardando.set(false);

@@ -5,26 +5,34 @@ import { CoexistenciaVerticalGrupo, extraerMensajeError } from '../../core/model
 @Component({
   selector: 'app-coexistencia-vertical-panel',
   template: `
-    <section class="card" aria-labelledby="vert-title">
-      <div class="actions-row" style="justify-content: space-between; margin-block-end: 0.75rem">
+    <section class="sub-panel-plain" aria-labelledby="vert-title">
+      <div class="panel-header">
         <div>
-          <h2 id="vert-title" style="margin: 0">Coexistencia Vertical en 3D (HU-13)</h2>
-          <p class="muted" style="margin: 0.25rem 0 0">
-            Hitos que comparten exactamente la misma <span class="mono">(latitud, longitud)</span> gracias a la clave única tridimensional <span class="mono">uq_hito_coordenada_3d</span>.
+          <h2 id="vert-title">Coexistencia Vertical en 3D (HU-13)</h2>
+          <p class="muted">
+            Hitos que comparten exactamente la misma
+            <span class="mono">(latitud, longitud)</span> gracias a la clave única tridimensional
+            <span class="mono">uq_hito_coordenada_3d</span>.
           </p>
         </div>
-        <button type="button" class="btn" (click)="cargar()">Actualizar</button>
+        <button type="button" class="btn btn-sm" (click)="cargar()">Actualizar</button>
       </div>
 
-      @if (error()) { <div class="alert alert-error">{{ error() }}</div> }
+      @if (error()) {
+        <div class="alert alert-error" role="alert">{{ error() }}</div>
+      }
 
-      <div class="two-col">
+      <div class="elevation-grid">
         @for (g of grupos(); track g.latitud + '|' + g.longitud) {
-          <article class="card">
-            <div class="actions-row" style="justify-content: space-between; margin-block-end: 0.75rem">
+          <article class="elevation-group">
+            <div class="elevation-header">
               <div>
-                <div class="mono"><strong>Lat {{ g.latitud }} · Lon {{ g.longitud }}</strong></div>
-                <div class="muted">Rango vertical: {{ g.altitudMinMsnm }} m – {{ g.altitudMaxMsnm }} m (Δz = {{ g.desnivelTotalM }} m)</div>
+                <div class="elevation-coords">Lat {{ g.latitud }} · Lon {{ g.longitud }}</div>
+                <div class="elevation-range">
+                  Rango vertical: <span class="mono">{{ g.altitudMinMsnm }} m</span> –
+                  <span class="mono">{{ g.altitudMaxMsnm }} m</span> (Δz =
+                  <span class="mono">{{ g.desnivelTotalM }} m</span>)
+                </div>
               </div>
               <button type="button" class="btn btn-sm btn-primary" (click)="usarCoordenada(g)">
                 Registrar otro nivel en este punto
@@ -45,9 +53,25 @@ import { CoexistenciaVerticalGrupo, extraerMensajeError } from '../../core/model
                   @for (h of g.hitos; track h.nombreHito + h.altitudMsnm) {
                     <tr>
                       <th>{{ h.nombreHito }}</th>
-                      <td data-label="Altitud"><strong>{{ h.altitudMsnm }} msnm</strong></td>
-                      <td data-label="Parroquia">{{ h.nombreParroquia }}, {{ h.nombreMunicipio }}</td>
-                      <td data-label="Estado"><span class="badge badge-disponible">{{ h.estadoOperativo }}</span></td>
+                      <td data-label="Altitud">
+                        <strong class="mono">{{ h.altitudMsnm }} msnm</strong>
+                      </td>
+                      <td data-label="Parroquia">
+                        {{ h.nombreParroquia }}, {{ h.nombreMunicipio }}
+                      </td>
+                      <td data-label="Estado">
+                        <span
+                          class="badge"
+                          [class.badge-disponible]="h.estadoOperativo === 'disponible'"
+                          [class.badge-restauracion]="h.estadoOperativo === 'en restauracion'"
+                          [class.badge-clausurado]="
+                            h.estadoOperativo === 'clausurado temporalmente'
+                          "
+                          [class.badge-cerrado]="h.estadoOperativo === 'cerrado permanentemente'"
+                        >
+                          {{ h.estadoOperativo }}
+                        </span>
+                      </td>
                     </tr>
                   }
                 </tbody>

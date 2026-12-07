@@ -1,7 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
-import { actualizarCampoAlSalir, limpiarErrorAlEscribir, sincronizarValidacionFormulario } from '../../core/form-validation.util';
+import {
+  actualizarCampoAlSalir,
+  limpiarErrorAlEscribir,
+  sincronizarValidacionFormulario,
+} from '../../core/form-validation.util';
 import { Comercio, extraerMensajeError } from '../../core/models';
 import { SessionService } from '../../core/session.service';
 
@@ -14,59 +18,130 @@ import { SessionService } from '../../core/session.service';
         <div class="field">
           <label for="com-rif">RIF Comercial <span aria-hidden="true">*</span></label>
           <span id="com-rif-hint" class="hint">Patrón oficial RE-15: [JVEGP]-12345678-9</span>
-          <input id="com-rif" name="rif" type="text" required pattern="^[JVEGPjvegp]-[0-9]{8}-[0-9]$"
-                 autocorrect="off" autocapitalize="none" spellcheck="false" aria-describedby="com-rif-hint"
-                 data-error="com-rif-err" [(ngModel)]="rif" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="com-rif-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Formato requerido: J-12345678-9.</div>
+          <input
+            id="com-rif"
+            name="rif"
+            type="text"
+            required
+            pattern="^[JVEGPjvegp]-[0-9]{8}-[0-9]$"
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            aria-describedby="com-rif-hint"
+            data-error="com-rif-err"
+            [(ngModel)]="rif"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="com-rif-err" class="error-msg">Formato requerido: J-12345678-9.</div>
         </div>
 
         <div class="field">
           <label for="com-pass">Contraseña <span aria-hidden="true">*</span></label>
-          <input id="com-pass" name="contrasena" type="password" required minlength="8" autocomplete="new-password"
-                 data-error="com-pass-err" [(ngModel)]="contrasena" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="com-pass-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Mínimo 8 caracteres.</div>
+          <input
+            id="com-pass"
+            name="contrasena"
+            type="password"
+            required
+            minlength="8"
+            autocomplete="new-password"
+            data-error="com-pass-err"
+            [(ngModel)]="contrasena"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="com-pass-err" class="error-msg">Mínimo 8 caracteres.</div>
         </div>
 
         <div class="field">
           <label for="com-razon">Razón Social (única) <span aria-hidden="true">*</span></label>
-          <input id="com-razon" name="razonSocial" type="text" required data-error="com-razon-err"
-                 [(ngModel)]="razonSocial" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="com-razon-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Obligatorio.</div>
+          <input
+            id="com-razon"
+            name="razonSocial"
+            type="text"
+            required
+            data-error="com-razon-err"
+            [(ngModel)]="razonSocial"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="com-razon-err" class="error-msg">Obligatorio.</div>
         </div>
 
         <div class="field">
           <label for="com-cat">Categoría Comercial <span aria-hidden="true">*</span></label>
-          <input id="com-cat" name="categoriaComercial" type="text" required data-error="com-cat-err"
-                 [(ngModel)]="categoriaComercial" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="com-cat-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Obligatorio.</div>
+          <input
+            id="com-cat"
+            name="categoriaComercial"
+            type="text"
+            required
+            data-error="com-cat-err"
+            [(ngModel)]="categoriaComercial"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="com-cat-err" class="error-msg">Obligatorio.</div>
         </div>
 
         <div class="field">
           <label for="com-aforo">Aforo máximo <span aria-hidden="true">*</span></label>
-          <input id="com-aforo" name="aforoMax" type="number" min="1" required data-error="com-aforo-err"
-                 [(ngModel)]="aforoMax" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="com-aforo-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Debe ser mayor que 0.</div>
+          <input
+            id="com-aforo"
+            name="aforoMax"
+            type="number"
+            min="1"
+            required
+            data-error="com-aforo-err"
+            [(ngModel)]="aforoMax"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="com-aforo-err" class="error-msg">Debe ser mayor que 0.</div>
         </div>
 
         <div class="field">
           <label for="com-perm">Permiso Sanitario <span aria-hidden="true">*</span></label>
-          <input id="com-perm" name="permisoSanitario" type="text" required data-error="com-perm-err"
-                 [(ngModel)]="permisoSanitario" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="com-perm-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Obligatorio.</div>
+          <input
+            id="com-perm"
+            name="permisoSanitario"
+            type="text"
+            required
+            data-error="com-perm-err"
+            [(ngModel)]="permisoSanitario"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="com-perm-err" class="error-msg">Obligatorio.</div>
         </div>
 
         <div class="field">
           <label for="com-cta">Cuenta Bancaria <span aria-hidden="true">*</span></label>
-          <input id="com-cta" name="cuentaBancaria" type="text" required data-error="com-cta-err"
-                 [(ngModel)]="cuentaBancaria" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="com-cta-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Obligatorio.</div>
+          <input
+            id="com-cta"
+            name="cuentaBancaria"
+            type="text"
+            required
+            data-error="com-cta-err"
+            [(ngModel)]="cuentaBancaria"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="com-cta-err" class="error-msg">Obligatorio.</div>
         </div>
 
         <div class="field">
           <label for="com-hor">Horario Comercial <span aria-hidden="true">*</span></label>
-          <input id="com-hor" name="horarioComercial" type="text" required data-error="com-hor-err"
-                 [(ngModel)]="horarioComercial" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="com-hor-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Obligatorio.</div>
+          <input
+            id="com-hor"
+            name="horarioComercial"
+            type="text"
+            required
+            data-error="com-hor-err"
+            [(ngModel)]="horarioComercial"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="com-hor-err" class="error-msg">Obligatorio.</div>
         </div>
 
         <div class="field">
@@ -81,22 +156,31 @@ import { SessionService } from '../../core/session.service';
 
         <div class="field">
           <label for="com-emerg">Teléfono de emergencia</label>
-          <input id="com-emerg" name="telefonoEmergencia" type="tel" [(ngModel)]="telefonoEmergencia" />
+          <input
+            id="com-emerg"
+            name="telefonoEmergencia"
+            type="tel"
+            [(ngModel)]="telefonoEmergencia"
+          />
         </div>
       </div>
 
       @if (errorMsg()) {
-        <div class="alert alert-error" style="margin-block-start: 1rem">{{ errorMsg() }}</div>
+        <div class="alert alert-error mt-4" role="alert">{{ errorMsg() }}</div>
       }
       @if (creado(); as c) {
-        <div class="alert alert-success" style="margin-block-start: 1rem">
-          Comercio aliado <strong>{{ c.razonSocial }}</strong> ({{ c.rif }}) registrado exitosamente.
+        <div class="alert alert-success mt-4">
+          Comercio aliado <strong>{{ c.razonSocial }}</strong> (<span class="mono">{{ c.rif }}</span
+          >) registrado exitosamente.
         </div>
       }
 
-      <div style="margin-block-start: 1rem">
+      <div class="form-actions">
         <button type="submit" class="btn btn-primary" [disabled]="guardando()">
-          {{ guardando() ? 'Registrando...' : 'Registrar comercio aliado (HU-05)' }}
+          @if (guardando()) {
+            <span class="spinner" aria-hidden="true"></span>
+          }
+          <span>{{ guardando() ? 'Registrando…' : 'Registrar comercio aliado (HU-05)' }}</span>
         </button>
       </div>
     </form>
@@ -122,8 +206,12 @@ export class ComercioRegistroFormComponent {
   readonly errorMsg = signal<string | null>(null);
   readonly creado = signal<Comercio | null>(null);
 
-  onBlur(ev: Event): void { actualizarCampoAlSalir(ev.target); }
-  onInput(ev: Event): void { limpiarErrorAlEscribir(ev.target); }
+  onBlur(ev: Event): void {
+    actualizarCampoAlSalir(ev.target);
+  }
+  onInput(ev: Event): void {
+    limpiarErrorAlEscribir(ev.target);
+  }
 
   onSubmit(ev: Event): void {
     ev.preventDefault();

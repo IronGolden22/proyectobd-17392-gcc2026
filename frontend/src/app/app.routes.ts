@@ -5,22 +5,26 @@ export const routes: Routes = [
   {
     path: 'inicio',
     title: 'Inicio | RutasVenezuela',
-    loadComponent: () => import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
+    loadComponent: () =>
+      import('./features/dashboard/dashboard.component').then((m) => m.DashboardComponent),
   },
   {
     path: 'acceso',
     title: 'Acceso y Registro | RutasVenezuela',
-    loadComponent: () => import('./features/acceso/acceso.component').then((m) => m.AccesoComponent),
+    loadComponent: () =>
+      import('./features/acceso/acceso.component').then((m) => m.AccesoComponent),
   },
   {
     path: 'usuarios',
     title: 'Actores y Cuentas | RutasVenezuela',
-    loadComponent: () => import('./features/usuarios/usuarios.component').then((m) => m.UsuariosComponent),
+    loadComponent: () =>
+      import('./features/usuarios/usuarios.component').then((m) => m.UsuariosComponent),
   },
   {
     path: 'territorio',
     title: 'Territorio | RutasVenezuela',
-    loadComponent: () => import('./features/territorio/territorio.component').then((m) => m.TerritorioComponent),
+    loadComponent: () =>
+      import('./features/territorio/territorio.component').then((m) => m.TerritorioComponent),
   },
   {
     path: 'hitos',

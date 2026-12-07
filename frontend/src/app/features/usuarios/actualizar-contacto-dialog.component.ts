@@ -1,7 +1,11 @@
 import { Component, ElementRef, ViewChild, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
-import { actualizarCampoAlSalir, limpiarErrorAlEscribir, sincronizarValidacionFormulario } from '../../core/form-validation.util';
+import {
+  actualizarCampoAlSalir,
+  limpiarErrorAlEscribir,
+  sincronizarValidacionFormulario,
+} from '../../core/form-validation.util';
 import { CuentaResumen, extraerMensajeError } from '../../core/models';
 import { SessionService } from '../../core/session.service';
 
@@ -16,15 +20,25 @@ import { SessionService } from '../../core/session.service';
       </div>
       @if (cuenta(); as c) {
         <div class="dialog-body">
-          <p>
-            <strong>{{ c.nombreMostrar }}</strong> (<span class="mono">{{ c.identificador }}</span>)
-            <span class="badge" style="margin-inline-start: 0.4rem" [class.badge-activa]="c.estadoCuenta === 'activa'" [class.badge-bloqueada]="c.estadoCuenta === 'bloqueada'">
+          <div class="dialog-meta-strip">
+            <div>
+              <strong>{{ c.nombreMostrar }}</strong>
+              <span class="mono ms-2">{{ c.identificador }}</span>
+            </div>
+            <span
+              class="badge"
+              [class.badge-activa]="c.estadoCuenta === 'activa'"
+              [class.badge-suspendida]="c.estadoCuenta === 'suspendida'"
+              [class.badge-bloqueada]="c.estadoCuenta === 'bloqueada'"
+            >
               {{ c.estadoCuenta }}
             </span>
-          </p>
+          </div>
           @if (c.estadoCuenta === 'bloqueada') {
             <div class="alert alert-error">
-              Esta cuenta está bloqueada: PostgreSQL rechazará la edición (<span class="mono">HU-07/HU-08</span>) hasta reactivarla.
+              Esta cuenta está bloqueada: PostgreSQL rechazará la edición (<span class="mono"
+                >HU-07/HU-08</span
+              >) hasta reactivarla.
             </div>
           }
 
@@ -32,36 +46,70 @@ import { SessionService } from '../../core/session.service';
             <div class="form-grid">
               <div class="field">
                 <label for="hc-correo">Correo de contacto</label>
-                <input id="hc-correo" name="correoContacto" type="email" autocomplete="email" data-error="hc-correo-err"
-                       [(ngModel)]="correoContacto" (blur)="onBlur($event)" (input)="onInput($event)" />
-                <div id="hc-correo-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Formato de correo inválido.</div>
+                <input
+                  id="hc-correo"
+                  name="correoContacto"
+                  type="email"
+                  autocomplete="email"
+                  data-error="hc-correo-err"
+                  [(ngModel)]="correoContacto"
+                  (blur)="onBlur($event)"
+                  (input)="onInput($event)"
+                />
+                <div id="hc-correo-err" class="error-msg">Formato de correo inválido.</div>
               </div>
               <div class="field">
                 <label for="hc-tel">Teléfono de contacto</label>
-                <input id="hc-tel" name="telefonoContacto" type="tel" autocomplete="tel" [(ngModel)]="telefonoContacto" />
+                <input
+                  id="hc-tel"
+                  name="telefonoContacto"
+                  type="tel"
+                  autocomplete="tel"
+                  [(ngModel)]="telefonoContacto"
+                />
               </div>
               <div class="field">
                 <label for="hc-emerg">Teléfono de emergencia</label>
-                <input id="hc-emerg" name="telefonoEmergencia" type="tel" autocomplete="tel" [(ngModel)]="telefonoEmergencia" />
+                <input
+                  id="hc-emerg"
+                  name="telefonoEmergencia"
+                  type="tel"
+                  autocomplete="tel"
+                  [(ngModel)]="telefonoEmergencia"
+                />
               </div>
               <div class="field">
                 <label for="hc-pass">Nueva contraseña (opcional)</label>
-                <span id="hc-pass-hint" class="hint">Déjala vacía para conservar la actual; mínimo 8 caracteres si se cambia.</span>
-                <input id="hc-pass" name="nuevaContrasena" type="password" minlength="8" autocomplete="new-password"
-                       aria-describedby="hc-pass-hint" data-error="hc-pass-err" [(ngModel)]="nuevaContrasena"
-                       (blur)="onBlur($event)" (input)="onInput($event)" />
-                <div id="hc-pass-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Mínimo 8 caracteres.</div>
+                <span id="hc-pass-hint" class="hint"
+                  >Déjala vacía para conservar la actual; mínimo 8 caracteres si se cambia.</span
+                >
+                <input
+                  id="hc-pass"
+                  name="nuevaContrasena"
+                  type="password"
+                  minlength="8"
+                  autocomplete="new-password"
+                  aria-describedby="hc-pass-hint"
+                  data-error="hc-pass-err"
+                  [(ngModel)]="nuevaContrasena"
+                  (blur)="onBlur($event)"
+                  (input)="onInput($event)"
+                />
+                <div id="hc-pass-err" class="error-msg">Mínimo 8 caracteres.</div>
               </div>
             </div>
 
             @if (errorMsg()) {
-              <div class="alert alert-error" style="margin-block-start: 1rem">{{ errorMsg() }}</div>
+              <div class="alert alert-error mt-4" role="alert">{{ errorMsg() }}</div>
             }
 
             <div class="dialog-actions">
               <button type="button" class="btn" autofocus (click)="cerrar()">Cancelar</button>
               <button type="submit" class="btn btn-primary" [disabled]="guardando()">
-                {{ guardando() ? 'Actualizando...' : 'Guardar cambios (HU-08)' }}
+                @if (guardando()) {
+                  <span class="spinner" aria-hidden="true"></span>
+                }
+                <span>{{ guardando() ? 'Actualizando…' : 'Guardar cambios (HU-08)' }}</span>
               </button>
             </div>
           </form>
@@ -100,8 +148,12 @@ export class ActualizarContactoDialogComponent {
     this.dialogRef?.nativeElement.close();
   }
 
-  onBlur(ev: Event): void { actualizarCampoAlSalir(ev.target); }
-  onInput(ev: Event): void { limpiarErrorAlEscribir(ev.target); }
+  onBlur(ev: Event): void {
+    actualizarCampoAlSalir(ev.target);
+  }
+  onInput(ev: Event): void {
+    limpiarErrorAlEscribir(ev.target);
+  }
 
   guardar(ev: Event): void {
     ev.preventDefault();
@@ -127,7 +179,10 @@ export class ActualizarContactoDialogComponent {
           this.guardando.set(false);
           this.cerrar();
           this.actualizado.emit();
-          this.session.mostrarNotificacion('success', `Contacto actualizado para ${res.identificador}.`);
+          this.session.mostrarNotificacion(
+            'success',
+            `Contacto actualizado para ${res.identificador}.`,
+          );
         },
         error: (err) => {
           this.guardando.set(false);

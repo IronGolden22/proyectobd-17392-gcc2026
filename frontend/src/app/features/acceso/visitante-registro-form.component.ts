@@ -1,7 +1,11 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
-import { actualizarCampoAlSalir, limpiarErrorAlEscribir, sincronizarValidacionFormulario } from '../../core/form-validation.util';
+import {
+  actualizarCampoAlSalir,
+  limpiarErrorAlEscribir,
+  sincronizarValidacionFormulario,
+} from '../../core/form-validation.util';
 import { VisitantePerfil, extraerMensajeError } from '../../core/models';
 import { SessionService } from '../../core/session.service';
 
@@ -13,96 +17,196 @@ import { SessionService } from '../../core/session.service';
       <div class="form-grid">
         <div class="field">
           <label for="vis-ced">Cédula o Pasaporte <span aria-hidden="true">*</span></label>
-          <span id="vis-ced-hint" class="hint">Ej.: V-29112233 o P-ES112233 (disyunción RM-12)</span>
-          <input id="vis-ced" name="cedulaPasaporte" type="text" required autocorrect="off" autocapitalize="none" spellcheck="false"
-                 aria-describedby="vis-ced-hint" data-error="vis-ced-err" [(ngModel)]="cedulaPasaporte" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="vis-ced-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Campo obligatorio.</div>
+          <span id="vis-ced-hint" class="hint"
+            >Ej.: V-29112233 o P-ES112233 (disyunción RM-12)</span
+          >
+          <input
+            id="vis-ced"
+            name="cedulaPasaporte"
+            type="text"
+            required
+            autocorrect="off"
+            autocapitalize="none"
+            spellcheck="false"
+            aria-describedby="vis-ced-hint"
+            data-error="vis-ced-err"
+            [(ngModel)]="cedulaPasaporte"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="vis-ced-err" class="error-msg">Campo obligatorio.</div>
         </div>
 
         <div class="field">
           <label for="vis-pass">Contraseña <span aria-hidden="true">*</span></label>
           <span id="vis-pass-hint" class="hint">Mínimo 8 caracteres (hash SHA-256 en trigger)</span>
-          <input id="vis-pass" name="contrasena" type="password" required minlength="8" autocomplete="new-password"
-                 aria-describedby="vis-pass-hint" data-error="vis-pass-err" [(ngModel)]="contrasena" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="vis-pass-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Debe tener al menos 8 caracteres.</div>
+          <input
+            id="vis-pass"
+            name="contrasena"
+            type="password"
+            required
+            minlength="8"
+            autocomplete="new-password"
+            aria-describedby="vis-pass-hint"
+            data-error="vis-pass-err"
+            [(ngModel)]="contrasena"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="vis-pass-err" class="error-msg">Debe tener al menos 8 caracteres.</div>
         </div>
 
         <div class="field">
           <label for="vis-nom">Nombres <span aria-hidden="true">*</span></label>
-          <input id="vis-nom" name="nombres" type="text" required autocomplete="given-name" data-error="vis-nom-err"
-                 [(ngModel)]="nombres" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="vis-nom-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Indica los nombres.</div>
+          <input
+            id="vis-nom"
+            name="nombres"
+            type="text"
+            required
+            autocomplete="given-name"
+            data-error="vis-nom-err"
+            [(ngModel)]="nombres"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="vis-nom-err" class="error-msg">Indica los nombres.</div>
         </div>
 
         <div class="field">
           <label for="vis-ape">Apellidos <span aria-hidden="true">*</span></label>
-          <input id="vis-ape" name="apellidos" type="text" required autocomplete="family-name" data-error="vis-ape-err"
-                 [(ngModel)]="apellidos" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="vis-ape-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Indica los apellidos.</div>
+          <input
+            id="vis-ape"
+            name="apellidos"
+            type="text"
+            required
+            autocomplete="family-name"
+            data-error="vis-ape-err"
+            [(ngModel)]="apellidos"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="vis-ape-err" class="error-msg">Indica los apellidos.</div>
         </div>
 
         <div class="field">
           <label for="vis-pais">País de origen <span aria-hidden="true">*</span></label>
-          <input id="vis-pais" name="paisOrigen" type="text" required autocomplete="country-name" data-error="vis-pais-err"
-                 [(ngModel)]="paisOrigen" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="vis-pais-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Campo obligatorio.</div>
+          <input
+            id="vis-pais"
+            name="paisOrigen"
+            type="text"
+            required
+            autocomplete="country-name"
+            data-error="vis-pais-err"
+            [(ngModel)]="paisOrigen"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="vis-pais-err" class="error-msg">Campo obligatorio.</div>
         </div>
 
         <div class="field">
           <label for="vis-idio">Idioma nativo <span aria-hidden="true">*</span></label>
-          <input id="vis-idio" name="idiomaNativo" type="text" required data-error="vis-idio-err"
-                 [(ngModel)]="idiomaNativo" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="vis-idio-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Campo obligatorio.</div>
+          <input
+            id="vis-idio"
+            name="idiomaNativo"
+            type="text"
+            required
+            data-error="vis-idio-err"
+            [(ngModel)]="idiomaNativo"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="vis-idio-err" class="error-msg">Campo obligatorio.</div>
         </div>
 
         <div class="field">
           <label for="vis-emerg">Teléfono de emergencia <span aria-hidden="true">*</span></label>
-          <input id="vis-emerg" name="telefonoEmergencia" type="tel" required autocomplete="tel" data-error="vis-emerg-err"
-                 [(ngModel)]="telefonoEmergencia" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="vis-emerg-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Teléfono de emergencia requerido.</div>
+          <input
+            id="vis-emerg"
+            name="telefonoEmergencia"
+            type="tel"
+            required
+            autocomplete="tel"
+            data-error="vis-emerg-err"
+            [(ngModel)]="telefonoEmergencia"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="vis-emerg-err" class="error-msg">Teléfono de emergencia requerido.</div>
         </div>
 
         <div class="field">
           <label for="vis-sangre">Grupo sanguíneo <span aria-hidden="true">*</span></label>
-          <select id="vis-sangre" name="grupoSanguineo" required data-error="vis-sangre-err"
-                  [(ngModel)]="grupoSanguineo" (blur)="onBlur($event)" (change)="onInput($event)">
+          <select
+            id="vis-sangre"
+            name="grupoSanguineo"
+            required
+            data-error="vis-sangre-err"
+            [(ngModel)]="grupoSanguineo"
+            (blur)="onBlur($event)"
+            (change)="onInput($event)"
+          >
             @for (g of grupos; track g) {
               <option [value]="g">{{ g }}</option>
             }
           </select>
-          <div id="vis-sangre-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Selecciona un grupo sanguíneo.</div>
+          <div id="vis-sangre-err" class="error-msg">Selecciona un grupo sanguíneo.</div>
         </div>
 
         <div class="field">
           <label for="vis-correo">Correo de contacto</label>
-          <input id="vis-correo" name="correoContacto" type="email" autocomplete="email" data-error="vis-correo-err"
-                 [(ngModel)]="correoContacto" (blur)="onBlur($event)" (input)="onInput($event)" />
-          <div id="vis-correo-err" class="error-msg"><span role="img" aria-label="Error">❌</span> Formato de correo inválido.</div>
+          <input
+            id="vis-correo"
+            name="correoContacto"
+            type="email"
+            autocomplete="email"
+            data-error="vis-correo-err"
+            [(ngModel)]="correoContacto"
+            (blur)="onBlur($event)"
+            (input)="onInput($event)"
+          />
+          <div id="vis-correo-err" class="error-msg">Formato de correo inválido.</div>
         </div>
 
         <div class="field">
           <label for="vis-tel">Teléfono de contacto</label>
-          <input id="vis-tel" name="telefonoContacto" type="tel" autocomplete="tel" [(ngModel)]="telefonoContacto" />
+          <input
+            id="vis-tel"
+            name="telefonoContacto"
+            type="tel"
+            autocomplete="tel"
+            [(ngModel)]="telefonoContacto"
+          />
         </div>
       </div>
 
-      <fieldset style="margin-block-start: 1rem">
+      <fieldset class="mt-4">
         <legend>Requerimientos de accesibilidad física o sensorial (HU-02)</legend>
         <div class="choice-group">
           @for (op of opcionesAcc; track op) {
             <label class="choice-item">
-              <input type="checkbox" [checked]="seleccionadas().includes(op)" (change)="toggleAcc(op)" />
+              <input
+                type="checkbox"
+                [checked]="seleccionadas().includes(op)"
+                (change)="toggleAcc(op)"
+              />
               <span>{{ op }}</span>
             </label>
           }
         </div>
-        <div class="actions-row" style="margin-block-start: 0.65rem">
-          <input type="text" name="extraAcc" placeholder="Agregar requerimiento personalizado..." aria-label="Agregar requerimiento personalizado"
-                 [(ngModel)]="extraAcc" style="max-inline-size: 320px; min-block-size: 40px; padding: 0.4rem 0.65rem; border: 1px solid var(--border-strong); border-radius: var(--radius-sm)" />
+        <div class="actions-row mt-3">
+          <input
+            type="text"
+            class="input-inline"
+            name="extraAcc"
+            placeholder="Agregar requerimiento personalizado…"
+            aria-label="Agregar requerimiento personalizado"
+            [(ngModel)]="extraAcc"
+          />
           <button type="button" class="btn btn-sm" (click)="agregarExtra()">Añadir</button>
         </div>
         @if (seleccionadas().length > 0) {
-          <div class="chip-list" style="margin-block-start: 0.5rem">
+          <div class="chip-list mt-2">
             @for (s of seleccionadas(); track s) {
               <span class="badge badge-neutral">{{ s }}</span>
             }
@@ -111,17 +215,25 @@ import { SessionService } from '../../core/session.service';
       </fieldset>
 
       @if (errorMsg()) {
-        <div class="alert alert-error">{{ errorMsg() }}</div>
+        <div class="alert alert-error mt-4" role="alert">{{ errorMsg() }}</div>
       }
       @if (creado(); as c) {
-        <div class="alert alert-success">
-          Visitante <strong>{{ c.nombres }} {{ c.apellidos }}</strong> ({{ c.cedulaPasaporte }}) registrado con {{ c.requerimientosAcc.length }} requerimiento(s).
+        <div class="alert alert-success mt-4">
+          Visitante <strong>{{ c.nombres }} {{ c.apellidos }}</strong> (<span class="mono">{{
+            c.cedulaPasaporte
+          }}</span
+          >) registrado con {{ c.requerimientosAcc.length }} requerimiento(s).
         </div>
       }
 
-      <button type="submit" class="btn btn-primary" [disabled]="guardando()">
-        {{ guardando() ? 'Registrando...' : 'Registrar visitante (HU-01 / HU-02)' }}
-      </button>
+      <div class="form-actions">
+        <button type="submit" class="btn btn-primary" [disabled]="guardando()">
+          @if (guardando()) {
+            <span class="spinner" aria-hidden="true"></span>
+          }
+          <span>{{ guardando() ? 'Registrando…' : 'Registrar visitante (HU-01 / HU-02)' }}</span>
+        </button>
+      </div>
     </form>
   `,
 })
@@ -157,7 +269,7 @@ export class VisitanteRegistroFormComponent {
 
   toggleAcc(item: string): void {
     this.seleccionadas.update((list) =>
-      list.includes(item) ? list.filter((x) => x !== item) : [...list, item]
+      list.includes(item) ? list.filter((x) => x !== item) : [...list, item],
     );
   }
 
@@ -170,8 +282,12 @@ export class VisitanteRegistroFormComponent {
     this.extraAcc = '';
   }
 
-  onBlur(ev: Event): void { actualizarCampoAlSalir(ev.target); }
-  onInput(ev: Event): void { limpiarErrorAlEscribir(ev.target); }
+  onBlur(ev: Event): void {
+    actualizarCampoAlSalir(ev.target);
+  }
+  onInput(ev: Event): void {
+    limpiarErrorAlEscribir(ev.target);
+  }
 
   onSubmit(ev: Event): void {
     ev.preventDefault();
@@ -199,7 +315,10 @@ export class VisitanteRegistroFormComponent {
         next: (perfil) => {
           this.guardando.set(false);
           this.creado.set(perfil);
-          this.session.mostrarNotificacion('success', `Visitante ${perfil.cedulaPasaporte} registrado correctamente.`);
+          this.session.mostrarNotificacion(
+            'success',
+            `Visitante ${perfil.cedulaPasaporte} registrado correctamente.`,
+          );
         },
         error: (err) => {
           this.guardando.set(false);

@@ -7,11 +7,13 @@ export interface NotificacionBanner {
 }
 
 const STORAGE_KEY = 'rutasvenezuela_sesion';
+const AUTO_DISMISS_MS = 4500;
 
 @Injectable({ providedIn: 'root' })
 export class SessionService {
   readonly usuario = signal<AuthResponse | null>(this.leerSesionInicial());
   readonly notificacion = signal<NotificacionBanner | null>(null);
+  private dismissTimer: ReturnType<typeof setTimeout> | null = null;
 
   iniciarSesion(auth: AuthResponse): void {
     this.usuario.set(auth);
@@ -33,10 +35,25 @@ export class SessionService {
   }
 
   mostrarNotificacion(tipo: 'success' | 'error' | 'info', texto: string): void {
+    if (this.dismissTimer !== null) {
+      clearTimeout(this.dismissTimer);
+      this.dismissTimer = null;
+    }
     this.notificacion.set({ tipo, texto });
+    // Errores permanecen visibles hasta cierre manual (persistent-errors); confirmaciones se ocultan tras 4.5s.
+    if (tipo !== 'error') {
+      this.dismissTimer = setTimeout(() => {
+        this.notificacion.set(null);
+        this.dismissTimer = null;
+      }, AUTO_DISMISS_MS);
+    }
   }
 
   limpiarNotificacion(): void {
+    if (this.dismissTimer !== null) {
+      clearTimeout(this.dismissTimer);
+      this.dismissTimer = null;
+    }
     this.notificacion.set(null);
   }
 

@@ -1,6 +1,16 @@
-import { AfterViewInit, Component, ElementRef, OnDestroy, ViewChild, inject, signal } from '@angular/core';
+import {
+  AfterViewInit,
+  Component,
+  ElementRef,
+  OnDestroy,
+  ViewChild,
+  inject,
+  signal,
+} from '@angular/core';
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SessionService } from './core/session.service';
+
+const COLOR_SCHEME_KEY = 'color-scheme';
 
 @Component({
   selector: 'app-root',
@@ -19,7 +29,17 @@ export class App implements AfterViewInit, OnDestroy {
   private observer?: ResizeObserver;
   private lastNarrowWidth = 0;
 
+  private readonly onStorage = (event: StorageEvent): void => {
+    if (event.key === COLOR_SCHEME_KEY) {
+      this.aplicarMetaColorScheme(event.newValue);
+    }
+  };
+
   ngAfterViewInit(): void {
+    if (typeof window !== 'undefined') {
+      window.addEventListener('storage', this.onStorage);
+    }
+
     const header = this.headerRef?.nativeElement;
     const inner = this.innerRef?.nativeElement;
     const menu = this.menuRef?.nativeElement;
@@ -57,12 +77,54 @@ export class App implements AfterViewInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.observer?.disconnect();
+    if (typeof window !== 'undefined') {
+      window.removeEventListener('storage', this.onStorage);
+    }
   }
 
   cerrarMenuPopover(): void {
-    const menu = this.menuRef?.nativeElement as (HTMLUListElement & { hidePopover?: () => void }) | undefined;
-    if (!this.isWide() && menu?.matches(':popover-open') && typeof menu.hidePopover === 'function') {
+    const menu = this.menuRef?.nativeElement as
+      (HTMLUListElement & { hidePopover?: () => void }) | undefined;
+    if (
+      !this.isWide() &&
+      menu?.matches(':popover-open') &&
+      typeof menu.hidePopover === 'function'
+    ) {
       menu.hidePopover();
+    }
+  }
+
+  toggleColorScheme(): void {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    const systemPrefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const systemScheme = systemPrefersDark ? 'dark' : 'light';
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem(COLOR_SCHEME_KEY);
+    } catch {
+      stored = null;
+    }
+
+    const rendered = stored === 'dark' || stored === 'light' ? stored : systemScheme;
+    const target = rendered === 'dark' ? 'light' : 'dark';
+
+    try {
+      if (target === systemScheme) {
+        localStorage.removeItem(COLOR_SCHEME_KEY);
+        this.aplicarMetaColorScheme(null);
+      } else {
+        localStorage.setItem(COLOR_SCHEME_KEY, target);
+        this.aplicarMetaColorScheme(target);
+      }
+    } catch {
+      this.aplicarMetaColorScheme(target);
+    }
+  }
+
+  private aplicarMetaColorScheme(valor: string | null): void {
+    const meta = document.querySelector<HTMLMetaElement>('meta[name="color-scheme"]');
+    if (meta) {
+      meta.content = valor === 'dark' || valor === 'light' ? valor : 'light dark';
     }
   }
 }

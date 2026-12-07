@@ -5,9 +5,11 @@
  * - Enfoca el primer campo invalido al fallar el submit.
  */
 export function sincronizarValidacionFormulario(form: HTMLFormElement): boolean {
-  const controls = Array.from(form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
-    'input, select, textarea'
-  ));
+  const controls = Array.from(
+    form.querySelectorAll<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>(
+      'input, select, textarea',
+    ),
+  );
   let firstInvalid: HTMLElement | null = null;
   let allValid = true;
 

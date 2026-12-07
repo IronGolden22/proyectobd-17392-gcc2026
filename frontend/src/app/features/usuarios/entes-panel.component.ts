@@ -7,8 +7,15 @@ import { CuentaResumen, EntePublico, extraerMensajeError } from '../../core/mode
   selector: 'app-entes-panel',
   imports: [FormsModule],
   template: `
-    <h2 style="margin-block: 0 0.35rem">Entes Públicos y Fundaciones Patrimoniales (HU-06, RE-16)</h2>
-    <p class="muted" style="margin-block: 0 1rem">Instituciones con RIF gubernamental (<span class="mono">G-</span>), denominación única y nivel de competencia.</p>
+    <div class="panel-header">
+      <div>
+        <h2>Entes Públicos y Fundaciones Patrimoniales (HU-06, RE-16)</h2>
+        <p class="muted">
+          Instituciones con RIF gubernamental (<span class="mono">G-</span>), denominación única y
+          nivel de competencia.
+        </p>
+      </div>
+    </div>
 
     <search>
       <form class="filter-bar" (submit)="buscar($event)">
@@ -23,13 +30,21 @@ import { CuentaResumen, EntePublico, extraerMensajeError } from '../../core/mode
         </div>
         <div class="field">
           <label for="fe-q">RIF o Denominación</label>
-          <input id="fe-q" name="q" type="text" [(ngModel)]="q" placeholder="Ej. Patrimonio, G-200..." />
+          <input
+            id="fe-q"
+            name="q"
+            type="text"
+            [(ngModel)]="q"
+            placeholder="Ej. Patrimonio, G-200…"
+          />
         </div>
         <button type="submit" class="btn btn-primary">Filtrar</button>
       </form>
     </search>
 
-    @if (error()) { <div class="alert alert-error">{{ error() }}</div> }
+    @if (error()) {
+      <div class="alert alert-error" role="alert">{{ error() }}</div>
+    }
 
     <div class="table-wrapper" tabindex="0" role="region" aria-label="Entes públicos">
       <table>
@@ -46,19 +61,38 @@ import { CuentaResumen, EntePublico, extraerMensajeError } from '../../core/mode
         <tbody>
           @for (e of entes(); track e.rifGubernamental) {
             <tr>
-              <th>{{ e.rifGubernamental }}</th>
-              <td data-label="Denominación"><strong>{{ e.denominacionOficial }}</strong></td>
-              <td data-label="Competencia"><span class="badge badge-neutral">{{ e.nivelCompetencia }}</span></td>
-              <td data-label="Enlace / Decreto">{{ e.funcionarioEnlace }}<div class="muted">{{ e.decretoAdscripcion }}</div></td>
+              <th>
+                <span class="mono">{{ e.rifGubernamental }}</span>
+              </th>
+              <td data-label="Denominación">
+                <strong>{{ e.denominacionOficial }}</strong>
+              </td>
+              <td data-label="Competencia">
+                <span class="badge badge-neutral">{{ e.nivelCompetencia }}</span>
+              </td>
+              <td data-label="Enlace / Decreto">
+                {{ e.funcionarioEnlace }}
+                <div class="muted">{{ e.decretoAdscripcion }}</div>
+              </td>
               <td data-label="Estado">
-                <span class="badge" [class.badge-activa]="e.estadoCuenta === 'activa'" [class.badge-suspendida]="e.estadoCuenta === 'suspendida'" [class.badge-bloqueada]="e.estadoCuenta === 'bloqueada'">{{ e.estadoCuenta }}</span>
+                <span
+                  class="badge"
+                  [class.badge-activa]="e.estadoCuenta === 'activa'"
+                  [class.badge-suspendida]="e.estadoCuenta === 'suspendida'"
+                  [class.badge-bloqueada]="e.estadoCuenta === 'bloqueada'"
+                  >{{ e.estadoCuenta }}</span
+                >
               </td>
               <td data-label="Acción">
-                <button type="button" class="btn btn-sm" (click)="solicitarContacto(e)">Contacto (HU-08)</button>
+                <button type="button" class="btn btn-sm" (click)="solicitarContacto(e)">
+                  Contacto (HU-08)
+                </button>
               </td>
             </tr>
           } @empty {
-            <tr><td colspan="6" class="muted">No hay entes públicos coincidentes.</td></tr>
+            <tr>
+              <td colspan="6" class="empty-cell">No hay entes públicos coincidentes.</td>
+            </tr>
           }
         </tbody>
       </table>
@@ -74,9 +108,14 @@ export class EntesPanelComponent implements OnInit {
   nivel = '';
   q = '';
 
-  ngOnInit(): void { this.cargar(); }
+  ngOnInit(): void {
+    this.cargar();
+  }
 
-  buscar(ev: Event): void { ev.preventDefault(); this.cargar(); }
+  buscar(ev: Event): void {
+    ev.preventDefault();
+    this.cargar();
+  }
 
   cargar(): void {
     this.error.set(null);

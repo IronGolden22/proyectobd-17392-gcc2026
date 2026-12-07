@@ -59,14 +59,26 @@ export class ApiService {
     return this.http.post<VisitantePerfil>(`${API_BASE}/visitantes`, req);
   }
 
-  actualizarPerfilVisitante(cedula: string, req: VisitanteActualizacionRequest): Observable<VisitantePerfil> {
-    return this.http.put<VisitantePerfil>(`${API_BASE}/visitantes/${encodeURIComponent(cedula)}`, req);
+  actualizarPerfilVisitante(
+    cedula: string,
+    req: VisitanteActualizacionRequest,
+  ): Observable<VisitantePerfil> {
+    return this.http.put<VisitantePerfil>(
+      `${API_BASE}/visitantes/${encodeURIComponent(cedula)}`,
+      req,
+    );
   }
 
-  actualizarAccesibilidadVisitante(cedula: string, accesibilidades: string[]): Observable<VisitantePerfil> {
-    return this.http.put<VisitantePerfil>(`${API_BASE}/visitantes/${encodeURIComponent(cedula)}/accesibilidad`, {
-      accesibilidades,
-    });
+  actualizarAccesibilidadVisitante(
+    cedula: string,
+    accesibilidades: string[],
+  ): Observable<VisitantePerfil> {
+    return this.http.put<VisitantePerfil>(
+      `${API_BASE}/visitantes/${encodeURIComponent(cedula)}/accesibilidad`,
+      {
+        accesibilidades,
+      },
+    );
   }
 
   // HU-03 / HU-04 Guias
@@ -94,17 +106,21 @@ export class ApiService {
     return this.http.post<Guia>(`${API_BASE}/guias`, req);
   }
 
-  parametrizarGuia(nroRtn: string, codLicencia: string, req: GuiaParametrizacionRequest): Observable<Guia> {
+  parametrizarGuia(
+    nroRtn: string,
+    codLicencia: string,
+    req: GuiaParametrizacionRequest,
+  ): Observable<Guia> {
     return this.http.put<Guia>(
       `${API_BASE}/guias/${encodeURIComponent(nroRtn)}/${encodeURIComponent(codLicencia)}/parametrizacion`,
-      req
+      req,
     );
   }
 
   asignarRutaGuia(nroRtn: string, codLicencia: string, ruta: RutaAsignada): Observable<Guia> {
     return this.http.post<Guia>(
       `${API_BASE}/guias/${encodeURIComponent(nroRtn)}/${encodeURIComponent(codLicencia)}/rutas`,
-      ruta
+      ruta,
     );
   }
 
@@ -115,7 +131,7 @@ export class ApiService {
       .set('nombreRuta', ruta.nombreRuta);
     return this.http.delete<Guia>(
       `${API_BASE}/guias/${encodeURIComponent(nroRtn)}/${encodeURIComponent(codLicencia)}/rutas`,
-      { params }
+      { params },
     );
   }
 
@@ -144,7 +160,11 @@ export class ApiService {
   }
 
   // HU-07 / HU-08 Cuentas y Contacto
-  listarCuentas(tipoActor?: string, estadoCuenta?: string, q?: string): Observable<CuentaResumen[]> {
+  listarCuentas(
+    tipoActor?: string,
+    estadoCuenta?: string,
+    q?: string,
+  ): Observable<CuentaResumen[]> {
     let params = new HttpParams();
     if (tipoActor) params = params.set('tipoActor', tipoActor);
     if (estadoCuenta) params = params.set('estadoCuenta', estadoCuenta);
@@ -208,7 +228,7 @@ export class ApiService {
     estado: string,
     municipio: string,
     parroquia: string,
-    nombreHito: string
+    nombreHito: string,
   ): Observable<HitoFichaIntegral> {
     const params = new HttpParams()
       .set('estado', estado)
@@ -232,7 +252,7 @@ export class ApiService {
     alt1: number,
     lat2: number,
     lon2: number,
-    alt2: number
+    alt2: number,
   ): Observable<Distancia3d> {
     const params = new HttpParams()
       .set('lat1', lat1)
@@ -248,7 +268,7 @@ export class ApiService {
     latitud: number,
     longitud: number,
     altitudMsnm: number,
-    radioMaxM: number
+    radioMaxM: number,
   ): Observable<HitoCercano3d[]> {
     const params = new HttpParams()
       .set('latitud', latitud)
@@ -278,7 +298,8 @@ export class ApiService {
     if (paramsInput.nombreHito) params = params.set('nombreHito', paramsInput.nombreHito);
     if (paramsInput.latitud != null) params = params.set('latitud', paramsInput.latitud);
     if (paramsInput.longitud != null) params = params.set('longitud', paramsInput.longitud);
-    if (paramsInput.altitudMsnm != null) params = params.set('altitudMsnm', paramsInput.altitudMsnm);
+    if (paramsInput.altitudMsnm != null)
+      params = params.set('altitudMsnm', paramsInput.altitudMsnm);
     return this.http.get<ValidacionUnicidadHito>(`${API_BASE}/hitos/validar-unicidad`, { params });
   }
 }

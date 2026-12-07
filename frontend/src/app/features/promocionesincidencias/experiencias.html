@@ -1,0 +1,163 @@
+@if (actor()?.tipo === "VISITANTE" || actor()?.tipo === "GUIA_TURISTICO") {
+  <nav class="acceso-incidencias" aria-label="Seguridad en ruta"><a routerLink="/incidencias">Reportar incidencia</a></nav>
+}
+<main>
+  <header>
+    <div><p class="marca">Rutas Venezuela</p><h1>Experiencias promocionales</h1></div>
+    @if (actor(); as usuario) {
+      <div class="acciones"><span>{{ usuario.nombreMostrar }}</span>
+        <button type="button" (click)="salir()" [disabled]="enviando()">Cerrar sesión</button>
+      </div>
+    }
+  </header>
+
+  @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+  @if (aviso()) { <p role="status">{{ aviso() }}</p> }
+
+  @if (!actor()) {
+    <form class="panel" [formGroup]="login" (ngSubmit)="entrar()">
+      <h2>Iniciar sesión</h2>
+      <div class="campos">
+        <label>Identificador <input formControlName="identificador" autocomplete="username" required></label>
+        <label>Contraseña <input type="password" formControlName="contrasena" autocomplete="current-password" required></label>
+        <label>Licencia de guía <input formControlName="codigoLicencia"></label>
+      </div>
+      <button class="principal" [disabled]="enviando()">Entrar</button>
+    </form>
+  } @else {
+    <section class="panel" aria-label="Listado de experiencias">
+      <form class="acciones" [formGroup]="filtros" (ngSubmit)="buscar()">
+        <label>Buscar por experiencia, descripción o ruta
+          <input type="search" formControlName="q" maxlength="200">
+        </label>
+        <label>Filas por página
+          <select formControlName="size" (change)="buscar()">
+            <option [ngValue]="5">5</option><option [ngValue]="20">20</option><option [ngValue]="50">50</option>
+          </select>
+        </label>
+        @if (puedeCrear()) {
+          <label class="casilla"><input type="checkbox" formControlName="mias" (change)="buscar()"> Mis experiencias</label>
+        }
+        <button>Buscar</button>
+        @if (puedeCrear()) {
+          <button type="button" class="principal" (click)="nuevo()" [disabled]="enviando()">Nueva experiencia</button>
+        }
+      </form>
+      @if (cargando()) { <p role="status">Cargando experiencias…</p> }
+      @if (pagina(); as datos) {
+        @if (!datos.items.length && !cargando()) { <p>No hay experiencias para esta búsqueda.</p> }
+        <div class="tabla">
+          <table>
+            <caption>Experiencias encontradas ({{ datos.totalElements }})</caption>
+            <thead><tr>
+              @for (col of campos; track col.campo) {
+                <th scope="col" [attr.aria-sort]="orden().campo === col.campo
+                  ? (orden().sentido === 'asc' ? 'ascending' : 'descending') : 'none'">
+                  <button type="button" (click)="ordenar(col.campo)">{{ col.etiqueta }}
+                    @if (orden().campo === col.campo) { <span aria-hidden="true">{{ orden().sentido === 'asc' ? '↑' : '↓' }}</span> }
+                  </button>
+                </th>
+              }
+            </tr></thead>
+            <tbody>
+              @for (exp of datos.items; track exp.clave.titulo + '|' + exp.clave.fechaActivacion) {
+                <tr>
+                  <th scope="row"><button class="enlace" (click)="abrir(exp.clave)" [disabled]="enviando()">{{ exp.clave.titulo }}</button></th>
+                  <td>{{ exp.ruta.nombreRuta }}</td><td>{{ exp.clave.fechaActivacion }}</td><td>{{ exp.fechaVencimiento }}</td>
+                  <td>{{ exp.precioBase }}</td><td>{{ exp.porcentaje }} %</td><td>{{ exp.cupo }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <nav class="acciones" aria-label="Páginas de experiencias">
+          <button (click)="buscar(datos.page - 1)" [disabled]="!datos.page || cargando()">Anterior</button>
+          <span>Página {{ datos.page + 1 }}</span>
+          <button (click)="buscar(datos.page + 1)" [disabled]="(datos.page + 1) * datos.size >= datos.totalElements || cargando()">Siguiente</button>
+        </nav>
+      }
+    </section>
+
+    @if (detalle(); as exp) {
+      <section class="panel" aria-label="Detalle">
+        <h2>{{ exp.clave.titulo }}</h2>
+        <p>{{ exp.descripcion }}</p>
+        <dl class="campos">
+          <div><dt>Oferta</dt><dd>{{ exp.ofertable ? 'Disponible' : 'Fuera de oferta' }}</dd></div>
+          <div><dt>Vigencia</dt><dd>{{ exp.clave.fechaActivacion }} a {{ exp.fechaVencimiento }}</dd></div>
+          <div><dt>Precio por grupo</dt><dd>{{ exp.precioBase }} Bs</dd></div>
+          <div><dt>Cupo y descuento</dt><dd>{{ exp.cupo }} personas · {{ exp.porcentaje }} %</dd></div>
+          <div><dt>Ruta</dt><dd>{{ exp.ruta.nombreRuta }} · {{ exp.ruta.municipioOrigen }}, {{ exp.ruta.estadoOrigen }}</dd></div>
+          <div><dt>Comercio y guía</dt><dd>{{ exp.rifComercio }} · {{ exp.guia.nroRtn }} / {{ exp.guia.codLicencia }}</dd></div>
+          @if (exp.gestionable) { <div><dt>Código promocional</dt><dd>{{ exp.codigo ?? 'Sin código' }}</dd></div> }
+        </dl>
+        <h3>Hitos incluidos</h3>
+        <ul>
+          @for (hito of exp.hitos; track $index) {
+            <li>{{ hito.nombreHito }} · {{ hito.parroquia }}, {{ hito.municipio }}, {{ hito.estado }}</li>
+          }
+        </ul>
+        @if (actor()?.tipo === 'VISITANTE' && exp.ofertable) {
+          <app-cotizacion [clave]="exp.clave" [vencimiento]="exp.fechaVencimiento" [cupo]="exp.cupo" />
+        }
+        <div class="acciones">
+          <button (click)="detalle.set(null)">Cerrar detalle</button>
+          @if (exp.gestionable) {
+            <button class="principal" (click)="editar(exp)" [disabled]="enviando()">Editar</button>
+            <button class="peligro" (click)="eliminar(exp)" [disabled]="enviando()">Eliminar</button>
+          }
+        </div>
+      </section>
+    }
+
+    @if (formularioVisible()) {
+      <form class="panel" [formGroup]="formulario" (ngSubmit)="guardar()">
+        <h2>{{ claveEdicion() ? 'Editar experiencia' : 'Nueva experiencia' }}</h2>
+        <div class="campos" formGroupName="clave">
+          <label>Título <input formControlName="titulo" maxlength="150" [readonly]="!!claveEdicion()" required></label>
+          <label>Activación <input type="date" formControlName="fechaActivacion" [readonly]="!!claveEdicion()" required></label>
+        </div>
+        <label>Descripción <textarea formControlName="descripcion" maxlength="10000" required></textarea></label>
+        <div class="campos">
+          <label>Vencimiento <input type="date" formControlName="fechaVencimiento" required></label>
+          <label>Precio por grupo (Bs) <input inputmode="decimal" formControlName="precioBase" required></label>
+          <label>Descuento (%) <input inputmode="decimal" formControlName="porcentaje" required></label>
+          <label>Cupo máximo <input type="number" formControlName="cupo" min="1" step="1" required></label>
+          <label>Código opcional <input formControlName="codigo" maxlength="40"></label>
+          <label>RIF del comercio <input formControlName="rifComercio" maxlength="20" [readonly]="!!claveEdicion() || actor()?.tipo === 'COMERCIO_ALIADO'" required></label>
+        </div>
+        <app-selector-promocion tipo="ruta" (elegido)="elegirRuta($event)" />
+        <fieldset formGroupName="guia" class="campos">
+          <legend>Guía director</legend>
+          <label>RTN <input formControlName="nroRtn" [readonly]="actor()?.tipo === 'GUIA_TURISTICO'" required></label>
+          <label>Licencia <input formControlName="codLicencia" [readonly]="actor()?.tipo === 'GUIA_TURISTICO'" required></label>
+        </fieldset>
+        <fieldset formGroupName="ruta" class="campos">
+          <legend>Ruta del itinerario</legend>
+          <label>Estado de origen <input formControlName="estadoOrigen" required></label>
+          <label>Municipio de origen <input formControlName="municipioOrigen" required></label>
+          <label>Nombre de la ruta <input formControlName="nombreRuta" required></label>
+        </fieldset>
+        <div formArrayName="hitos">
+          @for (hito of formulario.controls.hitos.controls; track hito; let i = $index) {
+            <fieldset [formGroupName]="i" class="campos">
+              <legend>Hito incluido {{ i + 1 }}</legend>
+              <label>Estado <input formControlName="estado" required></label>
+              <label>Municipio <input formControlName="municipio" required></label>
+              <label>Parroquia <input formControlName="parroquia" required></label>
+              <label>Nombre del hito <input formControlName="nombreHito" required></label>
+              <app-selector-promocion tipo="hito" [ruta]="rutaSeleccionada()" (elegido)="elegirHito(i, $event)" />
+              <button type="button" (click)="quitarHito(i)" [disabled]="formulario.controls.hitos.length === 1">Quitar hito</button>
+            </fieldset>
+          }
+        </div>
+        <div class="acciones">
+          <button type="button" (click)="agregarHito()">Añadir hito</button>
+          <button type="button" (click)="cerrarFormulario()">Cancelar</button>
+          <button class="principal" [disabled]="enviando()">Guardar experiencia</button>
+        </div>
+        @if (error()) { <p class="error">{{ error() }}</p> }
+      </form>
+    }
+  }
+</main>

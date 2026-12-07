@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/03_functions/04_fn_distancia_3d_hitos.sql
+-- Archivo:  database/03_functions/ga_04_fn_distancia_3d_hitos.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Cálculo matemático tridimensional (Haversine + desnivel vertical)
 --           usando exclusivamente tipos numéricos primitivos sin extensiones

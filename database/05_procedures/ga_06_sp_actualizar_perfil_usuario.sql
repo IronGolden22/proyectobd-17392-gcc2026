@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/06_sp_actualizar_perfil_usuario.sql
+-- Archivo:  database/05_procedures/ga_06_sp_actualizar_perfil_usuario.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Actualización de contacto, contraseña, teléfono de emergencia y
 --           accesibilidad de los actores del sistema (HU-02, HU-08).

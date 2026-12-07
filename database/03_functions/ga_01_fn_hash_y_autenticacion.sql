@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/03_functions/01_fn_hash_y_autenticacion.sql
+-- Archivo:  database/03_functions/ga_01_fn_hash_y_autenticacion.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Hashing SHA-256 nativo y autenticación unificada multi-actor
 --           (Visitante, Guía, Comercio Aliado, Ente Público) con control de

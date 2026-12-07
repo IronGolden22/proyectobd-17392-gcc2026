@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/02_constraints/03_chk_dominio_hitos_territorial.sql
+-- Archivo:  database/02_constraints/ga_03_chk_dominio_hitos_territorial.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Restricciones de dominio, unicidad local y 3D para jerarquía
 --           territorial e hitos (HU-09 a HU-14, RE-01, RE-02, RE-03).

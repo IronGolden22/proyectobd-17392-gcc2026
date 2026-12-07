@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/07_sp_registrar_territorio.sql
+-- Archivo:  database/05_procedures/ga_07_sp_registrar_territorio.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Registro atómico e idempotente de la jerarquía político-territorial
 --           Estado -> Municipio -> Parroquia cumpliendo RM-01 y RM-02 (HU-09).

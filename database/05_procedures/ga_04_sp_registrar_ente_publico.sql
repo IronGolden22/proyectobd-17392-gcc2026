@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/04_sp_registrar_ente_publico.sql
+-- Archivo:  database/05_procedures/ga_04_sp_registrar_ente_publico.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Registro de ente público o fundación patrimonial con RIF
 --           gubernamental y denominación oficial única (HU-06, RE-16).

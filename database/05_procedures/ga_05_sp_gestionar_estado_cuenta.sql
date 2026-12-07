@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/05_sp_gestionar_estado_cuenta.sql
+-- Archivo:  database/05_procedures/ga_05_sp_gestionar_estado_cuenta.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Activación, suspensión o bloqueo de cuentas de usuario por el
 --           administrador del sistema (HU-07).

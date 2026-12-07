@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/04_triggers/03_trg_completitud_territorial_rm01_rm02.sql
+-- Archivo:  database/04_triggers/ga_03_trg_completitud_territorial_rm01_rm02.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Triggers diferibles (DEFERRABLE INITIALLY DEFERRED) para garantizar
 --           participación total de ESTADO en MUNICIPIO (RM-01) y de MUNICIPIO

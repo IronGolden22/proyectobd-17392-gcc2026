@@ -701,7 +701,7 @@ ALTER TABLE reporte_incidencia
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/02_constraints/02_chk_dominio_usuarios_perfiles.sql
+-- Archivo:  database/02_constraints/ga_02_chk_dominio_usuarios_perfiles.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Restricciones de dominio y unicidad para actores y perfiles
 --           (HU-01 a HU-08, RE-14, RE-15, RE-16).
@@ -810,7 +810,7 @@ ALTER TABLE ente_publico
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/02_constraints/03_chk_dominio_hitos_territorial.sql
+-- Archivo:  database/02_constraints/ga_03_chk_dominio_hitos_territorial.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Restricciones de dominio, unicidad local y 3D para jerarquía
 --           territorial e hitos (HU-09 a HU-14, RE-01, RE-02, RE-03).
@@ -1011,7 +1011,7 @@ ALTER TABLE credencial_acceso
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/03_functions/01_fn_hash_y_autenticacion.sql
+-- Archivo:  database/03_functions/ga_01_fn_hash_y_autenticacion.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Hashing SHA-256 nativo y autenticación unificada multi-actor
 --           (Visitante, Guía, Comercio Aliado, Ente Público) con control de
@@ -1169,7 +1169,7 @@ $$;
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/03_functions/02_fn_consultar_perfil_usuario.sql
+-- Archivo:  database/03_functions/ga_02_fn_consultar_perfil_usuario.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Consulta de perfil de visitante con accesibilidad (HU-01, HU-02,
 --           HU-08) y búsqueda/filtrado de guías turísticos por idiomas,
@@ -1315,7 +1315,7 @@ $$;
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/03_functions/03_fn_jerarquia_territorial.sql
+-- Archivo:  database/03_functions/ga_03_fn_jerarquia_territorial.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Consulta estructurada de la jerarquía político-territorial
 --           Estado -> Municipio -> Parroquia y conteo de hitos (HU-09).
@@ -1365,7 +1365,7 @@ $$;
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/03_functions/04_fn_distancia_3d_hitos.sql
+-- Archivo:  database/03_functions/ga_04_fn_distancia_3d_hitos.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Cálculo matemático tridimensional (Haversine + desnivel vertical)
 --           usando exclusivamente tipos numéricos primitivos sin extensiones
@@ -1456,7 +1456,7 @@ $$;
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/03_functions/05_fn_ficha_integral_hito.sql
+-- Archivo:  database/03_functions/ga_05_fn_ficha_integral_hito.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Consulta de la ficha integral del hito (historia, categorías,
 --           horarios, cronograma de eventos, RA y rutas) y catálogo filtrado
@@ -1624,7 +1624,7 @@ $$;
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/04_triggers/01_trg_normalizar_y_hash_usuarios.sql
+-- Archivo:  database/04_triggers/ga_01_trg_normalizar_y_hash_usuarios.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Normalización de identificadores/correos, hashing automático SHA-256
 --           de contraseñas y protección contra edición de cuentas bloqueadas
@@ -1722,7 +1722,7 @@ CREATE TRIGGER ga_trg_ente_preparar
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/04_triggers/02_trg_disyuncion_usuarios_rm12.sql
+-- Archivo:  database/04_triggers/ga_02_trg_disyuncion_usuarios_rm12.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Disyunción de claves naturales entre las subclases de USUARIO
 --           (RM-12: Visitante, Guía Turístico, Comercio Aliado y Ente Público).
@@ -1798,7 +1798,7 @@ CREATE TRIGGER ga_trg_rm12_disyuncion_ente
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/04_triggers/03_trg_completitud_territorial_rm01_rm02.sql
+-- Archivo:  database/04_triggers/ga_03_trg_completitud_territorial_rm01_rm02.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Triggers diferibles (DEFERRABLE INITIALLY DEFERRED) para garantizar
 --           participación total de ESTADO en MUNICIPIO (RM-01) y de MUNICIPIO
@@ -1889,7 +1889,7 @@ CREATE CONSTRAINT TRIGGER ga_trg_rm02_parroquia_minima
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/04_triggers/04_trg_guia_acompana_ruta_rm13.sql
+-- Archivo:  database/04_triggers/ga_04_trg_guia_acompana_ruta_rm13.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Trigger diferible (DEFERRABLE INITIALLY DEFERRED) que garantiza que
 --           todo guía turístico cuente con al menos una ruta asignada en
@@ -1942,7 +1942,7 @@ CREATE CONSTRAINT TRIGGER ga_trg_rm13_acompana_ruta_minimo
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/04_triggers/05_trg_coherencia_hito_acceso_estado.sql
+-- Archivo:  database/04_triggers/ga_05_trg_coherencia_hito_acceso_estado.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Validación de limpieza textual, unicidad local (HU-12), bloqueo
 --           de reapertura tras cierre permanente (HU-10), obligatoriedad de
@@ -2079,7 +2079,7 @@ CREATE CONSTRAINT TRIGGER ga_trg_horario_hito_coherencia
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/01_sp_registrar_visitante.sql
+-- Archivo:  database/05_procedures/ga_01_sp_registrar_visitante.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Registro transaccional de visitante y sus requerimientos de
 --           accesibilidad física o sensorial (HU-01, HU-02).
@@ -2144,7 +2144,7 @@ $$;
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/02_sp_registrar_guia_turistico.sql
+-- Archivo:  database/05_procedures/ga_02_sp_registrar_guia_turistico.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Registro de guía/baqueano comunitario con especialidades, idiomas
 --           y ruta inicial (HU-03, RM-13) y parametrización de idiomas y
@@ -2306,7 +2306,7 @@ $$;
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/03_sp_registrar_comercio_aliado.sql
+-- Archivo:  database/05_procedures/ga_03_sp_registrar_comercio_aliado.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Registro de comercio aliado con RIF jurídico y razón social única
 --           (HU-05, RE-15).
@@ -2360,7 +2360,7 @@ $$;
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/04_sp_registrar_ente_publico.sql
+-- Archivo:  database/05_procedures/ga_04_sp_registrar_ente_publico.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Registro de ente público o fundación patrimonial con RIF
 --           gubernamental y denominación oficial única (HU-06, RE-16).
@@ -2408,7 +2408,7 @@ $$;
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/05_sp_gestionar_estado_cuenta.sql
+-- Archivo:  database/05_procedures/ga_05_sp_gestionar_estado_cuenta.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Activación, suspensión o bloqueo de cuentas de usuario por el
 --           administrador del sistema (HU-07).
@@ -2477,7 +2477,7 @@ $$;
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/06_sp_actualizar_perfil_usuario.sql
+-- Archivo:  database/05_procedures/ga_06_sp_actualizar_perfil_usuario.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Actualización de contacto, contraseña, teléfono de emergencia y
 --           accesibilidad de los actores del sistema (HU-02, HU-08).
@@ -2586,7 +2586,7 @@ $$;
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/07_sp_registrar_territorio.sql
+-- Archivo:  database/05_procedures/ga_07_sp_registrar_territorio.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Registro atómico e idempotente de la jerarquía político-territorial
 --           Estado -> Municipio -> Parroquia cumpliendo RM-01 y RM-02 (HU-09).
@@ -2620,7 +2620,7 @@ $$;
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/08_sp_registrar_y_actualizar_hito.sql
+-- Archivo:  database/05_procedures/ga_08_sp_registrar_y_actualizar_hito.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Registro integral de hitos en coordenadas 3D con categorías,
 --           horarios y cronograma de eventos (HU-10 a HU-14), más

@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/03_functions/02_fn_consultar_perfil_usuario.sql
+-- Archivo:  database/03_functions/ga_02_fn_consultar_perfil_usuario.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Consulta de perfil de visitante con accesibilidad (HU-01, HU-02,
 --           HU-08) y búsqueda/filtrado de guías turísticos por idiomas,

@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/04_triggers/04_trg_guia_acompana_ruta_rm13.sql
+-- Archivo:  database/04_triggers/ga_04_trg_guia_acompana_ruta_rm13.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Trigger diferible (DEFERRABLE INITIALLY DEFERRED) que garantiza que
 --           todo guía turístico cuente con al menos una ruta asignada en

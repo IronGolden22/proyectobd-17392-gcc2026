@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/03_sp_registrar_comercio_aliado.sql
+-- Archivo:  database/05_procedures/ga_03_sp_registrar_comercio_aliado.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Registro de comercio aliado con RIF jurídico y razón social única
 --           (HU-05, RE-15).

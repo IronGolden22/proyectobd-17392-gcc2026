@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/08_sp_registrar_y_actualizar_hito.sql
+-- Archivo:  database/05_procedures/ga_08_sp_registrar_y_actualizar_hito.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Registro integral de hitos en coordenadas 3D con categorías,
 --           horarios y cronograma de eventos (HU-10 a HU-14), más

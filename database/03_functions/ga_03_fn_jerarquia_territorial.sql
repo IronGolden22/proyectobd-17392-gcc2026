@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/03_functions/03_fn_jerarquia_territorial.sql
+-- Archivo:  database/03_functions/ga_03_fn_jerarquia_territorial.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Consulta estructurada de la jerarquía político-territorial
 --           Estado -> Municipio -> Parroquia y conteo de hitos (HU-09).

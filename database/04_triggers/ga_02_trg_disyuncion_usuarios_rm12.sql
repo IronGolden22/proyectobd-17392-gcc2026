@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/04_triggers/02_trg_disyuncion_usuarios_rm12.sql
+-- Archivo:  database/04_triggers/ga_02_trg_disyuncion_usuarios_rm12.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Disyunción de claves naturales entre las subclases de USUARIO
 --           (RM-12: Visitante, Guía Turístico, Comercio Aliado y Ente Público).

@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/04_triggers/01_trg_normalizar_y_hash_usuarios.sql
+-- Archivo:  database/04_triggers/ga_01_trg_normalizar_y_hash_usuarios.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Normalización de identificadores/correos, hashing automático SHA-256
 --           de contraseñas y protección contra edición de cuentas bloqueadas

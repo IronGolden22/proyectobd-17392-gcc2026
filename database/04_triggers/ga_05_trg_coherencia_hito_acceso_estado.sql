@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/04_triggers/05_trg_coherencia_hito_acceso_estado.sql
+-- Archivo:  database/04_triggers/ga_05_trg_coherencia_hito_acceso_estado.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Validación de limpieza textual, unicidad local (HU-12), bloqueo
 --           de reapertura tras cierre permanente (HU-10), obligatoriedad de

@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/02_constraints/02_chk_dominio_usuarios_perfiles.sql
+-- Archivo:  database/02_constraints/ga_02_chk_dominio_usuarios_perfiles.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Restricciones de dominio y unicidad para actores y perfiles
 --           (HU-01 a HU-08, RE-14, RE-15, RE-16).

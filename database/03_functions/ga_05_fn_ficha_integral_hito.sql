@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/03_functions/05_fn_ficha_integral_hito.sql
+-- Archivo:  database/03_functions/ga_05_fn_ficha_integral_hito.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Consulta de la ficha integral del hito (historia, categorías,
 --           horarios, cronograma de eventos, RA y rutas) y catálogo filtrado

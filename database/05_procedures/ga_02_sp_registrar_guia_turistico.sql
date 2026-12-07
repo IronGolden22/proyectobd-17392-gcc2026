@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/02_sp_registrar_guia_turistico.sql
+-- Archivo:  database/05_procedures/ga_02_sp_registrar_guia_turistico.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Registro de guía/baqueano comunitario con especialidades, idiomas
 --           y ruta inicial (HU-03, RM-13) y parametrización de idiomas y

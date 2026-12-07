@@ -1,6 +1,6 @@
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
--- Archivo:  database/05_procedures/01_sp_registrar_visitante.sql
+-- Archivo:  database/05_procedures/ga_01_sp_registrar_visitante.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Registro transaccional de visitante y sus requerimientos de
 --           accesibilidad física o sensorial (HU-01, HU-02).

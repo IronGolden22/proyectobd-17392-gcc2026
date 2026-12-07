@@ -1,0 +1,244 @@
+<main>
+  <header>
+    <p class="marca">Rutas Venezuela</p>
+    <h1>Rutas turísticas</h1>
+    @if (actor) {
+      <span>{{ actor.nombreMostrar }}</span>
+      <button type="button" [disabled]="cargando" (click)="cerrar()">Cerrar sesión</button>
+    } @else {
+      <details>
+        <summary>Iniciar sesión</summary>
+        <form [formGroup]="credenciales" (ngSubmit)="iniciar()">
+          <label>Identificador <input formControlName="identificador" autocomplete="username"></label>
+          <label>Contraseña <input type="password" formControlName="contrasena" autocomplete="current-password"></label>
+          <label>Licencia de guía <input formControlName="codigoLicencia"></label>
+          <button [disabled]="credenciales.invalid || cargando">Entrar</button>
+        </form>
+      </details>
+    }
+  </header>
+  @if (cargando) { <p role="status">Cargando…</p> }
+  @if (error) { <p role="alert">{{ error }}</p> }
+  @if (aviso) { <p role="status">{{ aviso }}</p> }
+
+  <section>
+    <nav aria-label="Tipo de ruta">
+      <button type="button" [attr.aria-pressed]="tipo === 'fijas'" [disabled]="cargando"
+        (click)="cambiarTipo('fijas')">Rutas fijas</button>
+      @if (actor?.tipo === 'VISITANTE') {
+        <button type="button" [attr.aria-pressed]="tipo === 'dinamicas'" [disabled]="cargando"
+          (click)="cambiarTipo('dinamicas')">Mis rutas dinámicas</button>
+      }
+    </nav>
+    <form [formGroup]="filtros" (ngSubmit)="cargar()">
+      <label>Buscar rutas <input type="search" formControlName="q" maxlength="150"></label>
+      <label>Estado <input formControlName="estado" maxlength="100"></label>
+      <label>Municipio <input formControlName="municipio" maxlength="100"></label>
+      <label>Categoría <input formControlName="categoria" maxlength="60"></label>
+      <button [disabled]="cargando">Buscar</button>
+      @if (puedeEditar) {
+        <button type="button" [disabled]="cargando" (click)="abrirFormulario()">Nueva ruta</button>
+      }
+    </form>
+    @if (lista; as pagina) {
+      @if (!pagina.items.length && !cargando) { <p>Sin rutas para esta búsqueda.</p> }
+      @if (pagina.items.length) {
+        <div class="tabla">
+          <table>
+            <thead><tr>
+              @for (col of campos; track col) {
+                <th scope="col" [attr.aria-sort]="campo === col ? (sentido === 'asc' ? 'ascending' : 'descending') : null">
+                  <button type="button" [disabled]="cargando" (click)="ordenar(col)">{{ columnas[col] }}</button>
+                </th>
+              }
+              <th scope="col">Ficha</th>
+            </tr></thead>
+            <tbody>
+              @for (ruta of pagina.items; track ruta.estadoOrigen + '/' + ruta.municipioOrigen + '/' + ruta.nombreRuta) {
+                <tr>
+                  @for (col of campos; track col) {
+                    <td>{{ col === 'disponible' ? (ruta.disponible ? 'Disponible' : 'No disponible') : ruta[col] }}</td>
+                  }
+                  <td><button type="button" [disabled]="cargando" (click)="ver(ruta)" [attr.aria-label]="'Ver ' + ruta.nombreRuta">Ver</button></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <nav aria-label="Paginación de rutas">
+        <button type="button" [disabled]="cargando || pagina.page === 0" (click)="cargar(pagina.page - 1)">Anterior</button>
+        <span>Página {{ pagina.page + 1 }} · {{ pagina.totalElements }} rutas</span>
+        <button type="button" [disabled]="cargando || (pagina.page + 1) * pagina.size >= pagina.totalElements"
+          (click)="cargar(pagina.page + 1)">Siguiente</button>
+      </nav>
+    }
+  </section>
+
+  @if (alta || editarClave) {
+    <section>
+      <h2>{{ alta ? 'Nueva ruta' : 'Editar ruta' }}</h2>
+      <form class="editor" [formGroup]="formulario" (ngSubmit)="guardar()">
+        <fieldset>
+          <legend>Datos de la ruta</legend>
+          @if (formulario.controls.origen.value; as origen) {
+            <span>{{ origen.municipioOrigen }} · {{ origen.estadoOrigen }}</span>
+          }
+          @if (alta) { <button type="button" [disabled]="cargando" (click)="seleccionar('origen')">Elegir municipio de origen</button> }
+          <label>Nombre <input formControlName="nombreRuta" maxlength="150" [readOnly]="!alta"></label>
+          <label>Duración (min) <input type="number" formControlName="duracionEstimada" min=".01" step=".01"></label>
+          <label>Mejor hora de inicio <input type="time" formControlName="mejorHoraInicio" step="1"></label>
+          <label>Dificultad
+            <select formControlName="nivelDificultad"><option>bajo</option><option>medio</option><option>alto</option></select>
+          </label>
+          <label>Categoría <input formControlName="categoriaTematica" maxlength="60"></label>
+          @if (tipo === 'fijas') {
+            <label>Fecha de curaduría <input type="date" formControlName="fechaCuraduria"></label>
+            <label>Reseña del experto <textarea formControlName="resenaExperto" maxlength="10000"></textarea></label>
+          } @else {
+            <label>Modo preferido
+              <select formControlName="preferenciaTransporte">
+                @for (modo of modos; track modo) { <option>{{ modo }}</option> }
+              </select>
+            </label>
+          }
+        </fieldset>
+
+        <div formArrayName="pasos">
+          @for (paso of pasos.controls; track paso; let i = $index) {
+            <fieldset [formGroupName]="i">
+              <legend>Paso {{ i + 1 }}</legend>
+              <button type="button" [disabled]="cargando" (click)="seleccionar('via', paso)">
+                {{ paso.controls.codigoVia.value || 'Elegir vía' }}
+              </button>
+              <button type="button" [disabled]="cargando" (click)="seleccionar('punto', paso)">Elegir hito o parada</button>
+              @if (paso.controls.hito.value; as hito) {
+                <span>{{ hito.nombreHito }}</span>
+                <button type="button" [disabled]="cargando" (click)="paso.controls.hito.setValue(null)">Quitar hito</button>
+              }
+              @if (paso.controls.codigoTerminal.value; as terminal) {
+                <span>{{ terminal }}</span>
+                <button type="button" [disabled]="cargando" (click)="paso.controls.codigoTerminal.setValue(null)">Quitar parada</button>
+              }
+              <label>Estancia (min) <input type="number" formControlName="tiempoEstanciaMin" min="0" step=".01"></label>
+              <button type="button" [disabled]="cargando || i === 0" (click)="mover(i, i - 1)">Subir</button>
+              <button type="button" [disabled]="cargando || i + 1 === pasos.length" (click)="mover(i, i + 1)">Bajar</button>
+              <button type="button" [disabled]="cargando || pasos.length === 1" (click)="quitarPaso(i)">Quitar paso</button>
+            </fieldset>
+          }
+        </div>
+        <div>
+          <button type="button" [disabled]="cargando || pasos.length >= 100" (click)="agregarPaso()">Añadir paso</button>
+          <button [disabled]="formulario.invalid || cargando">Guardar ruta</button>
+          <button type="button" [disabled]="cargando" (click)="cancelar()">Cancelar</button>
+        </div>
+      </form>
+      @if (selector) {
+        <aside aria-label="Opciones del itinerario">
+          <form (submit)="$event.preventDefault(); cargarOpciones()">
+            <label>Buscar opción <input type="search" maxlength="150" [formControl]="qSelector"></label>
+            <button [disabled]="cargando">Buscar</button>
+            <button type="button" [disabled]="cargando" (click)="selector = undefined">Cerrar selector</button>
+          </form>
+          @if (opciones; as pagina) {
+            @if (!pagina.items.length && !cargando) { <p>Sin opciones para esta búsqueda.</p> }
+            <ul>
+              @for (opcion of pagina.items; track $index) {
+                <li><button type="button" [disabled]="cargando" (click)="elegir(opcion)">{{ opcion.etiqueta }}</button></li>
+              }
+            </ul>
+            <nav aria-label="Paginación de opciones">
+              <button type="button" [disabled]="cargando || pagina.page === 0" (click)="cargarOpciones(pagina.page - 1)">Anterior</button>
+              <span>Página {{ pagina.page + 1 }} · {{ pagina.totalElements }} opciones</span>
+              <button type="button" [disabled]="cargando || (pagina.page + 1) * pagina.size >= pagina.totalElements"
+                (click)="cargarOpciones(pagina.page + 1)">Siguiente</button>
+            </nav>
+          }
+        </aside>
+      }
+    </section>
+  }
+
+  @if (detalle; as ruta) {
+    <section>
+      <h2>{{ ruta.nombreRuta }}</h2>
+      <p>{{ ruta.municipioOrigen }} · {{ ruta.estadoOrigen }} · {{ ruta.duracionEstimada }} min · {{ ruta.categoriaTematica }}</p>
+      <p>Inicio {{ ruta.mejorHoraInicio }} · Dificultad {{ ruta.nivelDificultad }} · {{ ruta.disponible ? 'Disponible' : 'No disponible' }}</p>
+      @if (ruta.fechaCuraduria) {
+        <p>Curaduría {{ ruta.fechaCuraduria }} · {{ ruta.resenaExperto }}</p>
+      }
+      @if (ruta.preferenciaTransporte) { <p>Modo preferido {{ ruta.preferenciaTransporte }}</p> }
+      @if (puedeEditar && !editarClave && !alta) {
+        <button type="button" [disabled]="cargando" (click)="abrirFormulario(ruta)">Editar ruta</button>
+        <button type="button" [disabled]="cargando" (click)="confirmarBaja = true">Eliminar ruta</button>
+      }
+      @if (confirmarBaja) {
+        <p>¿Eliminar {{ ruta.nombreRuta }}?</p>
+        <button type="button" [disabled]="cargando" (click)="eliminar()">Confirmar eliminación</button>
+        <button type="button" [disabled]="cargando" (click)="confirmarBaja = false">Cancelar eliminación</button>
+      }
+      <h3>Itinerario</h3>
+      <label>Buscar pasos <input type="search" [formControl]="qPasos" (input)="paginaPasos = 0"></label>
+      <div class="tabla">
+        <table>
+          <thead><tr>
+            @for (col of camposPaso; track col) {
+              <th scope="col" [attr.aria-sort]="campoPaso === col ? (sentidoPaso === 1 ? 'ascending' : 'descending') : null">
+                <button type="button" (click)="ordenarPasos(col)">{{ columnasPaso[col] }}</button>
+              </th>
+            }
+          </tr></thead>
+          <tbody>
+            @for (paso of pasosPagina; track paso.orden) {
+              <tr>@for (col of camposPaso; track col) { <td>{{ pasoValor(paso, col) }}</td> }</tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (!pasosFiltrados.length) { <p>Sin pasos para esta búsqueda.</p> }
+      <nav aria-label="Paginación de pasos">
+        <button type="button" [disabled]="paginaPasos === 0" (click)="paginaPasos = paginaPasos - 1">Anterior</button>
+        <span>Página {{ paginaPasos + 1 }} · {{ pasosFiltrados.length }} pasos</span>
+        <button type="button" [disabled]="(paginaPasos + 1) * tamanoPasos >= pasosFiltrados.length"
+          (click)="paginaPasos = paginaPasos + 1">Siguiente</button>
+      </nav>
+
+      <h3>Historial de recorridos</h3>
+      <form (submit)="$event.preventDefault(); cargarHistorial()">
+        <label>Buscar en historial <input type="search" maxlength="150" [formControl]="qHistorial"></label>
+        <button [disabled]="cargando">Buscar</button>
+      </form>
+      @if (historial; as pagina) {
+        <p>{{ pagina.totalCompletados }} completados de {{ pagina.totalElements }} recorridos encontrados</p>
+        @if (!pagina.items.length && !cargando) { <p>Sin recorridos para esta búsqueda.</p> }
+        @if (pagina.items.length) {
+          <div class="tabla">
+            <table>
+              <thead><tr>
+                @for (col of camposHistorial; track col) {
+                  <th scope="col" [attr.aria-sort]="campoHistorial === col ? (sentidoHistorial === 'asc' ? 'ascending' : 'descending') : null">
+                    <button type="button" [disabled]="cargando" (click)="ordenarHistorial(col)">{{ columnasHistorial[col] }}</button>
+                  </th>
+                }
+              </tr></thead>
+              <tbody>
+                @for (recorrido of pagina.items; track $index) {
+                  <tr>
+                    <td>{{ recorrido.fechaInicio }}</td><td>{{ recorrido.fechaFin ?? '—' }}</td>
+                    <td>{{ recorrido.completado ? 'Sí' : 'No' }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+        <nav aria-label="Paginación de historial">
+          <button type="button" [disabled]="cargando || pagina.page === 0" (click)="cargarHistorial(pagina.page - 1)">Anterior</button>
+          <span>Página {{ pagina.page + 1 }}</span>
+          <button type="button" [disabled]="cargando || (pagina.page + 1) * pagina.size >= pagina.totalElements"
+            (click)="cargarHistorial(pagina.page + 1)">Siguiente</button>
+        </nav>
+      }
+    </section>
+  }
+</main>

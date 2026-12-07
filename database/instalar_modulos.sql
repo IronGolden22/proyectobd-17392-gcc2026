@@ -44,3 +44,4 @@
 \ir 06_security/30_promocionesincidencias.sql
 \ir 06_security/31_cotizacion_promocional.sql
 \ir 06_security/32_incidencias.sql
+\ir 06_security/33_minimo_privilegio_hu15_hu28.sql

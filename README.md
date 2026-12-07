@@ -62,6 +62,7 @@ En la primera terminal, desde la raíz:
 set -a
 . ./.env
 set +a
+unset POSTGRES_OWNER_PASSWORD
 cd backend
 bash mvnw spring-boot:run
 ```
@@ -93,5 +94,7 @@ no habilite CORS con credenciales para orígenes ajenos. En HTTPS active
 Los controladores usan `SesionService.exigirActor`, `exigirTipo` o
 `exigirPermiso`. Los permisos de administración patrimonial y transporte se
 asignan mediante listas de RIF institucionales en `RVZ_ADMIN_PATRIMONIAL` y
-`RVZ_OPERADOR_TRANSPORTE`, separadas por comas. Los módulos verifican la
-propiedad sobre el recurso y toman la identidad del servidor. `rvz_app` usa las rutinas de sesión y las entradas SQL concedidas de los módulos.
+`RVZ_OPERADOR_TRANSPORTE`, separadas por comas. Spring deriva la identidad de la sesión y comprueba el perfil. Las rutinas SQL
+comprueban la pertenencia que corresponda a partir de esa identidad. El login
+técnico `rvz_app` es común a los perfiles web y se reserva al backend. Usa las
+rutinas de sesión y las entradas SQL concedidas de los módulos.

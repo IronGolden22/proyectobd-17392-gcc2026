@@ -18,7 +18,7 @@ REVOKE EXECUTE ON FUNCTION public.fn_resumen_paradas(text),public.fn_detalle_par
 REVOKE EXECUTE ON PROCEDURE public.sp_guardar_parada(public.parada_transporte,jsonb,boolean),
     public.sp_eliminar_parada(text) FROM PUBLIC;
 GRANT EXECUTE ON FUNCTION public.fn_resumen_paradas(text) TO rvz_rutas_owner;
-GRANT EXECUTE ON FUNCTION public.fn_detalle_parada(text),public.fn_parada_disponible_transbordo(text),
+GRANT EXECUTE ON FUNCTION public.fn_detalle_parada(text),
     public.fn_listar_paradas(integer,integer,text,text,text,text,text,text,boolean) TO rvz_app;
 GRANT EXECUTE ON PROCEDURE public.sp_guardar_parada(public.parada_transporte,jsonb,boolean),
     public.sp_eliminar_parada(text) TO rvz_app;

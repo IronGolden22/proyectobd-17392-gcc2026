@@ -59,6 +59,7 @@ DROP TRIGGER IF EXISTS trg_exp_delegacion_bloquear ON public.autorizacion_guia_p
 \ir 06_security/11_itinerarios.sql
 \ir 06_security/30_promocionesincidencias.sql
 \ir 06_security/31_cotizacion_promocional.sql
+\ir 06_security/33_minimo_privilegio_hu15_hu28.sql
 \endif
 
 DO $$

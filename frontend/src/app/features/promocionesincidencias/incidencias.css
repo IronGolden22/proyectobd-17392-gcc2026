@@ -1,3 +1,4 @@
+/* Christian Villera · HU-28. */
 :host { background: #f1f7fa; color: #17324b; }
 .marca { color: #007681; }
 .distribucion { display: grid; grid-template-columns: minmax(9rem, 11rem) minmax(0, 1fr); gap: 1rem; }

@@ -1,3 +1,4 @@
+/* Christian Villera · HU-15 a HU-21. */
 .editor { display: grid; align-items: start; }
 .editor fieldset { align-items: center; }
 input, select { max-width: 100%; box-sizing: border-box; }

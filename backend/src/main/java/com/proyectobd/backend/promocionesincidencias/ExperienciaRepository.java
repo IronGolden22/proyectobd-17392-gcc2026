@@ -1,3 +1,4 @@
+// Christian Villera · HU-25 a HU-27.
 package com.proyectobd.backend.promocionesincidencias;
 
 import com.proyectobd.backend.shared.api.Claves.ExperienciaKey;
@@ -20,7 +21,7 @@ class ExperienciaRepository {
 
     void guardar(Actor actor, ExperienciaEntrada e, boolean alta) {
         ejecutar("""
-            CALL public.sp_guardar_experiencia(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)
+            CALL public.ch_sp_guardar_experiencia(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?::jsonb)
             """, actor.tipo().name(), actor.identificador(), actor.codigoLicencia(), alta,
             e.clave().titulo(), e.clave().fechaActivacion(), e.fechaVencimiento(), e.descripcion(),
             new BigDecimal(e.precioBase()), new BigDecimal(e.porcentaje()), e.cupo(), e.codigo(),
@@ -29,7 +30,7 @@ class ExperienciaRepository {
     }
 
     void eliminar(Actor actor, ExperienciaKey clave) {
-        ejecutar("CALL public.sp_eliminar_experiencia(?, ?, ?, ?, ?)", actor.tipo().name(),
+        ejecutar("CALL public.ch_sp_eliminar_experiencia(?, ?, ?, ?, ?)", actor.tipo().name(),
             actor.identificador(), actor.codigoLicencia(), clave.titulo(), clave.fechaActivacion());
     }
 
@@ -40,14 +41,14 @@ class ExperienciaRepository {
                 'fechaProgramada', c.fecha_programada, 'beneficiarios', c.beneficiarios, 'moneda', 'Bs',
                 'precioBase', c.precio_base::text, 'porcentajeAplicado', c.porcentaje_aplicado::text,
                 'descuento', c.descuento::text, 'total', c.total::text)::text
-            FROM public.fn_cotizar_experiencia(?, ?, ?, ?, ?) c
+            FROM public.ch_fn_cotizar_experiencia(?, ?, ?, ?, ?) c
             """, String.class, clave.titulo(), clave.fechaActivacion(), entrada.beneficiarios().intValueExact(),
             entrada.fechaProgramada(), entrada.codigo());
     }
 
     String opciones(Actor actor, RutaKey ruta, int page, int size, String q, boolean descendente) {
         return jdbc.queryForObject("""
-            SELECT public.fn_opciones_experiencia(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)::text
+            SELECT public.ch_fn_opciones_experiencia(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)::text
             """, String.class, actor.tipo().name(), actor.identificador(), actor.codigoLicencia(),
             ruta.estadoOrigen(), ruta.municipioOrigen(), ruta.nombreRuta(), q, page, size, descendente);
     }
@@ -55,20 +56,20 @@ class ExperienciaRepository {
     private void ejecutar(String sql, Object... argumentos) {
         jdbc.update(sql, argumentos);
         jdbc.execute("""
-            SET CONSTRAINTS public.trg_exp_integridad, public.trg_exp_hito_integridad IMMEDIATE
+            SET CONSTRAINTS public.ch_trg_exp_integridad, public.ch_trg_exp_hito_integridad IMMEDIATE
             """);
     }
 
     String detalle(Actor actor, ExperienciaKey clave) {
         return jdbc.queryForObject("""
-            SELECT public.fn_detalle_experiencia(?, ?, ?, ?, ?)::text
+            SELECT public.ch_fn_detalle_experiencia(?, ?, ?, ?, ?)::text
             """, String.class, actor.tipo().name(), actor.identificador(), actor.codigoLicencia(),
             clave.titulo(), clave.fechaActivacion());
     }
 
     String listar(Actor actor, int page, int size, String q, String campo, boolean descendente, boolean mias) {
         return jdbc.queryForObject("""
-            SELECT public.fn_listar_experiencias(?, ?, ?, ?, ?, ?, ?, ?, ?)::text
+            SELECT public.ch_fn_listar_experiencias(?, ?, ?, ?, ?, ?, ?, ?, ?)::text
             """, String.class, actor.tipo().name(), actor.identificador(), actor.codigoLicencia(),
             page, size, q, campo, descendente, mias);
     }

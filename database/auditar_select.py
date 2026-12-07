@@ -86,7 +86,7 @@ def main():
             continue
         if name == "database/init/01-init.sql" and not args.consolidado:
             continue
-        if name == "database/auditar_select.py":
+        if name == "database/auditar_select.py" or (not args.ref and not path.is_file()):
             continue
         source = git("show", f"{args.ref}:{name}") if args.ref else path.read_text(encoding="utf-8")
         for kind, line in candidates(source):

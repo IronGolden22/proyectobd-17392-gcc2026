@@ -1,3 +1,4 @@
+// Christian Villera · integración de sesión y módulos HU-15 a HU-28 en archivo compartido.
 import { Routes } from '@angular/router';
 import { rutasViales } from './features/rutas/rutas.routes';
 import { raRoutes } from './features/ra/ra.routes';

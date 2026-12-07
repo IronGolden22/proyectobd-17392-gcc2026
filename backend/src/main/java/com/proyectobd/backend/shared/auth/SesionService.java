@@ -1,3 +1,4 @@
+// Christian Villera · infraestructura común de HU-15 a HU-28.
 package com.proyectobd.backend.shared.auth;
 
 import com.proyectobd.backend.shared.api.ApiException;
@@ -31,7 +32,7 @@ public class SesionService {
         String codigoLicencia = normalizar(licencia);
         var actores = jdbc.query("""
             SELECT tipo_actor, nombre_mostrar
-            FROM public.fn_iniciar_sesion_web(?::varchar, ?::text, ?::varchar)
+            FROM public.ch_fn_iniciar_sesion_web(?::varchar, ?::text, ?::varchar)
             """, (rs, row) -> {
                 var tipo = Actor.Tipo.valueOf(rs.getString("tipo_actor"));
                 return new Actor(tipo, identificador, codigoLicencia, rs.getString("nombre_mostrar"),
@@ -54,7 +55,7 @@ public class SesionService {
         }
 
         Boolean activa = jdbc.queryForObject("""
-            SELECT public.fn_sesion_web_activa(?::varchar, ?::varchar, ?::varchar)
+            SELECT public.ch_fn_sesion_web_activa(?::varchar, ?::varchar, ?::varchar)
             """, Boolean.class, actor.tipo().name(), actor.identificador(), actor.codigoLicencia());
         if (!Boolean.TRUE.equals(activa)) {
             cerrar(request);

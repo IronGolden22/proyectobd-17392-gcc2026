@@ -1,3 +1,4 @@
+// Christian Villera · infraestructura común de HU-15 a HU-28.
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
 import { catchError, finalize, tap, throwError } from 'rxjs';

@@ -1,3 +1,4 @@
+// Christian Villera · HU-25 a HU-27.
 package com.proyectobd.backend.promocionesincidencias;
 
 import jakarta.validation.constraints.DecimalMax;

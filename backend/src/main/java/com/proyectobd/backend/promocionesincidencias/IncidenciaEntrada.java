@@ -1,3 +1,4 @@
+// Christian Villera · HU-28.
 package com.proyectobd.backend.promocionesincidencias;
 
 import com.fasterxml.jackson.annotation.JsonAnySetter;

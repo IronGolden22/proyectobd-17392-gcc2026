@@ -1,3 +1,4 @@
+// Christian Villera · HU-22 a HU-24.
 export type Vertice = [number, number, number];
 
 export interface TransformacionModelo {

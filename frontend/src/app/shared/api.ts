@@ -1,3 +1,4 @@
+// Christian Villera · infraestructura común de HU-15 a HU-28.
 import { HttpInterceptorFn } from '@angular/common/http';
 
 export interface RutaKey { estadoOrigen: string; municipioOrigen: string; nombreRuta: string; }

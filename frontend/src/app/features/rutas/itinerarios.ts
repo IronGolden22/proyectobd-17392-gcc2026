@@ -1,3 +1,4 @@
+// Christian Villera · HU-15 a HU-21.
 import { nombreClave, recortarClave } from '../../shared/claves';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';

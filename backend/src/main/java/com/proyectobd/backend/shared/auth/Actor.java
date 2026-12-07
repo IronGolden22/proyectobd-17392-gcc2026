@@ -1,3 +1,4 @@
+// Christian Villera · infraestructura común de HU-15 a HU-28.
 package com.proyectobd.backend.shared.auth;
 
 import java.util.Set;

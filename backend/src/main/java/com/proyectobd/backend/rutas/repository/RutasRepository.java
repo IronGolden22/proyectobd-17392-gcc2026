@@ -1,3 +1,4 @@
+// Christian Villera · HU-15 a HU-21.
 package com.proyectobd.backend.rutas.repository;
 
 import com.proyectobd.backend.rutas.dto.RutasDtos.EstimacionEntrada;
@@ -23,33 +24,33 @@ public class RutasRepository {
 
     public JsonNode vias(int page, int size, String q, String campo, String sentido,
                         String tipo, String estado, String modo) {
-        return consultar("SELECT resultado::text FROM public.fn_listar_vias(?,?,?,?,?,?,?,?)",
+        return consultar("SELECT resultado::text FROM public.ch_fn_listar_vias(?,?,?,?,?,?,?,?)",
             page, size, q, campo, sentido, tipo, estado, modo);
     }
 
     public JsonNode puntos(int page, int size, String q, boolean descendente) {
-        return consultar("SELECT resultado::text FROM public.fn_listar_puntos_estimacion(?,?,?,?)",
+        return consultar("SELECT resultado::text FROM public.ch_fn_listar_puntos_estimacion(?,?,?,?)",
             page, size, q, descendente);
     }
 
     public JsonNode via(String codigo) {
         return jdbc.query("""
-            SELECT to_jsonb(v)::text FROM public.fn_detalle_via(?) AS v
+            SELECT to_jsonb(v)::text FROM public.ch_fn_detalle_via(?) AS v
             """, rs -> rs.next() ? json.readTree(rs.getString(1)) : null, codigo);
     }
 
     public String guardar(ViaEntrada via, boolean crear) {
-        return jdbc.queryForObject("CALL public.sp_guardar_via(?,?,?,?,?,?,?::jsonb,?,NULL)",
+        return jdbc.queryForObject("CALL public.ch_sp_guardar_via(?,?,?,?,?,?,?::jsonb,?,NULL)",
             String.class, via.codigoVia(), via.nombreVia(), via.tipoVia(), via.condicionTerreno(),
             via.desnivelPendiente3d(), via.estadoVia(), json.writeValueAsString(via.modos()), crear);
     }
 
     public boolean eliminar(String codigo) {
-        return Boolean.TRUE.equals(jdbc.queryForObject("CALL public.sp_eliminar_via(?,NULL)", Boolean.class, codigo));
+        return Boolean.TRUE.equals(jdbc.queryForObject("CALL public.ch_sp_eliminar_via(?,NULL)", Boolean.class, codigo));
     }
 
     public JsonNode estimar(EstimacionEntrada entrada) {
-        return consultar("SELECT resultado::text FROM public.fn_estimar_trayecto_3d(?::jsonb,?)",
+        return consultar("SELECT resultado::text FROM public.ch_fn_estimar_trayecto_3d(?::jsonb,?)",
             json.writeValueAsString(entrada.pasos()), entrada.modo());
     }
 }

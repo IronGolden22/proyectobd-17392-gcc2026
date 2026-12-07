@@ -1,3 +1,4 @@
+/* Christian Villera · HU-22 a HU-24. */
 :host { display: block; color: #143454; background: #f3f7fa; font: 1rem system-ui, sans-serif; }
 main { max-width: 84rem; margin: auto; padding: clamp(1rem, 3vw, 2.5rem); }
 header { border-bottom: 2px solid #d5e3eb; margin-bottom: 1.25rem; }

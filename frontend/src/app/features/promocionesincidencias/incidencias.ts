@@ -1,3 +1,4 @@
+// Christian Villera · HU-28.
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { DatePipe } from '@angular/common';
 import { Component, effect, DestroyRef, inject, signal, untracked } from '@angular/core';

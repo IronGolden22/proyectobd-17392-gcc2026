@@ -1,3 +1,4 @@
+// Christian Villera · HU-25 a HU-27.
 import { nombreClave, recortarClave } from '../../shared/claves';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, signal, untracked } from '@angular/core';

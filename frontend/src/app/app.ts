@@ -1,3 +1,4 @@
+// Christian Villera · integración de sesión y módulos HU-15 a HU-28 en archivo compartido.
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';

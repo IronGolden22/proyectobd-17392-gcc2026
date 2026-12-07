@@ -1,3 +1,4 @@
+-- Gabriel López · semillas base. Christian Villera · ajustes de coherencia de HU-15 a HU-28.
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/07_seeds/01_datos_prueba_venezuela.sql

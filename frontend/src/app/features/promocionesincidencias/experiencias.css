@@ -1,3 +1,4 @@
+/* Christian Villera · HU-25 a HU-27. */
 :host { display: block; background: #eef5f1; color: #18372c; font-family: system-ui, sans-serif; min-height: 100svh; }
 main { max-width: 72rem; margin: auto; padding: clamp(1rem, 4vw, 3rem); }
 header, .acciones { display: flex; align-items: end; gap: .8rem; flex-wrap: wrap; }

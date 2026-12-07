@@ -1,3 +1,4 @@
+// Christian Villera · HU-22 a HU-24.
 package com.proyectobd.backend.ra;
 
 import com.proyectobd.backend.shared.api.Claves.AnclajeKey;
@@ -17,7 +18,7 @@ class AnclajeRepository {
 
     String listar(String lista, int page, int size, String q, String campo, String sentido, HitoKey hito) {
         return jdbc.queryForObject("""
-            SELECT public.fn_ra_listar(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)::text
+            SELECT public.ch_fn_ra_listar(?, ?, ?, ?, ?, ?, ?, ?, ?, ?)::text
             """, String.class, lista, page, size, q, campo, sentido,
             hito.estado(), hito.municipio(), hito.parroquia(), hito.nombreHito());
     }
@@ -25,7 +26,7 @@ class AnclajeRepository {
     List<String> detalle(AnclajeKey clave) {
         HitoKey h = clave.hito();
         return jdbc.query("""
-            SELECT to_jsonb(a)::text FROM public.fn_ra_detalle(?, ?, ?, ?, ?) a
+            SELECT to_jsonb(a)::text FROM public.ch_fn_ra_detalle(?, ?, ?, ?, ?) a
             """, (row, index) -> row.getString(1),
             h.estado(), h.municipio(), h.parroquia(), h.nombreHito(), clave.codigoRecurso3d());
     }
@@ -33,7 +34,7 @@ class AnclajeRepository {
     List<AnclajeCercano> cercanos(BigDecimal latitud, BigDecimal longitud, BigDecimal altitudMsnm,
                                   BigDecimal radioMaxM) {
         return jdbc.query("""
-            SELECT * FROM public.fn_buscar_anclajes_cercanos_3d(?, ?, ?, ?)
+            SELECT * FROM public.ch_fn_buscar_anclajes_cercanos_3d(?, ?, ?, ?)
             ORDER BY distancia_3d_m, estado, municipio, parroquia, nombre_hito, codigo_recurso_3d
             """, (row, index) -> new AnclajeCercano(
                 new AnclajeKey(new HitoKey(row.getString("estado"), row.getString("municipio"),
@@ -50,7 +51,7 @@ class AnclajeRepository {
     void guardar(AnclajeKey clave, AnclajeDatos datos, boolean crear) {
         HitoKey h = clave.hito();
         jdbc.update("""
-            CALL public.sp_guardar_anclaje_ra(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            CALL public.ch_sp_guardar_anclaje_ra(?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """, h.estado(), h.municipio(), h.parroquia(), h.nombreHito(), clave.codigoRecurso3d(),
             datos.latitud(), datos.longitud(), datos.altitudSueloM(), datos.azimut(),
             datos.inclinacion(), datos.rotacion(), datos.radioActivacionM(), datos.escalaVisual(),
@@ -59,7 +60,7 @@ class AnclajeRepository {
 
     void eliminar(AnclajeKey clave) {
         HitoKey h = clave.hito();
-        jdbc.update("CALL public.sp_eliminar_anclaje_ra(?, ?, ?, ?, ?)",
+        jdbc.update("CALL public.ch_sp_eliminar_anclaje_ra(?, ?, ?, ?, ?)",
             h.estado(), h.municipio(), h.parroquia(), h.nombreHito(), clave.codigoRecurso3d());
     }
 }

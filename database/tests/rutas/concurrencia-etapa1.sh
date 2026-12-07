@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
-db=(podman exec -i rvz-a1-pg psql -X -v ON_ERROR_STOP=1 -U rvz_owner -d rvz_a1)
+: "${PGDATABASE:?Define PGDATABASE con la base desechable de pruebas}"
+db=(psql -X -v ON_ERROR_STOP=1)
 
 "${db[@]}" <<'SQL'
 CALL public.sp_guardar_via('PRUEBA-CARRERA', 'Concurrencia', 'calle', 'Asfalto', 0,

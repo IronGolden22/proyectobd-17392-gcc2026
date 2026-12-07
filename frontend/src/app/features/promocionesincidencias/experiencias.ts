@@ -1,3 +1,4 @@
+import { nombreClave, recortarClave } from '../../shared/claves';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Component, effect, inject, signal, untracked } from '@angular/core';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -62,7 +63,7 @@ export class Experiencias {
   ];
   readonly orden = signal({ campo: 'titulo', sentido: 'asc' });
   readonly formulario = this.fb.group({
-    clave: this.fb.group({ titulo: this.texto('', 150), fechaActivacion: ['', Validators.required] }),
+    clave: this.fb.group({ titulo: ['', [Validators.maxLength(150), nombreClave]], fechaActivacion: ['', Validators.required] }),
     fechaVencimiento: ['', Validators.required],
     descripcion: this.texto('', 10000),
     precioBase: ['', [Validators.required, Validators.pattern(/^[0-9]{1,10}(\.[0-9]{1,2})?$/)]],
@@ -169,7 +170,12 @@ export class Experiencias {
       this.error.set('El descuento debe estar entre 0 y 100 %.'); return;
     }
     const clave = this.claveEdicion();
-    const entrada = { ...datos, codigo: datos.codigo === '' ? null : datos.codigo };
+    const entrada = {
+      ...datos,
+      clave: { ...datos.clave, titulo: recortarClave(datos.clave.titulo) },
+      ruta: { ...datos.ruta, nombreRuta: recortarClave(datos.ruta.nombreRuta) },
+      codigo: datos.codigo === '' ? null : recortarClave(datos.codigo),
+    };
     const peticion = clave ? this.http.put<ExperienciaKey>(this.recurso(clave), entrada)
       : this.http.post<ExperienciaKey>(this.url, entrada);
     this.operar(peticion, (guardada) => {

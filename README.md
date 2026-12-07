@@ -70,7 +70,7 @@ En otra terminal, desde la raíz:
 
 ```bash
 cd frontend
-npm ci
+npm ci --ignore-scripts
 npm start
 ```
 

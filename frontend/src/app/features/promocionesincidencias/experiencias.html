@@ -99,6 +99,9 @@
         <h2>{{ claveEdicion() ? 'Editar experiencia' : 'Nueva experiencia' }}</h2>
         <div class="campos" formGroupName="clave">
           <label>Título <input formControlName="titulo" maxlength="150" [readonly]="!!claveEdicion()" required></label>
+          @if (formulario.controls.clave.controls.titulo.touched && formulario.controls.clave.controls.titulo.hasError('nombreClave')) {
+            <small>Escribe un nombre sin caracteres de control ni separadores de URL.</small>
+          }
           <label>Activación <input type="date" formControlName="fechaActivacion" [readonly]="!!claveEdicion()" required></label>
         </div>
         <label>Descripción <textarea formControlName="descripcion" maxlength="10000" required></textarea></label>

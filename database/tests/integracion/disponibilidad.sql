@@ -23,6 +23,10 @@ BEGIN
     UPDATE public.paso_itinerario SET codigo_terminal = parada
     WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta,nro_orden_secuencia) =
         ('Distrito Capital','Libertador',ruta,1);
+    -- El paso extra no forma parte de los hitos incluidos en la experiencia.
+    INSERT INTO public.paso_itinerario (nombre_estado_origen,nombre_municipio_origen,nombre_ruta,
+        nro_orden_secuencia,tiempo_estancia_min,codigo_via,nombre_estado_hito,nombre_municipio_hito,nombre_parroquia_hito,nombre_hito)
+    VALUES ('Distrito Capital','Libertador',ruta,3,10,'VIA-CCS-01','Distrito Capital','Libertador','Altagracia','Panteón Nacional');
     SET CONSTRAINTS ALL IMMEDIATE;
     SET CONSTRAINTS ALL DEFERRED;
     ASSERT public.fn_ruta_operativa('Distrito Capital','Libertador',ruta);
@@ -35,7 +39,7 @@ BEGIN
     ASSERT (SELECT estado_reporte FROM public.reporte_incidencia WHERE nro_reporte = folio) = 'preliminar';
     ASSERT public.fn_ruta_operativa('Distrito Capital','Libertador',ruta);
 
-    FOR i IN 1..4 LOOP
+    FOR i IN 1..5 LOOP
         CASE i
             WHEN 1 THEN
                 UPDATE public.via SET estado_via = 'cierre total por mantenimiento' WHERE codigo_via = primera_via;
@@ -46,6 +50,9 @@ BEGIN
                 WHERE nombre_hito = 'Casa Natal del Libertador';
             WHEN 4 THEN
                 UPDATE public.parada_transporte SET estado_disponib = 'en mantenimiento' WHERE codigo_terminal = parada;
+            WHEN 5 THEN
+                UPDATE public.hito SET estado_operativo = 'en restauracion'
+                WHERE nombre_hito = 'Panteón Nacional';
         END CASE;
         ASSERT NOT public.fn_ruta_operativa('Distrito Capital','Libertador',ruta);
         ASSERT NOT public.fn_ofertable_experiencia(exp.titulo_experiencia,exp.fecha_activacion,exp.fecha_vencimiento);
@@ -76,12 +83,15 @@ BEGIN
                 WHERE nombre_hito = 'Casa Natal del Libertador';
             WHEN 4 THEN
                 UPDATE public.parada_transporte SET estado_disponib = 'activa' WHERE codigo_terminal = parada;
+            WHEN 5 THEN
+                UPDATE public.hito SET estado_operativo = 'disponible'
+                WHERE nombre_hito = 'Panteón Nacional';
         END CASE;
         ASSERT public.fn_ruta_operativa('Distrito Capital','Libertador',ruta);
         ASSERT public.fn_ofertable_experiencia(exp.titulo_experiencia,exp.fecha_activacion,exp.fecha_vencimiento);
         ASSERT (SELECT total FROM public.fn_cotizar_experiencia(exp.titulo_experiencia,exp.fecha_activacion,1,hoy,codigo)) = 544;
     END LOOP;
-    ASSERT (SELECT count(*) FROM public.paso_itinerario WHERE nombre_ruta = ruta) = 2;
+    ASSERT (SELECT count(*) FROM public.paso_itinerario WHERE nombre_ruta = ruta) = 3;
 END;
 $$;
 ROLLBACK;

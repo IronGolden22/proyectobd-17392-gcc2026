@@ -1,3 +1,4 @@
+import { nombreClave, recortarClave } from '../../shared/claves';
 import { ChangeDetectorRef, Component, inject } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { FormArray, FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -102,7 +103,7 @@ export class Itinerarios {
   readonly pasos = new FormArray<ReturnType<typeof formularioPaso>>([]);
   readonly formulario = new FormGroup({
     origen: new FormControl<Origen | null>(null, Validators.required),
-    nombreRuta: texto(),
+    nombreRuta: new FormControl('', { nonNullable: true, validators: [nombreClave] }),
     duracionEstimada: new FormControl(30, { nonNullable: true, validators: [Validators.required, Validators.min(.01), Validators.max(999999.99)] }),
     mejorHoraInicio: new FormControl('09:00', { nonNullable: true, validators: Validators.required }),
     nivelDificultad: new FormControl('bajo', { nonNullable: true }),
@@ -252,7 +253,7 @@ export class Itinerarios {
     if (!origen) return;
     const entrada = {
       ...datos,
-      clave: { ...origen, nombreRuta },
+      clave: { ...origen, nombreRuta: recortarClave(nombreRuta) },
       fechaCuraduria: this.tipo === 'fijas' ? fechaCuraduria || null : null,
       resenaExperto: this.tipo === 'fijas' ? resenaExperto : null,
       preferenciaTransporte: this.tipo === 'dinamicas' ? preferenciaTransporte : null,

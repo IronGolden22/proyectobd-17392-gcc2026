@@ -33,7 +33,7 @@
     <h2 id="resultados">Recursos cercanos</h2>
     @if (resultados().length) {
       <ul class="recursos">
-        @for (recurso of resultados(); track recurso) {
+        @for (recurso of resultados(); track identidadAnclaje(recurso.clave)) {
           <li>
             <button type="button" class="secundario" [attr.aria-pressed]="elegido() === recurso"
               (click)="elegido.set(recurso)">

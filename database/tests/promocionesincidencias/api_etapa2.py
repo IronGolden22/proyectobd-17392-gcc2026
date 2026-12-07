@@ -38,11 +38,14 @@ creadas = []
 def alta(sufijo, activacion, fin, codigo=None, porcentaje="50"):
     clave = {"titulo": f"Chuao y Catedral QA {token} {sufijo}", "fechaActivacion": activacion.isoformat()}
     entrada = {
-        "clave": clave, "fechaVencimiento": fin.isoformat(), "descripcion": "Degustación de cacao junto a la plaza.",
+        "clave": {**clave, "titulo": " " + clave["titulo"] + "\t"}, "fechaVencimiento": fin.isoformat(), "descripcion": "Degustación de cacao junto a la plaza.",
         "precioBase": "10.05", "porcentaje": porcentaje, "cupo": 3, "codigo": codigo,
         "rifComercio": "J-40123456-7", "guia": dirige, "ruta": ruta, "hitos": [hito],
     }
-    pedir(comercio, "POST", RUTA, 201, entrada)
+    assert pedir(comercio, "POST", RUTA, 201, entrada) == clave
+    if sufijo == "vigente":
+        pedir(comercio, "POST", RUTA, 409, {**entrada, "clave": clave, "codigo": None})
+        pedir(comercio, "POST", RUTA, 400, {**entrada, "clave": {**clave, "titulo": "Control\tdentro"}})
     creadas.append(clave)
     return clave
 
@@ -60,7 +63,7 @@ try:
     cero = alta("0", hoy, hoy + timedelta(days=1), porcentaje="0")
     gratis = alta("100", hoy, hoy + timedelta(days=1), porcentaje="100")
 
-    calcular = cotizar(vigente, beneficiarios=3, codigo=f" chuao-{token.lower()} ",
+    calcular = cotizar(vigente, beneficiarios=3, codigo=f"\t chuao-{token.lower()} ",
                        fechaProgramada=(hoy + timedelta(days=10)).isoformat())
     assert calcular == {
         "clave": vigente, "beneficiarios": 3, "fechaProgramada": (hoy + timedelta(days=10)).isoformat(),

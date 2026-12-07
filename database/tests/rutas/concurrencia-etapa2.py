@@ -1,10 +1,13 @@
 """Dos transacciones reales sobre el agregado de ruta en rvz_a1."""
+import os
 import subprocess
 import time
 from contextlib import contextmanager
 
-PSQL = ["podman", "exec", "-i", "rvz-a1-pg", "psql", "-X", "-qAt", "-v",
-        "ON_ERROR_STOP=1", "-U", "rvz_owner", "-d", "rvz_a1"]
+if not os.environ.get("PGDATABASE"):
+    raise SystemExit("Define PGDATABASE con la base desechable de pruebas.")
+
+PSQL = ["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"]
 NOMBRE = "PRUEBA-CARRERA-RUTA"
 CLAVE = f"'Distrito Capital','Libertador','{NOMBRE}'"
 CONDICION = f"(nombre_estado_origen,nombre_municipio_origen,nombre_ruta)=({CLAVE})"

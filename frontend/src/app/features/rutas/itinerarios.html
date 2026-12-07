@@ -71,6 +71,9 @@
           }
           @if (alta) { <button type="button" [disabled]="cargando" (click)="seleccionar('origen')">Elegir municipio de origen</button> }
           <label>Nombre <input formControlName="nombreRuta" maxlength="150" [readOnly]="!alta"></label>
+          @if (formulario.controls.nombreRuta.touched && formulario.controls.nombreRuta.hasError('nombreClave')) {
+            <small>Escribe un nombre sin caracteres de control ni separadores de URL.</small>
+          }
           <label>Duración (min) <input type="number" formControlName="duracionEstimada" min=".01" step=".01"></label>
           <label>Mejor hora de inicio <input type="time" formControlName="mejorHoraInicio" step="1"></label>
           <label>Dificultad

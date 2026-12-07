@@ -55,6 +55,10 @@ export class Visor {
     });
   }
 
+  identidadAnclaje({ hito, codigoRecurso3d }: AnclajeKey) {
+    return JSON.stringify([hito.estado, hito.municipio, hito.parroquia, hito.nombreHito, codigoRecurso3d]);
+  }
+
   usarEjemplo() {
     this.posicion.setValue(casaNatal);
     void this.buscar();

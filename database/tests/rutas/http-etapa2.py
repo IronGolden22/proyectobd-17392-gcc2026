@@ -69,15 +69,20 @@ assert historial["totalElements"] > 0 and "cedulaPasaporte" not in historial["it
 assert historial["items"][0]["fechaInicio"].endswith("Z")
 pedir(admin, "DELETE", "/fijas" + segmento(clave_historial), 409)
 
-creada, headers = pedir(admin, "POST", "/fijas", 201, fija)
+fija_con_espacios = fija | {"clave": clave | {"nombreRuta": "  " + clave["nombreRuta"] + "\t"}}
+creada, headers = pedir(admin, "POST", "/fijas", 201, fija_con_espacios)
+assert creada["nombreRuta"] == clave["nombreRuta"]
 assert headers["Location"].endswith(detalle_fijo), headers["Location"]
 try:
     assert pedir(PUBLICO, "GET", detalle_fijo, 200)[0] == creada
     pedir(admin, "POST", "/fijas", 409, fija)
+    pedir(admin, "POST", "/fijas", 409, fija_con_espacios)
+    pedir(admin, "POST", "/fijas", 400, fija | {"clave": clave | {"nombreRuta": "Control\tdentro"}})
+    pedir(admin, "PUT", detalle_fijo, 400, fija | {"clave": clave | {"nombreRuta": "Otra ruta"}})
     rechazada = fija | {"duracionEstimada": 100, "pasos": [pasos[0], pasos[1] | {"orden": 3}]}
     pedir(admin, "PUT", detalle_fijo, 422, rechazada)
     assert pedir(PUBLICO, "GET", detalle_fijo, 200)[0] == creada
-    editada, _ = pedir(admin, "PUT", detalle_fijo, 200, fija | {
+    editada, _ = pedir(admin, "PUT", detalle_fijo, 200, fija_con_espacios | {
         "duracionEstimada": 33, "pasos": [pasos[1] | {"orden": 1}, pasos[0] | {"orden": 2}]})
     assert editada["pasos"][0]["codigoVia"] == "VIA-CCS-01"
     assert editada["duracionEstimada"] == 33
@@ -91,6 +96,8 @@ pedir(PUBLICO, "GET", detalle_fijo, 404)
 creada, _ = pedir(visitante, "POST", "/dinamicas", 201, dinamica | {"cedulaPasaporteCreador": "V-30821466"})
 try:
     assert creada["fechaGeneracion"].endswith("Z")
+    pedir(visitante, "POST", "/dinamicas", 409,
+          dinamica | {"clave": clave_dinamica | {"nombreRuta": clave_dinamica["nombreRuta"] + "\t"}})
     assert pedir(visitante, "GET", detalle_dinamico, 200)[0] == creada
     assert pedir(otro, "GET", "/dinamicas?" + urlencode({"q": clave_dinamica["nombreRuta"]}), 200)[0]["items"] == []
     pedir(otro, "GET", detalle_dinamico, 403)

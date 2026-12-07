@@ -1,6 +1,7 @@
 package com.proyectobd.backend.promocionesincidencias;
 
 import com.proyectobd.backend.shared.api.ApiException;
+import com.proyectobd.backend.shared.api.Claves;
 import com.proyectobd.backend.shared.api.Claves.ExperienciaKey;
 import com.proyectobd.backend.shared.api.Claves.RutaKey;
 import com.proyectobd.backend.shared.auth.Actor;
@@ -128,6 +129,7 @@ public class ExperienciaService {
 
     private static void validarClave(ExperienciaKey clave) {
         campo(clave.titulo(), 150);
+        if (!Claves.segmentoVisible(clave.titulo())) throw formato("El título contiene caracteres no permitidos.");
         if (clave.fechaActivacion() == null) throw formato("Indica la fecha de activación.");
     }
 

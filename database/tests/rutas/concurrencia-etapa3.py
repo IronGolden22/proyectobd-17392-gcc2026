@@ -1,10 +1,13 @@
 """Prueba carreras de cierre, alta y reactivación sobre una vía de prueba."""
+import os
 import subprocess
 import time
 from contextlib import contextmanager
 
-PSQL = ["podman", "exec", "-i", "rvz-a1-pg", "psql", "-X", "-qAt", "-v",
-        "ON_ERROR_STOP=1", "-U", "rvz_owner", "-d", "rvz_a1"]
+if not os.environ.get("PGDATABASE"):
+    raise SystemExit("Define PGDATABASE con la base desechable de pruebas.")
+
+PSQL = ["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"]
 VIA = "PRUEBA-CARRERA-TRANSBORDO"
 CIERRE = f"UPDATE public.via SET estado_via='cierre total por mantenimiento' WHERE codigo_via='{VIA}';"
 APERTURA = f"UPDATE public.via SET estado_via='habilitada' WHERE codigo_via='{VIA}';"

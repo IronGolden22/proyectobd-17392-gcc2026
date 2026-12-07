@@ -90,7 +90,7 @@ export class Infraestructura {
     modo: new FormControl('', { nonNullable: true }),
   });
   readonly formularioVia = new FormGroup({
-    codigoVia: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern('[A-Za-z0-9_.-]{1,50}')] }),
+    codigoVia: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^(?!\.{1,2}$)[A-Za-z0-9_.-]{1,50}$/)] }),
     nombreVia: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(150)] }),
     tipoVia: new FormControl(this.tipos[0], { nonNullable: true }),
     condicionTerreno: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.maxLength(100)] }),

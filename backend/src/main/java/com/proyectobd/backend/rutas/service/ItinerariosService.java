@@ -3,6 +3,7 @@ package com.proyectobd.backend.rutas.service;
 import com.proyectobd.backend.rutas.dto.ItinerariosDtos.Entrada;
 import com.proyectobd.backend.rutas.repository.ItinerariosRepository;
 import com.proyectobd.backend.shared.api.ApiException;
+import com.proyectobd.backend.shared.api.Claves;
 import com.proyectobd.backend.shared.api.Claves.RutaKey;
 import java.util.Set;
 import org.springframework.http.HttpStatus;
@@ -27,11 +28,13 @@ public class ItinerariosService {
     }
 
     public JsonNode detalle(String tipo, String actor, RutaKey clave) {
+        validarClave(clave);
         return exigirRuta(datos.detalle(tipo, actor, clave));
     }
 
     public JsonNode historial(RutaKey clave, String actor, int page, int size, String q, String sort) {
         var orden = orden(page, size, q, sort, Set.of("fechaInicio", "fechaFin", "completado"));
+        validarClave(clave);
         return exigirRuta(datos.historial(clave, actor, page, size, q, orden));
     }
 
@@ -43,9 +46,7 @@ public class ItinerariosService {
     @Transactional
     public JsonNode guardar(String tipo, String actor, Entrada entrada, boolean crear) {
         RutaKey clave = entrada.clave();
-        validarSegmento(clave.estadoOrigen(), 100);
-        validarSegmento(clave.municipioOrigen(), 100);
-        validarSegmento(clave.nombreRuta(), 150);
+        validarClave(clave);
         if ("fijas".equals(tipo) && (entrada.fechaCuraduria() == null
             || entrada.resenaExperto() == null || entrada.resenaExperto().isBlank())) {
             throw new ApiException(HttpStatus.UNPROCESSABLE_CONTENT, "CURADURIA_INCOMPLETA",
@@ -61,6 +62,7 @@ public class ItinerariosService {
 
     @Transactional
     public void eliminar(String tipo, String actor, RutaKey clave) {
+        validarClave(clave);
         if (!datos.eliminar(tipo, actor, clave)) throw rutaAusente();
     }
 
@@ -73,9 +75,14 @@ public class ItinerariosService {
         return orden;
     }
 
+    private static void validarClave(RutaKey clave) {
+        validarSegmento(clave.estadoOrigen(), 100);
+        validarSegmento(clave.municipioOrigen(), 100);
+        validarSegmento(clave.nombreRuta(), 150);
+    }
+
     private static void validarSegmento(String valor, int largo) {
-        if (valor == null || valor.isBlank() || valor.length() > largo || valor.contains("/")
-            || valor.contains("\\") || valor.equals(".") || valor.equals("..")) {
+        if (!Claves.segmentoVisible(valor) || valor.isBlank() || valor.length() > largo) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "CLAVE_INVALIDA", "Revisa los campos de la clave de ruta.");
         }
     }

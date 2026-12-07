@@ -3,8 +3,10 @@ import os
 import subprocess
 import time
 
-PSQL = ["psql", "-X", "-qAt", "-h", "127.0.0.1", "-p", "5543",
-        "-U", "rvz_owner", "-d", "proyectobd", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"]
+if not os.environ.get("PGDATABASE"):
+    raise SystemExit("Define PGDATABASE con la base desechable de pruebas.")
+
+PSQL = ["psql", "-X", "-qAt", "-v", "ON_ERROR_STOP=1", "-v", "VERBOSITY=verbose"]
 TITULO = "titulo_experiencia = 'Cata de Barlovento en San Jacinto'"
 HITO = "nombre_hito = 'Plaza Bolívar de Caracas'"
 

@@ -35,7 +35,7 @@ await conChromium(async ({ cdp, evaluar, esperar, pulsar, llenar, ws, abrir, ini
   await pulsar('Cancelar');
   await pulsar('Nueva experiencia');
   for (const [campo, valor] of Object.entries({
-    titulo, fechaActivacion: hoy, fechaVencimiento: fin, descripcion, precioBase: '230.25',
+    titulo: " " + titulo + "\t", fechaActivacion: hoy, fechaVencimiento: fin, descripcion, precioBase: '230.25',
   })) await llenar('[formcontrolname="' + campo + '"]', valor);
   await escoger(0, 'Catedral y cacao en San Jacinto');
   await escoger(1, 'Plaza Bolívar de Caracas');

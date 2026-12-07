@@ -7,6 +7,7 @@ CREATE OR REPLACE PROCEDURE public.sp_guardar_experiencia(
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE anterior public.experiencia_promocional%ROWTYPE;
 BEGIN
+    p_titulo := public.fn_recortar_clave(p_titulo);
     PERFORM public.fn_bloquear_promociones();
     IF NOT p_crear THEN
         SELECT * INTO anterior FROM public.experiencia_promocional
@@ -67,6 +68,7 @@ CREATE OR REPLACE PROCEDURE public.sp_eliminar_experiencia(
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE exp public.experiencia_promocional%ROWTYPE;
 BEGIN
+    p_titulo := public.fn_recortar_clave(p_titulo);
     PERFORM public.fn_bloquear_promociones();
     SELECT * INTO exp FROM public.experiencia_promocional
     WHERE (titulo_experiencia, fecha_activacion) = (p_titulo, p_fecha) FOR UPDATE;

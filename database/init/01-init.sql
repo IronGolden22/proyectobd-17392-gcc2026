@@ -11,6 +11,10 @@ BEGIN;
 --            inverso de dependencia (procedimientos, funciones y las 31 tablas).
 -- ============================================================================
 
+DROP TRIGGER IF EXISTS trg_recortar_nombre_ruta ON public.ruta_turistica;
+DROP TRIGGER IF EXISTS trg_recortar_titulo_experiencia ON public.experiencia_promocional;
+DROP FUNCTION IF EXISTS public.fn_trg_recortar_nombre();
+
 -- Triggers de HU-15 a HU-28 sobre las tablas que consumen sus funciones.
 DROP TRIGGER IF EXISTS trg_exp_normalizar ON public.experiencia_promocional;
 DROP TRIGGER IF EXISTS trg_exp_bloquear ON public.experiencia_promocional;
@@ -166,6 +170,9 @@ DROP TABLE IF EXISTS estado CASCADE;
 DROP TABLE IF EXISTS ente_publico CASCADE;
 DROP TABLE IF EXISTS comercio_aliado CASCADE;
 DROP TABLE IF EXISTS visitante CASCADE;
+DROP FUNCTION IF EXISTS public.fn_clave_de_ruta_http(text);
+DROP FUNCTION IF EXISTS public.fn_clave_visible(text);
+DROP FUNCTION IF EXISTS public.fn_recortar_clave(text);
 
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
@@ -3125,6 +3132,55 @@ CREATE TABLE public.control_integridad_promocion (
 INSERT INTO public.control_integridad_promocion VALUES (true, false);
 
 
+-- White_Space de Unicode. No modifica los espacios interiores ni la capitalización.
+CREATE OR REPLACE FUNCTION public.fn_recortar_clave(p_valor text)
+RETURNS text LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog AS $$
+    SELECT btrim(p_valor,
+        U&'\0009\000A\000B\000C\000D\0020\0085\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000')
+$$;
+
+CREATE OR REPLACE FUNCTION public.fn_clave_visible(p_valor text)
+RETURNS boolean LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog AS $$
+    SELECT p_valor <> '' AND p_valor COLLATE "C" !~ U&'[\0001-\001F\007F-\009F]'
+$$;
+
+CREATE OR REPLACE FUNCTION public.fn_clave_de_ruta_http(p_valor text)
+RETURNS boolean LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog AS $$
+    SELECT public.fn_clave_visible(p_valor)
+        AND p_valor NOT IN ('.','..')
+        AND strpos(p_valor, '/') = 0 AND strpos(p_valor, chr(92)) = 0
+$$;
+
+-- Funciones puras, usadas también durante la verificación de CHECK en DML directo.
+GRANT EXECUTE ON FUNCTION public.fn_recortar_clave(text), public.fn_clave_visible(text),
+    public.fn_clave_de_ruta_http(text) TO PUBLIC;
+
+-- La validación es deliberadamente inmediata: una migración con claves legadas
+-- incompatibles se revierte completa para permitir conciliarlas sin fusionar filas.
+ALTER TABLE public.ruta_turistica DROP CONSTRAINT IF EXISTS chk_ruta_nombre_canonico;
+ALTER TABLE public.ruta_turistica ADD CONSTRAINT chk_ruta_nombre_canonico CHECK (
+    nombre_ruta = public.fn_recortar_clave(nombre_ruta)
+    AND public.fn_clave_de_ruta_http(nombre_ruta)
+);
+ALTER TABLE public.experiencia_promocional DROP CONSTRAINT IF EXISTS chk_exp_titulo_canonico;
+ALTER TABLE public.experiencia_promocional ADD CONSTRAINT chk_exp_titulo_canonico CHECK (
+    titulo_experiencia = public.fn_recortar_clave(titulo_experiencia)
+    AND public.fn_clave_de_ruta_http(titulo_experiencia)
+);
+ALTER TABLE public.experiencia_promocional DROP CONSTRAINT IF EXISTS chk_exp_codigo_visible;
+ALTER TABLE public.experiencia_promocional ADD CONSTRAINT chk_exp_codigo_visible CHECK (
+    codigo_promocional = public.fn_recortar_clave(codigo_promocional)
+    AND public.fn_clave_visible(codigo_promocional)
+);
+ALTER TABLE public.via DROP CONSTRAINT IF EXISTS chk_via_codigo_api;
+ALTER TABLE public.via ADD CONSTRAINT chk_via_codigo_api CHECK (
+    codigo_via COLLATE "C" ~ '^[A-Za-z0-9_.-]{1,50}$' AND codigo_via NOT IN ('.','..')
+);
+ALTER TABLE public.parada_transporte DROP CONSTRAINT IF EXISTS chk_parada_codigo_api;
+ALTER TABLE public.parada_transporte ADD CONSTRAINT chk_parada_codigo_api CHECK (
+    codigo_terminal COLLATE "C" ~ '^[A-Za-z0-9][A-Za-z0-9_.-]{0,49}$'
+);
+
 ALTER TABLE public.via
     ADD CONSTRAINT chk_via_datos_tramo CHECK (
         codigo_via ~ '[^[:space:]]' AND nombre_via ~ '[^[:space:]]'
@@ -4036,7 +4092,7 @@ END $$;
 
 CREATE OR REPLACE FUNCTION public.fn_normalizar_codigo_promocional(p_codigo text)
 RETURNS text LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog AS $$
-    SELECT upper(btrim(p_codigo));
+    SELECT upper(public.fn_recortar_clave(p_codigo));
 $$;
 
 -- La cotización es una lectura de la disponibilidad actual.
@@ -4073,7 +4129,7 @@ BEGIN
     IF p_beneficiarios IS NULL OR p_beneficiarios NOT BETWEEN 1 AND exp.cupo_max_grupo THEN
         RAISE SQLSTATE 'RV029' USING MESSAGE = 'La cantidad de beneficiarios queda fuera del cupo.';
     END IF;
-    IF p_codigo IS NOT NULL AND (codigo = '' OR codigo IS DISTINCT FROM exp.codigo_promocional) THEN
+    IF p_codigo IS NOT NULL AND (NOT public.fn_clave_visible(codigo) OR codigo IS DISTINCT FROM exp.codigo_promocional) THEN
         RAISE SQLSTATE 'RV030' USING MESSAGE = 'El código no corresponde a la experiencia.';
     END IF;
 
@@ -4226,6 +4282,25 @@ CREATE FUNCTION public.fn_ubicaciones_incidencia(
     FROM pagina;
 $$;
 
+
+CREATE OR REPLACE FUNCTION public.fn_trg_recortar_nombre()
+RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+BEGIN
+    IF TG_TABLE_NAME = 'ruta_turistica' THEN
+        NEW.nombre_ruta := public.fn_recortar_clave(NEW.nombre_ruta);
+    ELSE
+        NEW.titulo_experiencia := public.fn_recortar_clave(NEW.titulo_experiencia);
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER trg_recortar_nombre_ruta
+BEFORE INSERT OR UPDATE OF nombre_ruta ON public.ruta_turistica
+FOR EACH ROW EXECUTE FUNCTION public.fn_trg_recortar_nombre();
+CREATE OR REPLACE TRIGGER trg_recortar_titulo_experiencia
+BEFORE INSERT OR UPDATE OF titulo_experiencia ON public.experiencia_promocional
+FOR EACH ROW EXECUTE FUNCTION public.fn_trg_recortar_nombre();
 
 CREATE FUNCTION public.fn_normalizar_via()
 RETURNS trigger
@@ -4643,6 +4718,7 @@ CREATE OR REPLACE PROCEDURE public.sp_guardar_ruta_fija(
 )
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 BEGIN
+    p_nombre := public.fn_recortar_clave(p_nombre);
     guardada := false;
     IF NOT p_crear AND NOT public.fn_ruta_autorizar(p_estado,p_municipio,p_nombre,'fijas',NULL,true) THEN
         RETURN;
@@ -4670,6 +4746,7 @@ CREATE OR REPLACE PROCEDURE public.sp_guardar_ruta_dinamica(
 )
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 BEGIN
+    p_nombre := public.fn_recortar_clave(p_nombre);
     guardada := false;
     IF NOT p_crear AND NOT public.fn_ruta_autorizar(p_estado,p_municipio,p_nombre,'dinamicas',p_actor,true) THEN
         RETURN;
@@ -4696,6 +4773,7 @@ CREATE OR REPLACE PROCEDURE public.sp_eliminar_ruta(IN p_estado text,IN p_munici
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE v_constraint text;
 BEGIN
+    p_nombre := public.fn_recortar_clave(p_nombre);
     eliminada := false;
     IF p_tipo IS NULL OR p_tipo NOT IN ('fijas','dinamicas') THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Tipo de ruta inválido';
@@ -4853,6 +4931,7 @@ CREATE OR REPLACE PROCEDURE public.sp_guardar_experiencia(
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE anterior public.experiencia_promocional%ROWTYPE;
 BEGIN
+    p_titulo := public.fn_recortar_clave(p_titulo);
     PERFORM public.fn_bloquear_promociones();
     IF NOT p_crear THEN
         SELECT * INTO anterior FROM public.experiencia_promocional
@@ -4913,6 +4992,7 @@ CREATE OR REPLACE PROCEDURE public.sp_eliminar_experiencia(
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE exp public.experiencia_promocional%ROWTYPE;
 BEGIN
+    p_titulo := public.fn_recortar_clave(p_titulo);
     PERFORM public.fn_bloquear_promociones();
     SELECT * INTO exp FROM public.experiencia_promocional
     WHERE (titulo_experiencia, fecha_activacion) = (p_titulo, p_fecha) FOR UPDATE;

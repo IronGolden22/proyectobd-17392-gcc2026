@@ -3,6 +3,7 @@ import { Component, DestroyRef, effect, inject, input, signal } from '@angular/c
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { recortarClave } from '../../shared/claves';
 import { apiPrefix, ExperienciaKey } from '../../shared/api';
 
 interface Cotizacion {
@@ -73,7 +74,7 @@ export class CotizacionExperiencia {
     const { titulo, fechaActivacion } = this.clave();
     const ruta = [apiPrefix, 'experiencias', encodeURIComponent(titulo), encodeURIComponent(fechaActivacion),
       'cotizaciones'].join('/');
-    this.http.post<Cotizacion>(ruta, { ...datos, codigo: datos.codigo === '' ? null : datos.codigo })
+    this.http.post<Cotizacion>(ruta, { ...datos, codigo: datos.codigo === '' ? null : recortarClave(datos.codigo) })
       .pipe(takeUntilDestroyed(this.destruir), finalize(() => {
         this.formulario.enable({ emitEvent: false });
         this.enviando.set(false);

@@ -1,6 +1,6 @@
 CREATE OR REPLACE FUNCTION public.fn_normalizar_codigo_promocional(p_codigo text)
 RETURNS text LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog AS $$
-    SELECT upper(btrim(p_codigo));
+    SELECT upper(public.fn_recortar_clave(p_codigo));
 $$;
 
 -- La cotización es una lectura de la disponibilidad actual.
@@ -37,7 +37,7 @@ BEGIN
     IF p_beneficiarios IS NULL OR p_beneficiarios NOT BETWEEN 1 AND exp.cupo_max_grupo THEN
         RAISE SQLSTATE 'RV029' USING MESSAGE = 'La cantidad de beneficiarios queda fuera del cupo.';
     END IF;
-    IF p_codigo IS NOT NULL AND (codigo = '' OR codigo IS DISTINCT FROM exp.codigo_promocional) THEN
+    IF p_codigo IS NOT NULL AND (NOT public.fn_clave_visible(codigo) OR codigo IS DISTINCT FROM exp.codigo_promocional) THEN
         RAISE SQLSTATE 'RV030' USING MESSAGE = 'El código no corresponde a la experiencia.';
     END IF;
 

@@ -6,6 +6,10 @@
 --            inverso de dependencia (procedimientos, funciones y las 31 tablas).
 -- ============================================================================
 
+DROP TRIGGER IF EXISTS trg_recortar_nombre_ruta ON public.ruta_turistica;
+DROP TRIGGER IF EXISTS trg_recortar_titulo_experiencia ON public.experiencia_promocional;
+DROP FUNCTION IF EXISTS public.fn_trg_recortar_nombre();
+
 -- Triggers de HU-15 a HU-28 sobre las tablas que consumen sus funciones.
 DROP TRIGGER IF EXISTS trg_exp_normalizar ON public.experiencia_promocional;
 DROP TRIGGER IF EXISTS trg_exp_bloquear ON public.experiencia_promocional;
@@ -161,3 +165,6 @@ DROP TABLE IF EXISTS estado CASCADE;
 DROP TABLE IF EXISTS ente_publico CASCADE;
 DROP TABLE IF EXISTS comercio_aliado CASCADE;
 DROP TABLE IF EXISTS visitante CASCADE;
+DROP FUNCTION IF EXISTS public.fn_clave_de_ruta_http(text);
+DROP FUNCTION IF EXISTS public.fn_clave_visible(text);
+DROP FUNCTION IF EXISTS public.fn_recortar_clave(text);

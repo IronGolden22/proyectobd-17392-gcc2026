@@ -16,7 +16,7 @@ public final class RutasDtos {
     private RutasDtos() {}
 
     public record ViaEntrada(
-        @NotBlank @Pattern(regexp = "[A-Za-z0-9_.-]{1,50}") String codigoVia,
+        @NotBlank @Pattern(regexp = "(?!\\.{1,2}$)[A-Za-z0-9_.-]{1,50}") String codigoVia,
         @NotBlank @Size(max = 150) String nombreVia,
         @NotBlank @Size(max = 30) String tipoVia,
         @NotBlank @Size(max = 100) String condicionTerreno,

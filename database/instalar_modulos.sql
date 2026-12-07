@@ -3,6 +3,8 @@
 \ir 01_schema/catalogo_recursos_ra.sql
 \ir 01_schema/30_promocionesincidencias.sql
 
+\ir 03_functions/09_claves_textuales.sql
+\ir 02_constraints/09_claves_textuales.sql
 \ir 02_constraints/10_rutas.sql
 \ir 02_constraints/11_itinerarios.sql
 \ir 02_constraints/12_transporte.sql
@@ -19,6 +21,7 @@
 \ir 03_functions/31_cotizacion_promocional.sql
 \ir 03_functions/32_incidencias.sql
 
+\ir 04_triggers/09_claves_textuales.sql
 \ir 04_triggers/10_rutas.sql
 \ir 04_triggers/11_itinerarios.sql
 \ir 04_triggers/12_transporte.sql

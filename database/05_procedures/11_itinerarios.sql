@@ -69,6 +69,7 @@ CREATE OR REPLACE PROCEDURE public.sp_guardar_ruta_fija(
 )
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 BEGIN
+    p_nombre := public.fn_recortar_clave(p_nombre);
     guardada := false;
     IF NOT p_crear AND NOT public.fn_ruta_autorizar(p_estado,p_municipio,p_nombre,'fijas',NULL,true) THEN
         RETURN;
@@ -96,6 +97,7 @@ CREATE OR REPLACE PROCEDURE public.sp_guardar_ruta_dinamica(
 )
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 BEGIN
+    p_nombre := public.fn_recortar_clave(p_nombre);
     guardada := false;
     IF NOT p_crear AND NOT public.fn_ruta_autorizar(p_estado,p_municipio,p_nombre,'dinamicas',p_actor,true) THEN
         RETURN;
@@ -122,6 +124,7 @@ CREATE OR REPLACE PROCEDURE public.sp_eliminar_ruta(IN p_estado text,IN p_munici
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
 DECLARE v_constraint text;
 BEGIN
+    p_nombre := public.fn_recortar_clave(p_nombre);
     eliminada := false;
     IF p_tipo IS NULL OR p_tipo NOT IN ('fijas','dinamicas') THEN
         RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Tipo de ruta inválido';

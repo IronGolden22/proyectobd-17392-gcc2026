@@ -87,6 +87,11 @@ export class Anclajes {
     });
   }
 
+  identidadFila(fila: Fila) {
+    return JSON.stringify([fila['estado'], fila['municipio'], fila['parroquia'],
+      fila['nombreHito'], fila['codigoRecurso3d']]);
+  }
+
   async cargar(page = this.opciones[this.lista()].pagina) {
     const turno = ++this.turnoListado;
     const lista = this.lista();

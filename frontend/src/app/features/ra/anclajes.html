@@ -98,7 +98,7 @@
                 <th scope="col">Acción</th>
               </tr></thead>
               <tbody>
-                @for (fila of resultado.items; track fila) {
+                @for (fila of resultado.items; track identidadFila(fila)) {
                   <tr>
                     @for (columna of columnas[lista()]; track columna.id) { <td>{{ fila[columna.id] }}</td> }
                     <td><button class="secundario" [disabled]="ocupado()" (click)="elegirFila(fila)">

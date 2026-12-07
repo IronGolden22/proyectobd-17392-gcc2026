@@ -11,7 +11,12 @@ import com.proyectobd.backend.shared.auth.Actor.Tipo;
 import com.proyectobd.backend.shared.auth.SesionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import java.io.IOException;
 import java.sql.SQLException;
+import org.springframework.http.CacheControl;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
 import java.util.Map;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
@@ -86,12 +91,28 @@ public class ItinerariosController {
         @PathVariable String nombreRuta, @RequestParam(defaultValue = "0") int page,
         @RequestParam(defaultValue = "20") int size, @RequestParam(required = false) String q,
         @RequestParam(defaultValue = "fechaInicio,desc") String sort, HttpServletRequest request) {
-        String titular = null;
-        if (request.getSession(false) != null) {
-            var actor = sesiones.exigirActor(request);
-            if (actor.tipo() == Tipo.VISITANTE) titular = actor.identificador();
-        }
-        return rutas.historial(new RutaKey(estadoOrigen, municipioOrigen, nombreRuta), titular, page, size, q, sort);
+        return rutas.historial(new RutaKey(estadoOrigen, municipioOrigen, nombreRuta),
+            titularHistorial(request), page, size, q, sort);
+    }
+
+    @GetMapping(CLAVE + "/historial/exportar/{formato:pdf|xlsx}")
+    public ResponseEntity<byte[]> exportarHistorial(@PathVariable String estadoOrigen, @PathVariable String municipioOrigen,
+        @PathVariable String nombreRuta, @PathVariable String formato, @RequestParam(required = false) String q,
+        @RequestParam(defaultValue = "fechaInicio,desc") String sort, HttpServletRequest request) throws IOException {
+        var reporte = rutas.reporteHistorial(new RutaKey(estadoOrigen, municipioOrigen, nombreRuta),
+            titularHistorial(request), q, sort);
+        boolean pdf = "pdf".equals(formato);
+        var tipo = pdf ? MediaType.APPLICATION_PDF
+            : MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
+        var nombre = ContentDisposition.attachment().filename("historial-recorridos." + formato).build();
+        return ResponseEntity.ok().contentType(tipo).cacheControl(CacheControl.noStore())
+            .header(HttpHeaders.CONTENT_DISPOSITION, nombre.toString()).body(pdf ? reporte.pdf() : reporte.excel());
+    }
+
+    private String titularHistorial(HttpServletRequest request) {
+        if (request.getSession(false) == null) return null;
+        var actor = sesiones.exigirActor(request);
+        return actor.tipo() == Tipo.VISITANTE ? actor.identificador() : null;
     }
 
     @GetMapping("/origenes")

@@ -5,7 +5,10 @@ import com.proyectobd.backend.rutas.repository.ItinerariosRepository;
 import com.proyectobd.backend.shared.api.ApiException;
 import com.proyectobd.backend.shared.api.Claves;
 import com.proyectobd.backend.shared.api.Claves.RutaKey;
+import java.time.Instant;
+import java.util.ArrayList;
 import java.util.Set;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,6 +18,7 @@ import tools.jackson.databind.JsonNode;
 public class ItinerariosService {
     private static final Set<String> ORDEN_RUTAS = Set.of("estadoOrigen", "municipioOrigen", "nombreRuta",
         "duracionEstimada", "mejorHoraInicio", "nivelDificultad", "categoriaTematica", "disponible");
+    private static final Set<String> ORDEN_HISTORIAL = Set.of("fechaInicio", "fechaFin", "completado");
     private final ItinerariosRepository datos;
 
     public ItinerariosService(ItinerariosRepository datos) {
@@ -33,9 +37,33 @@ public class ItinerariosService {
     }
 
     public JsonNode historial(RutaKey clave, String actor, int page, int size, String q, String sort) {
-        var orden = orden(page, size, q, sort, Set.of("fechaInicio", "fechaFin", "completado"));
+        var orden = orden(page, size, q, sort, ORDEN_HISTORIAL);
         validarClave(clave);
         return exigirRuta(datos.historial(clave, actor, page, size, q, orden));
+    }
+
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public ReporteHistorial reporteHistorial(RutaKey clave, String actor, String q, String sort) {
+        var generado = ReporteHistorial.fechaLocal(Instant.now().toString());
+        int tamano = 100;
+        var orden = orden(0, tamano, q, sort, ORDEN_HISTORIAL);
+        validarClave(clave);
+        var pagina = exigirRuta(datos.historial(clave, actor, 0, tamano, q, orden));
+        long total = pagina.get("totalElements").asLong();
+        long completados = pagina.get("totalCompletados").asLong();
+        var recorridos = new ArrayList<ReporteHistorial.Recorrido>();
+        for (int numero = 0; ; numero++) {
+            for (var item : pagina.get("items")) {
+                var fin = item.get("fechaFin");
+                recorridos.add(new ReporteHistorial.Recorrido(
+                    ReporteHistorial.fechaLocal(item.get("fechaInicio").asText()),
+                    fin.isNull() ? null : ReporteHistorial.fechaLocal(fin.asText()),
+                    item.get("completado").asBoolean()));
+            }
+            if ((numero + 1L) * tamano >= total) break;
+            pagina = exigirRuta(datos.historial(clave, actor, numero + 1, tamano, q, orden));
+        }
+        return new ReporteHistorial(clave, q, orden[0], orden[1], generado, completados, recorridos);
     }
 
     public JsonNode origenes(int page, int size, String q, String sort) {

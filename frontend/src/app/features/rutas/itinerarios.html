@@ -197,6 +197,10 @@
         <button [disabled]="cargando">Buscar</button>
       </form>
       @if (historial; as pagina) {
+        <div class="acciones">
+          <button type="button" [disabled]="cargando" (click)="descargarHistorial('pdf')">Descargar PDF</button>
+          <button type="button" [disabled]="cargando" (click)="descargarHistorial('xlsx')">Descargar Excel</button>
+        </div>
         <p>{{ pagina.totalCompletados }} completados de {{ pagina.totalElements }} recorridos encontrados</p>
         @if (!pagina.items.length && !cargando) { <p>Sin recorridos para esta búsqueda.</p> }
         @if (pagina.items.length) {

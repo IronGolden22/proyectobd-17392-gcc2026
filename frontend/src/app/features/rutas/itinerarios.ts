@@ -78,6 +78,7 @@ export class Itinerarios {
   lista?: Pagina<Resumen>;
   detalle?: Detalle;
   historial?: Pagina<Recorrido> & { totalCompletados: number };
+  private filtrosHistorialAplicados = { q: '', sort: 'fechaInicio,desc' };
   cargando = false;
   error = '';
   aviso = '';
@@ -264,6 +265,7 @@ export class Itinerarios {
       this.detalle = await firstValueFrom(this.editarClave
         ? this.http.put<Detalle>(url + '/' + this.segmentos(this.editarClave), entrada)
         : this.http.post<Detalle>(url, entrada));
+      this.historial = undefined;
       this.cancelar();
       this.paginaPasos = 0;
       this.qPasos.reset();
@@ -356,10 +358,41 @@ export class Itinerarios {
   }
 
   private async leerHistorial(clave: RutaKey, page: number) {
+    const filtros = { q: this.qHistorial.value, sort: this.campoHistorial + ',' + this.sentidoHistorial };
     this.historial = await firstValueFrom(this.http.get<Pagina<Recorrido> & { totalCompletados: number }>(
-      this.url + '/' + this.segmentos(clave) + '/historial',
-      { params: { page, q: this.qHistorial.value, sort: this.campoHistorial + ',' + this.sentidoHistorial } },
+      this.url + '/' + this.segmentos(clave) + '/historial', { params: { page, ...filtros } },
     ));
+    this.filtrosHistorialAplicados = filtros;
+  }
+
+  descargarHistorial(formato: 'pdf' | 'xlsx') {
+    const ruta = this.detalle;
+    if (!ruta || !this.historial) return;
+    return this.ejecutar(async () => {
+      let archivo: Blob;
+      try {
+        archivo = await firstValueFrom(this.http.get(
+          this.url + '/' + this.segmentos(ruta) + '/historial/exportar/' + formato,
+          { params: this.filtrosHistorialAplicados, responseType: 'blob' },
+        ));
+      } catch (error) {
+        if (error instanceof HttpErrorResponse && error.error instanceof Blob) {
+          const cuerpo = await error.error.text();
+          let detalle;
+          try { detalle = JSON.parse(cuerpo); } catch { detalle = null; }
+          throw new HttpErrorResponse({ status: error.status, error: {
+            message: detalle?.message ?? 'No se pudo descargar el historial.',
+          } });
+        }
+        throw error;
+      }
+      const url = URL.createObjectURL(archivo);
+      const enlace = document.createElement('a');
+      enlace.href = url;
+      enlace.download = 'historial-recorridos.' + formato;
+      enlace.click();
+      setTimeout(() => URL.revokeObjectURL(url), 30_000);
+    });
   }
 
   cargarHistorial(page = 0): Promise<void> | undefined {

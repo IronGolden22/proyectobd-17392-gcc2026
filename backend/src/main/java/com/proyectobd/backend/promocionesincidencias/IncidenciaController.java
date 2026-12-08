@@ -60,7 +60,14 @@ public class IncidenciaController {
                                 @PathVariable int nroReporte,
                                 @Valid @RequestBody CambiarEstadoIncidencia entrada) {
         Actor actor = sesiones.exigirTipo(request, Actor.Tipo.ENTE_PUBLICO);
-        return incidencias.cambiarEstado(actor, nroReporte, entrada.accion(), entrada.severidad());
+        return incidencias.cambiarEstado(
+            actor,
+            nroReporte,
+            entrada.accion(),
+            entrada.severidad(),
+            entrada.nuevaFechaEst(),
+            entrada.prorrogaJustificada()
+        );
     }
 
     @GetMapping("/ubicaciones")
@@ -79,6 +86,11 @@ public class IncidenciaController {
     public record CambiarEstadoIncidencia(
         @NotBlank String accion,
         String severidad,
+        String nuevaFechaEst,
         String prorrogaJustificada
-    ) {}
+    ) {
+        public CambiarEstadoIncidencia(String accion, String severidad, String prorrogaJustificada) {
+            this(accion, severidad, null, prorrogaJustificada);
+        }
+    }
 }

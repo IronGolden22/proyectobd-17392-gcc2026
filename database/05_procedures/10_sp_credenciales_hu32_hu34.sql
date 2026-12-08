@@ -18,6 +18,8 @@ CREATE OR REPLACE PROCEDURE sp_adquirir_credencial_acceso(
     INOUT p_monto_abonado       NUMERIC(12,2) DEFAULT NULL
 )
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_ced           VARCHAR(30) := BTRIM(p_cedula_pasaporte);

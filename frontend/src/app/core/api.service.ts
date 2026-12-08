@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 import {
   ActualizarContactoRequest,
   ActualizarEstadoHitoRequest,
+  AdquirirCredencialRequest,
+  AdquirirCredencialResponse,
   AnclajeRaAdmin,
   AnclajeRaRequest,
   AuthResponse,
@@ -11,10 +13,14 @@ import {
   CoexistenciaVerticalGrupo,
   Comercio,
   ComercioRegistroRequest,
+  CredencialResumen,
   CuentaResumen,
   Distancia3d,
   EntePublico,
   EnteRegistroRequest,
+  EvaluacionesConsultaResponse,
+  ExperienciaOfertaItem,
+  ExpirarCredencialesResponse,
   Guia,
   GuiaParametrizacionRequest,
   GuiaRegistroRequest,
@@ -23,8 +29,13 @@ import {
   HitoFichaIntegral,
   JerarquiaTerritorial,
   LoginRequest,
+  ModerarEvaluacionRequest,
+  OpcionesEvaluacionResponse,
+  RegistrarEvaluacionRequest,
+  RegistrarEvaluacionResponse,
   RegistrarHitoRequest,
   RegistrarJerarquiaRequest,
+  ReportesGestionResponse,
   ResumenPatrimonial,
   ResumenPlataforma,
   RutaAsignada,
@@ -384,5 +395,58 @@ export class ApiService {
     if (paramsInput.altitudMsnm != null)
       params = params.set('altitudMsnm', paramsInput.altitudMsnm);
     return this.http.get<ValidacionUnicidadHito>(`${API_BASE}/hitos/validar-unicidad`, { params });
+  }
+
+  // HU-32 .. HU-34 Credenciales
+  listarCredenciales(): Observable<CredencialResumen[]> {
+    return this.http.get<CredencialResumen[]>(`${API_BASE}/operacion/credenciales`);
+  }
+
+  listarExperienciasDisponibles(): Observable<ExperienciaOfertaItem[]> {
+    return this.http.get<ExperienciaOfertaItem[]>(`${API_BASE}/operacion/credenciales/experiencias`);
+  }
+
+  adquirirCredencial(req: AdquirirCredencialRequest): Observable<AdquirirCredencialResponse> {
+    return this.http.post<AdquirirCredencialResponse>(`${API_BASE}/operacion/credenciales`, req);
+  }
+
+  canjearCredencial(codigo: string): Observable<CredencialResumen> {
+    return this.http.post<CredencialResumen>(
+      `${API_BASE}/operacion/credenciales/${encodeURIComponent(codigo)}/canjear`,
+      {},
+    );
+  }
+
+  expirarCredencialesVencidas(): Observable<ExpirarCredencialesResponse> {
+    return this.http.post<ExpirarCredencialesResponse>(
+      `${API_BASE}/operacion/credenciales/expirar`,
+      {},
+    );
+  }
+
+  // HU-35 .. HU-38 Evaluaciones y Moderación
+  listarEvaluaciones(): Observable<EvaluacionesConsultaResponse> {
+    return this.http.get<EvaluacionesConsultaResponse>(`${API_BASE}/operacion/evaluaciones`);
+  }
+
+  listarOpcionesEvaluacion(): Observable<OpcionesEvaluacionResponse> {
+    return this.http.get<OpcionesEvaluacionResponse>(`${API_BASE}/operacion/evaluaciones/opciones`);
+  }
+
+  registrarEvaluacion(req: RegistrarEvaluacionRequest): Observable<RegistrarEvaluacionResponse> {
+    return this.http.post<RegistrarEvaluacionResponse>(`${API_BASE}/operacion/evaluaciones`, req);
+  }
+
+  moderarEvaluacion(codigo: string, req: ModerarEvaluacionRequest): Observable<{ mensaje: string }> {
+    return this.http.patch<{ mensaje: string }>(
+      `${API_BASE}/operacion/evaluaciones/${encodeURIComponent(codigo)}/moderar`,
+      req,
+    );
+  }
+
+  // HU-39 .. HU-42 Reportes de Gestión y Auditoría
+  obtenerReportesGestion(soloCriticas = false): Observable<ReportesGestionResponse> {
+    const params = new HttpParams().set('soloCriticas', soloCriticas);
+    return this.http.get<ReportesGestionResponse>(`${API_BASE}/operacion/reportes`, { params });
   }
 }

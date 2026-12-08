@@ -81,7 +81,8 @@ public class IncidenciaService {
     }
 
     @Transactional
-    public String cambiarEstado(Actor actor, int folio, String accion, String severidad) {
+    public String cambiarEstado(Actor actor, int folio, String accion, String severidad,
+                                String nuevaFechaEst, String prorrogaJustificada) {
         String severidadActual = repository.obtenerSeveridadActual(folio);
         if (severidadActual == null) {
             throw new ApiException(HttpStatus.NOT_FOUND, "INCIDENCIA_NO_ENCONTRADA", "El reporte no está disponible.");
@@ -101,8 +102,17 @@ public class IncidenciaService {
                         : severidad.strip().toLowerCase(Locale.ROOT);
                     repository.verificarActivar(folio, rifValidador, sev);
                 }
+                case "prorrogar" -> {
+                    if (nuevaFechaEst == null || nuevaFechaEst.isBlank()
+                        || prorrogaJustificada == null || prorrogaJustificada.isBlank()) {
+                        throw invalidar("PRORROGA_INVALIDA",
+                            "Debes indicar la nueva fecha estimada de resolución y la justificación de la prórroga.");
+                    }
+                    String fechaSql = normalizarTimestampSql(nuevaFechaEst);
+                    repository.prorrogarIncidencia(folio, rifValidador, fechaSql, prorrogaJustificada.strip());
+                }
                 case "cerrar" -> repository.cerrarIncidencia(folio, rifValidador);
-                default -> throw formato("Acción no válida. Usa activar o cerrar.");
+                default -> throw formato("Acción no válida. Usa activar, prorrogar o cerrar.");
             }
         } catch (DataAccessException error) {
             if (error.getMostSpecificCause() instanceof SQLException sql) {
@@ -111,6 +121,14 @@ public class IncidenciaService {
             throw error;
         }
         return detalleGlobal(folio);
+    }
+
+    private static String normalizarTimestampSql(String isoOrLocal) {
+        String trimmed = isoOrLocal.strip().replace('T', ' ');
+        if (trimmed.endsWith("Z")) {
+            trimmed = trimmed.substring(0, trimmed.length() - 1);
+        }
+        return trimmed.length() == 16 ? trimmed + ":00" : trimmed;
     }
 
     @Transactional(readOnly = true)

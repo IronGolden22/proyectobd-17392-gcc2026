@@ -73,10 +73,15 @@ BEGIN
         COALESCE(SUM(ca.cantidad_beneficiarios), 0)::BIGINT AS beneficiarios_totales,
         COALESCE(SUM(ca.monto_abonado), 0)::NUMERIC(12,2) AS ingresos_totales,
         COALESCE((
-            SELECT ROUND(AVG(ev.puntuacion)::NUMERIC, 2)
-            FROM evaluacion ev
-            WHERE ev.titulo_experiencia = ep.titulo_experiencia
-              AND ev.fecha_activacion = ep.fecha_activacion
+            SELECT ROUND(AVG(ev.calif_estrellas)::NUMERIC, 2)
+            FROM evaluacion_experiencia ev
+            JOIN experiencia_incluye_hito eih
+              ON eih.nombre_estado = ev.nombre_estado_hito
+             AND eih.nombre_municipio = ev.nombre_municipio_hito
+             AND eih.nombre_parroquia = ev.nombre_parroquia_hito
+             AND eih.nombre_hito = ev.nombre_hito
+            WHERE eih.titulo_experiencia = ep.titulo_experiencia
+              AND eih.fecha_activacion = ep.fecha_activacion
         ), 0.00)::NUMERIC(4,2) AS promedio_evaluacion
     FROM experiencia_promocional ep
     LEFT JOIN credencial_acceso ca

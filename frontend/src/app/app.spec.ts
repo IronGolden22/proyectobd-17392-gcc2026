@@ -60,6 +60,9 @@ describe('App', () => {
       'Anclajes RA',
       'Experiencias',
       'Incidencias',
+      'Credenciales',
+      'Evaluaciones',
+      'Reportes',
     ]);
   });
 
@@ -95,6 +98,9 @@ describe('App', () => {
       'Anclajes RA',
       'Experiencias',
       'Incidencias',
+      'Credenciales',
+      'Evaluaciones',
+      'Reportes',
     ]);
   });
 });

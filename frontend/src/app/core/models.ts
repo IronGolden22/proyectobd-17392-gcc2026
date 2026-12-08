@@ -409,6 +409,158 @@ export interface AnclajeRaRequest {
   escalaVisual: number;
 }
 
+// Operación (HU-32 .. HU-42)
+export interface CredencialResumen {
+  codigoVerificacion: string;
+  fechaHoraProgramada: string;
+  montoAbonado: number;
+  cantidadBeneficiarios: number;
+  estadoPase: string;
+  cedulaPasaporte: string;
+  tituloExperiencia: string | null;
+  fechaActivacion: string | null;
+}
+
+export interface ExperienciaOfertaItem {
+  tituloExperiencia: string;
+  fechaActivacion: string;
+  fechaVencimiento: string;
+  precioTotal: number;
+  porcentajeDescuento: number;
+  cupoMaxGrupo: number;
+  rifComercio: string;
+  nombreRuta: string;
+}
+
+export interface AdquirirCredencialRequest {
+  cedulaPasaporte?: string | null;
+  fechaHoraProgramada: string;
+  cantidadBeneficiarios: number;
+  montoBaseUnitario: number;
+  tituloExperiencia?: string | null;
+  fechaActivacion?: string | null;
+  codigoPromocional?: string | null;
+}
+
+export interface AdquirirCredencialResponse {
+  codigoVerificacion: string;
+  montoAbonado: number;
+  mensaje: string;
+}
+
+export interface ExpirarCredencialesResponse {
+  totalVencidas: number;
+  mensaje: string;
+}
+
+export interface EvaluacionResumen {
+  codigoResena: string;
+  califEstrellas: number;
+  indiceSeguridad: number;
+  fechaEmision: string;
+  opinionDetallada: string;
+  cedulaPasaporte: string;
+  fechaHoraInicioRec: string | null;
+  nombreEstadoHito: string | null;
+  nombreMunicipioHito: string | null;
+  nombreParroquiaHito: string | null;
+  nombreHito: string | null;
+  ocultaPorModeracion: boolean;
+}
+
+export interface RecorridoOpcion {
+  fechaHoraInicio: string;
+  nombreRuta: string;
+  nombreEstadoOrigen: string;
+  nombreMunicipioOrigen: string;
+  completado: boolean;
+}
+
+export interface HitoOpcion {
+  nombreEstado: string;
+  nombreMunicipio: string;
+  nombreParroquia: string;
+  nombreHito: string;
+}
+
+export interface OpcionesEvaluacionResponse {
+  recorridos: RecorridoOpcion[];
+  hitos: HitoOpcion[];
+}
+
+export interface EvaluacionesConsultaResponse {
+  evaluaciones: EvaluacionResumen[];
+  promedioEstrellas: number;
+  promedioSeguridad: number;
+  totalEvaluaciones: number;
+}
+
+export interface RegistrarEvaluacionRequest {
+  cedulaPasaporte?: string | null;
+  califEstrellas: number;
+  indiceSeguridad: number;
+  opinionDetallada: string;
+  fechaHoraInicioRec?: string | null;
+  nombreEstadoHito?: string | null;
+  nombreMunicipioHito?: string | null;
+  nombreParroquiaHito?: string | null;
+  nombreHito?: string | null;
+}
+
+export interface RegistrarEvaluacionResponse {
+  codigoResena: string;
+  mensaje: string;
+}
+
+export interface ModerarEvaluacionRequest {
+  accion: 'ocultar' | 'restaurar' | 'eliminar';
+  motivo?: string | null;
+}
+
+export interface ResumenIncidenciaEstado {
+  estadoReporte: string;
+  totalReportes: number;
+  reportesConValidador: number;
+  reportesProrrogados: number;
+}
+
+export interface ResumenCredencialEstado {
+  estadoPase: string;
+  totalCredenciales: number;
+  totalBeneficiarios: number;
+  montoTotalRecaudado: number;
+}
+
+export interface IncidenciaCriticaItem {
+  nroReporte: number;
+  estadoReporte: string;
+  nivelSeveridad: string;
+  codigoViaAfectada: string | null;
+  nombreHitoAfectado: string | null;
+  fechaHoraDeteccion: string;
+  fechaEstResolucion: string;
+  rifGubValidador: string | null;
+  tieneProrroga: boolean;
+}
+
+export interface MetricaExperienciaItem {
+  tituloExperiencia: string;
+  fechaActivacion: string;
+  cupoMaxGrupo: number;
+  pasesEmitidos: number;
+  pasesCanjeados: number;
+  beneficiariosTotales: number;
+  ingresosTotales: number;
+  promedioEvaluacion: number;
+}
+
+export interface ReportesGestionResponse {
+  resumenIncidencias: ResumenIncidenciaEstado[];
+  resumenCredenciales: ResumenCredencialEstado[];
+  incidenciasActivasCriticas: IncidenciaCriticaItem[];
+  metricasExperiencias: MetricaExperienciaItem[];
+}
+
 export function extraerMensajeError(err: unknown): string {
   if (typeof err === 'object' && err !== null && 'error' in err) {
     const inner = (err as { error?: unknown }).error;

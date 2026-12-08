@@ -58,5 +58,26 @@ export const routes: Routes = [
       roleGuard(['VISITANTE', 'GUIA_TURISTICO', 'ENTE_PUBLICO', 'ADMIN_PATRIMONIAL', 'ADMIN_SISTEMA']),
     ],
   })),
+  {
+    path: 'credenciales',
+    title: 'Credenciales Digitales | RutasVenezuela',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/operacion/credenciales.component').then((m) => m.CredencialesComponent),
+  },
+  {
+    path: 'evaluaciones',
+    title: 'Evaluaciones y Moderación | RutasVenezuela',
+    canActivate: [authGuard],
+    loadComponent: () =>
+      import('./features/operacion/evaluaciones.component').then((m) => m.EvaluacionesComponent),
+  },
+  {
+    path: 'reportes',
+    title: 'Reportes de Gestión | RutasVenezuela',
+    canActivate: [roleGuard(['ENTE_PUBLICO', 'ADMIN_PATRIMONIAL', 'ADMIN_SISTEMA'])],
+    loadComponent: () =>
+      import('./features/operacion/reportes.component').then((m) => m.ReportesComponent),
+  },
   { path: '**', redirectTo: 'acceso' },
 ];

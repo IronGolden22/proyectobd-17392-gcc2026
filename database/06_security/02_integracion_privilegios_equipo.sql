@@ -95,7 +95,7 @@ TO rol_ente_publico, rol_admin_patrimonial, rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
     public.sp_adquirir_credencial_acceso(varchar, timestamp, integer, numeric, varchar, date, varchar, varchar, numeric),
-    public.sp_registrar_evaluacion_verificada(varchar, varchar, date, integer, text)
+    public.sp_registrar_evaluacion_verificada(varchar, integer, integer, text, timestamp, varchar, varchar, varchar, varchar, varchar)
 TO rol_visitante, rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
@@ -103,7 +103,7 @@ GRANT EXECUTE ON PROCEDURE
 TO rol_guia_turistico, rol_comercio_aliado, rol_ente_publico, rol_admin_sistema;
 
 GRANT EXECUTE ON PROCEDURE
-    public.sp_moderar_evaluacion(varchar, varchar, date, varchar, text),
+    public.sp_moderar_evaluacion(varchar, varchar, text),
     public.sp_marcar_credenciales_vencidas(timestamp, integer)
 TO rol_admin_patrimonial, rol_admin_sistema;
 
@@ -118,6 +118,31 @@ GRANT EXECUTE ON FUNCTION
     public.fn_incidencias_activas_criticas(boolean),
     public.fn_metricas_experiencias_credenciales()
 TO rol_ente_publico, rol_admin_patrimonial, rol_admin_sistema;
+
+-- 4b. Privilegios mínimos sobre tablas de operación (HU-32 a HU-42) para SET LOCAL ROLE
+GRANT SELECT ON public.credencial_acceso
+    TO rol_visitante, rol_guia_turistico, rol_comercio_aliado,
+       rol_ente_publico, rol_admin_patrimonial, rol_admin_sistema;
+GRANT INSERT ON public.credencial_acceso
+    TO rol_visitante, rol_admin_sistema;
+GRANT UPDATE ON public.credencial_acceso
+    TO rol_guia_turistico, rol_comercio_aliado, rol_ente_publico,
+       rol_admin_patrimonial, rol_admin_sistema;
+
+GRANT SELECT ON public.evaluacion_experiencia
+    TO rol_visitante, rol_guia_turistico, rol_comercio_aliado,
+       rol_ente_publico, rol_admin_patrimonial, rol_admin_sistema;
+GRANT INSERT, UPDATE ON public.evaluacion_experiencia
+    TO rol_visitante, rol_admin_sistema;
+GRANT UPDATE, DELETE ON public.evaluacion_experiencia
+    TO rol_admin_patrimonial, rol_admin_sistema;
+
+GRANT SELECT ON public.recorrido_realizado, public.visita_hito, public.experiencia_incluye_hito
+    TO rol_visitante, rol_guia_turistico, rol_comercio_aliado,
+       rol_ente_publico, rol_admin_patrimonial, rol_admin_sistema;
+
+GRANT SELECT ON public.experiencia_promocional
+    TO rol_ente_publico, rol_admin_patrimonial, rol_admin_sistema;
 
 -- 5. Garantizar acceso completo al usuario técnico de la aplicación (db_user)
 GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO db_user;

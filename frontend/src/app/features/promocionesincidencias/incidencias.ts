@@ -31,6 +31,7 @@ interface Incidencia extends Alta {
   hito: HitoKey | null;
   reportante?: string | null;
   validador?: string | null;
+  prorrogaJustificada?: string | null;
 }
 
 @Component({
@@ -70,6 +71,11 @@ export class Incidencias {
     resolucionEstimada: ['', Validators.required],
     severidad: ['bajo', Validators.required],
     descripcion: ['', [Validators.required, Validators.maxLength(4000)]],
+  });
+  readonly severidadValidacion = this.fb.control<'bajo' | 'medio' | 'critico'>('bajo');
+  readonly prorrogaForm = this.fb.group({
+    nuevaFechaEst: ['', Validators.required],
+    prorrogaJustificada: ['', [Validators.required, Validators.maxLength(1000)]],
   });
   readonly columnas = [
     { campo: 'nroReporte', nombre: 'Folio' }, { campo: 'deteccion', nombre: 'Detección' },
@@ -190,20 +196,54 @@ export class Incidencias {
   }
 
   abrir(folio: number) {
-    this.operar(this.http.get<Incidencia>(this.api + '/' + folio), (reporte) => this.detalle.set(reporte));
+    this.operar(this.http.get<Incidencia>(this.api + '/' + folio), (reporte) => {
+      this.detalle.set(reporte);
+      this.severidadValidacion.setValue(reporte.severidad);
+      this.prorrogaForm.reset({
+        nuevaFechaEst: '',
+        prorrogaJustificada: reporte.prorrogaJustificada ?? '',
+      });
+    });
   }
 
-  cambiarEstado(folio: number, accion: 'activar' | 'cerrar', severidad?: string) {
+  cambiarEstado(folio: number, accion: 'activar' | 'cerrar' | 'prorrogar', severidad?: string) {
     this.aviso.set('');
+    const body: {
+      accion: string;
+      severidad?: string;
+      nuevaFechaEst?: string;
+      prorrogaJustificada?: string;
+    } = { accion };
+
+    if (accion === 'activar') {
+      body.severidad = severidad ?? this.severidadValidacion.value;
+    } else if (accion === 'prorrogar') {
+      if (this.prorrogaForm.invalid) {
+        this.error.set('Indica la nueva fecha estimada y la justificación de la prórroga.');
+        return;
+      }
+      const p = this.prorrogaForm.getRawValue();
+      const fecha = new Date(p.nuevaFechaEst);
+      if (!Number.isFinite(fecha.getTime()) || !p.prorrogaJustificada.trim()) {
+        this.error.set('Indica una fecha válida y la justificación de la prórroga.');
+        return;
+      }
+      body.nuevaFechaEst = p.nuevaFechaEst;
+      body.prorrogaJustificada = p.prorrogaJustificada.trim();
+    }
+
     this.operar(
-      this.http.patch<Incidencia>(this.api + '/' + folio + '/estado', { accion, severidad }),
+      this.http.patch<Incidencia>(this.api + '/' + folio + '/estado', body),
       (actualizado) => {
         this.detalle.set(actualizado);
-        this.aviso.set(
-          accion === 'activar'
-            ? 'Reporte #' + folio + ' verificado y activado.'
-            : 'Reporte #' + folio + ' marcado como resuelto.',
-        );
+        this.severidadValidacion.setValue(actualizado.severidad);
+        if (accion === 'activar') {
+          this.aviso.set('Reporte #' + folio + ' verificado y activado.');
+        } else if (accion === 'prorrogar') {
+          this.aviso.set('Prórroga registrada en reporte #' + folio + '.');
+        } else {
+          this.aviso.set('Reporte #' + folio + ' marcado como resuelto.');
+        }
         this.buscar(this.pagina()?.page ?? 0);
       },
     );

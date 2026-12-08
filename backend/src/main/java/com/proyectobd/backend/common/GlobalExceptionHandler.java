@@ -28,6 +28,7 @@ import java.util.regex.Pattern;
     "com.proyectobd.backend.auth",
     "com.proyectobd.backend.dashboard",
     "com.proyectobd.backend.hitos",
+    "com.proyectobd.backend.operacion",
     "com.proyectobd.backend.territorio",
     "com.proyectobd.backend.usuarios"
 })

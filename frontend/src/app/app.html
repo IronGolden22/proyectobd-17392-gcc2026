@@ -251,6 +251,41 @@
               </a>
             </li>
           }
+
+          <li>
+            <a
+              routerLink="/credenciales"
+              routerLinkActive="active"
+              [ariaCurrentWhenActive]="'page'"
+              (click)="cerrarMenuPopover()"
+            >
+              <span>Credenciales</span>
+            </a>
+          </li>
+
+          <li>
+            <a
+              routerLink="/evaluaciones"
+              routerLinkActive="active"
+              [ariaCurrentWhenActive]="'page'"
+              (click)="cerrarMenuPopover()"
+            >
+              <span>Evaluaciones</span>
+            </a>
+          </li>
+
+          @if (session.puedeVerReportes()) {
+            <li>
+              <a
+                routerLink="/reportes"
+                routerLinkActive="active"
+                [ariaCurrentWhenActive]="'page'"
+                (click)="cerrarMenuPopover()"
+              >
+                <span>Reportes</span>
+              </a>
+            </li>
+          }
         </ul>
       </nav>
     }

@@ -7,46 +7,40 @@
 -- ============================================================================
 
 CREATE OR REPLACE PROCEDURE sp_moderar_evaluacion(
-    p_cedula_pasaporte   VARCHAR,
-    p_titulo_experiencia VARCHAR,
-    p_fecha_activacion   DATE,
-    p_accion             VARCHAR, -- 'ocultar' o 'restaurar' o 'eliminar'
-    p_motivo             TEXT DEFAULT NULL
+    p_codigo_resena VARCHAR,
+    p_accion        VARCHAR, -- 'ocultar', 'restaurar' o 'eliminar'
+    p_motivo        TEXT DEFAULT NULL
 )
 LANGUAGE plpgsql
 AS $$
 DECLARE
-    v_ced    VARCHAR(30)  := BTRIM(p_cedula_pasaporte);
-    v_titulo VARCHAR(200) := BTRIM(p_titulo_experiencia);
-    v_accion VARCHAR(20)  := LOWER(BTRIM(p_accion));
-    v_motivo TEXT         := NULLIF(BTRIM(p_motivo), '');
+    v_cod    VARCHAR(50) := UPPER(BTRIM(p_codigo_resena));
+    v_accion VARCHAR(20) := LOWER(BTRIM(p_accion));
+    v_motivo TEXT        := NULLIF(BTRIM(p_motivo), '');
 BEGIN
     IF NOT EXISTS (
         SELECT 1
-        FROM evaluacion
-        WHERE cedula_pasaporte = v_ced
-          AND titulo_experiencia = v_titulo
-          AND fecha_activacion = p_fecha_activacion
+        FROM evaluacion_experiencia
+        WHERE UPPER(codigo_resena) = v_cod
     ) THEN
-        RAISE EXCEPTION 'No existe la evaluación indicada para moderar.';
+        RAISE EXCEPTION 'No existe la evaluación % para moderar.', v_cod;
     END IF;
 
     IF v_accion = 'eliminar' THEN
-        DELETE FROM evaluacion
-        WHERE cedula_pasaporte = v_ced
-          AND titulo_experiencia = v_titulo
-          AND fecha_activacion = p_fecha_activacion;
+        DELETE FROM evaluacion_experiencia
+        WHERE UPPER(codigo_resena) = v_cod;
     ELSIF v_accion IN ('ocultar', 'restaurar') THEN
-        UPDATE evaluacion
-        SET comentario = CASE
+        UPDATE evaluacion_experiencia
+        SET opinion_detallada = CASE
                 WHEN v_accion = 'ocultar' THEN
-                    COALESCE('[OCULTO POR MODERACIÓN' || COALESCE(': ' || v_motivo, '') || '] ', '') || COALESCE(comentario, '')
+                    CASE
+                        WHEN opinion_detallada LIKE '[OCULTO POR MODERACIÓN%' THEN opinion_detallada
+                        ELSE COALESCE('[OCULTO POR MODERACIÓN' || COALESCE(': ' || v_motivo, '') || '] ', '') || COALESCE(opinion_detallada, '')
+                    END
                 ELSE
-                    REGEXP_REPLACE(COALESCE(comentario, ''), '^\[OCULTO POR MODERACIÓN[^\]]*\]\s*', '')
+                    REGEXP_REPLACE(COALESCE(opinion_detallada, ''), '^\[OCULTO POR MODERACIÓN[^\]]*\]\s*', '')
             END
-        WHERE cedula_pasaporte = v_ced
-          AND titulo_experiencia = v_titulo
-          AND fecha_activacion = p_fecha_activacion;
+        WHERE UPPER(codigo_resena) = v_cod;
     ELSE
         RAISE EXCEPTION 'Acción de moderación inválida: %. Use ocultar, restaurar o eliminar.', p_accion;
     END IF;

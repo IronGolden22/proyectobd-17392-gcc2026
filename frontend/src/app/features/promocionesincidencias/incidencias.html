@@ -152,10 +152,35 @@
               @if (reporte.validador) {
                 <div><dt>Ente validador</dt><dd>{{ reporte.validador }}</dd></div>
               }
+              @if (reporte.prorrogaJustificada) {
+                <div><dt>Prórroga justificada</dt><dd>{{ reporte.prorrogaJustificada }}</dd></div>
+              }
             </dl>
+            @if (esSupervisor() && reporte.estado !== 'resuelto') {
+              <div class="campos">
+                @if (reporte.estado === 'preliminar') {
+                  <label>Severidad ratificada (HU-30)
+                    <select [formControl]="severidadValidacion">
+                      <option value="bajo">Baja</option>
+                      <option value="medio">Media</option>
+                      <option value="critico">Crítica</option>
+                    </select>
+                  </label>
+                }
+              </div>
+              <form class="acciones" [formGroup]="prorrogaForm" (ngSubmit)="cambiarEstado(reporte.nroReporte, 'prorrogar')">
+                <label>Nueva fecha estimada (HU-31)
+                  <input type="datetime-local" formControlName="nuevaFechaEst" required>
+                </label>
+                <label>Justificación de prórroga
+                  <input type="text" formControlName="prorrogaJustificada" maxlength="1000" placeholder="Motivo técnico o climático" required>
+                </label>
+                <button type="submit" [disabled]="enviando()">Registrar prórroga</button>
+              </form>
+            }
             <div class="acciones">
               @if (esSupervisor() && reporte.estado === 'preliminar') {
-                <button type="button" class="principal" (click)="cambiarEstado(reporte.nroReporte, 'activar', reporte.severidad)" [disabled]="enviando()">
+                <button type="button" class="principal" (click)="cambiarEstado(reporte.nroReporte, 'activar')" [disabled]="enviando()">
                   Validar y activar
                 </button>
               }

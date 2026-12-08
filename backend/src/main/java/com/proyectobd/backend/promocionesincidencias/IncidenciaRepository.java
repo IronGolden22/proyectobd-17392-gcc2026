@@ -28,7 +28,8 @@ class IncidenciaRepository {
                 r.cedula_pasaporte_reporta,
                 NULLIF(concat_ws(' / ', r.nro_rtn_reporta, r.cod_licencia_reporta), ''),
                 r.rif_gub_reporta),
-            'validador', r.rif_gub_validador
+            'validador', r.rif_gub_validador,
+            'prorrogaJustificada', r.prorroga_justificada
         )
         """;
 
@@ -168,6 +169,12 @@ class IncidenciaRepository {
         jdbc.update("""
             CALL public.sp_verificar_incidencia_ente(?, ?, ?, TRUE, NULL)
             """, folio, rifValidador, severidad);
+    }
+
+    void prorrogarIncidencia(int folio, String rifValidador, String nuevaFechaEst, String justificacion) {
+        jdbc.update("""
+            CALL public.sp_prorrogar_o_cerrar_incidencia(?, ?, 'prorrogar', ?::timestamp, ?)
+            """, folio, rifValidador, nuevaFechaEst, justificacion);
     }
 
     void cerrarIncidencia(int folio, String rifValidador) {

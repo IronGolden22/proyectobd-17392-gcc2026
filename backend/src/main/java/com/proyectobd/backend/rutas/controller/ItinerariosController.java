@@ -3,6 +3,9 @@ package com.proyectobd.backend.rutas.controller;
 
 import com.proyectobd.backend.rutas.dto.ItinerariosDtos.Entrada;
 import com.proyectobd.backend.rutas.service.ItinerariosService;
+import com.proyectobd.backend.security.ActorRole;
+import com.proyectobd.backend.security.AuthContextHolder;
+import com.proyectobd.backend.security.AuthPrincipal;
 import com.proyectobd.backend.shared.api.ApiErrors;
 import com.proyectobd.backend.shared.api.ApiErrors.ErrorBody;
 import com.proyectobd.backend.shared.api.ApiException;
@@ -111,6 +114,10 @@ public class ItinerariosController {
     }
 
     private String titularHistorial(HttpServletRequest request) {
+        AuthPrincipal principal = AuthContextHolder.get();
+        if (principal != null && principal.isAuthenticated()) {
+            return principal.role() == ActorRole.VISITANTE ? principal.identificador() : null;
+        }
         if (request.getSession(false) == null) return null;
         var actor = sesiones.exigirActor(request);
         return actor.tipo() == Tipo.VISITANTE ? actor.identificador() : null;
@@ -133,7 +140,10 @@ public class ItinerariosController {
         while (causa != null && !(causa instanceof SQLException)) causa = causa.getCause();
         if (causa instanceof SQLException sql) {
             if ("42501".equals(sql.getSQLState())) {
-                HttpStatus estado = request.getSession(false) == null ? HttpStatus.UNAUTHORIZED : HttpStatus.FORBIDDEN;
+                AuthPrincipal principal = AuthContextHolder.get();
+                boolean autenticado = (principal != null && principal.isAuthenticated())
+                    || request.getSession(false) != null;
+                HttpStatus estado = autenticado ? HttpStatus.FORBIDDEN : HttpStatus.UNAUTHORIZED;
                 return ResponseEntity.status(estado).body(new ErrorBody("ACCESO_DENEGADO",
                     "Se requiere una sesión del visitante titular.", Map.of()));
             }

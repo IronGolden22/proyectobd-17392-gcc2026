@@ -8,7 +8,18 @@ import {
 } from '../../core/models';
 import { RolUsuario, SessionService } from '../../core/session.service';
 
-type FiltroSubsistema = 'Todos' | 'Usuarios' | 'Territorio' | 'Hitos 3D';
+type FiltroSubsistema =
+  | 'Todos'
+  | 'Usuarios'
+  | 'Territorio'
+  | 'Hitos 3D'
+  | 'Rutas 3D'
+  | 'RA'
+  | 'Experiencias'
+  | 'Incidencias'
+  | 'Credenciales'
+  | 'Evaluaciones'
+  | 'Reportes';
 
 interface HistoriaMeta {
   codigo: string;
@@ -29,9 +40,9 @@ interface HistoriaMeta {
       <div>
         <h1>
           @if (session.esAdminSistema()) {
-            Supervisión Total de Plataforma (HU-01 a HU-14)
+            Supervisión Total de Plataforma (HU-01 a HU-42)
           } @else if (session.esAdminPatrimonial()) {
-            Control Total de Territorio, Hitos 3D y AR (HU-09 a HU-14)
+            Control Total de Territorio, Hitos 3D, Rutas y AR (HU-09 a HU-42)
           } @else {
             Espacio de {{ session.etiquetaRol(session.rol()) }}
           }
@@ -39,15 +50,16 @@ interface HistoriaMeta {
         <p>
           @if (session.esAdminSistema()) {
             Moderación exclusiva de cuentas (<span class="mono">HU-07</span>) y supervisión
-            integral de actores, territorio, hitos 3D y puntos de anclaje RA.
+            integral de actores, territorio, hitos 3D, rutas, RA, incidencias, credenciales,
+            evaluaciones y reportes (<span class="mono">HU-01..HU-42</span>).
           } @else if (session.esAdminPatrimonial()) {
-            Gestión integral de división político-territorial, hitos 3D, geodesia y anclajes de
-            Realidad Aumentada (<span class="mono">punto_anclaje_ra</span>).
+            Gestión integral de división político-territorial, hitos 3D, rutas fijas, vías, paradas,
+            anclajes RA, incidencias, moderación de reseñas y reportes (<span class="mono">HU-09..HU-42</span>).
           } @else if (session.esEntePublico()) {
-            Gestión de perfil institucional (<span class="mono">HU-06/08</span>), territorio (<span
+            Gestión institucional (<span class="mono">HU-06/08</span>), territorio (<span
               class="mono"
               >HU-09</span
-            >) y catálogo operativo de hitos (<span class="mono">HU-10..HU-14</span>).
+            >), hitos/vías/paradas/RA, incidencias (<span class="mono">HU-28..31</span>), canje de credenciales y reportes.
           } @else {
             Sesión verificada con separación de privilegios en aplicación y PostgreSQL. Accede a
             tus módulos autorizados desde el menú o la matriz inferior.
@@ -246,9 +258,21 @@ interface HistoriaMeta {
                 <td data-label="Subsistema">
                   <span
                     class="badge"
-                    [class.badge-neutral]="h.subsistema === 'Usuarios'"
-                    [class.badge-disponible]="h.subsistema === 'Territorio'"
-                    [class.badge-accent]="h.subsistema === 'Hitos 3D'"
+                    [class.badge-neutral]="
+                      h.subsistema === 'Usuarios' || h.subsistema === 'Evaluaciones'
+                    "
+                    [class.badge-disponible]="
+                      h.subsistema === 'Territorio' ||
+                      h.subsistema === 'Rutas 3D' ||
+                      h.subsistema === 'Credenciales'
+                    "
+                    [class.badge-accent]="
+                      h.subsistema === 'Hitos 3D' ||
+                      h.subsistema === 'RA' ||
+                      h.subsistema === 'Experiencias'
+                    "
+                    [class.badge-activa]="h.subsistema === 'Reportes'"
+                    [class.badge-suspendida]="h.subsistema === 'Incidencias'"
                   >
                     {{ h.subsistema }}
                   </span>
@@ -517,6 +541,157 @@ export class DashboardComponent implements OnInit {
       rutaPorRol: {
         ADMIN_PATRIMONIAL: { ruta: '/hitos', tab: 'ar' },
         ADMIN_SISTEMA: { ruta: '/hitos', tab: 'ar' },
+      },
+    },
+    {
+      codigo: 'HU-15..16',
+      subsistema: 'Rutas 3D',
+      titulo: 'Infraestructura vial y modos de transporte compatibles',
+      objetosBd: 'via, modo_recorrido_via, ch_sp_guardar_via',
+      ruta: '/infraestructura-vial',
+      alcancePorRol: {
+        VISITANTE: 'Solo consulta',
+        GUIA_TURISTICO: 'Solo consulta',
+        COMERCIO_ALIADO: 'Solo consulta',
+        ENTE_PUBLICO: 'Operador de vías',
+        ADMIN_PATRIMONIAL: 'Operador de vías',
+        ADMIN_SISTEMA: 'Supervisión y edición',
+      },
+    },
+    {
+      codigo: 'HU-17..18',
+      subsistema: 'Rutas 3D',
+      titulo: 'Estimación geodésica 3D de trayectos y rutas fijas/dinámicas',
+      objetosBd: 'ch_fn_estimar_trayecto_3d, ch_sp_guardar_ruta_fija, ch_sp_guardar_ruta_dinamica',
+      ruta: '/rutas-turisticas',
+      alcancePorRol: {
+        VISITANTE: 'Consulta fijas y crea dinámicas',
+        GUIA_TURISTICO: 'Consulta rutas fijas',
+        COMERCIO_ALIADO: 'Consulta rutas fijas',
+        ENTE_PUBLICO: 'Gestiona rutas fijas',
+        ADMIN_PATRIMONIAL: 'Gestiona rutas fijas',
+        ADMIN_SISTEMA: 'Supervisión de rutas fijas',
+      },
+    },
+    {
+      codigo: 'HU-19',
+      subsistema: 'Rutas 3D',
+      titulo: 'Historial de recorridos y exportación PDF / Excel',
+      objetosBd: 'ch_fn_historial_ruta, recorrido_realizado',
+      ruta: '/rutas-turisticas',
+      alcancePorRol: {
+        VISITANTE: 'Historial propio y exportación',
+        GUIA_TURISTICO: 'Consulta general',
+        COMERCIO_ALIADO: 'Consulta general',
+        ENTE_PUBLICO: 'Consulta global y exportación',
+        ADMIN_PATRIMONIAL: 'Consulta global y exportación',
+        ADMIN_SISTEMA: 'Consulta global y exportación',
+      },
+    },
+    {
+      codigo: 'HU-20..21',
+      subsistema: 'Rutas 3D',
+      titulo: 'Paradas de transporte público, equipamiento y proximidad a hitos',
+      objetosBd: 'parada_transporte, ch_sp_guardar_parada, ch_fn_listar_paradas',
+      ruta: '/paradas-transporte',
+      alcancePorRol: {
+        VISITANTE: 'Solo consulta',
+        GUIA_TURISTICO: 'Solo consulta',
+        COMERCIO_ALIADO: 'Solo consulta',
+        ENTE_PUBLICO: 'Gestión de paradas',
+        ADMIN_PATRIMONIAL: 'Gestión de paradas',
+        ADMIN_SISTEMA: 'Supervisión y edición',
+      },
+    },
+    {
+      codigo: 'HU-22..24',
+      subsistema: 'RA',
+      titulo: 'Anclajes de Realidad Aumentada 3D y visor de proximidad',
+      objetosBd: 'punto_anclaje_ra, ch_fn_buscar_anclajes_cercanos_3d, ch_sp_guardar_anclaje_ra',
+      ruta: '/ra/visor',
+      alcancePorRol: {
+        VISITANTE: 'Visor RA de proximidad',
+        GUIA_TURISTICO: 'Visor RA de proximidad',
+        COMERCIO_ALIADO: 'Visor RA de proximidad',
+        ENTE_PUBLICO: 'Visor y anclajes RA',
+        ADMIN_PATRIMONIAL: 'Control total de anclajes RA',
+        ADMIN_SISTEMA: 'Supervisión total de anclajes RA',
+      },
+      rutaPorRol: {
+        ENTE_PUBLICO: { ruta: '/ra' },
+        ADMIN_PATRIMONIAL: { ruta: '/ra' },
+        ADMIN_SISTEMA: { ruta: '/ra' },
+      },
+    },
+    {
+      codigo: 'HU-25..27',
+      subsistema: 'Experiencias',
+      titulo: 'Experiencias promocionales, códigos de descuento y cotización',
+      objetosBd: 'experiencia_promocional, ch_sp_guardar_experiencia, ch_fn_cotizar_experiencia',
+      ruta: '/experiencias',
+      alcancePorRol: {
+        VISITANTE: 'Consulta y cotización',
+        GUIA_TURISTICO: 'Creación y gestión propia',
+        COMERCIO_ALIADO: 'Creación y gestión propia',
+        ENTE_PUBLICO: 'Solo consulta',
+        ADMIN_PATRIMONIAL: 'Solo consulta',
+        ADMIN_SISTEMA: 'Supervisión de catálogo',
+      },
+    },
+    {
+      codigo: 'HU-28..31',
+      subsistema: 'Incidencias',
+      titulo: 'Reporte ciudadano, verificación, ratificación de severidad, prórrogas y cierre',
+      objetosBd: 'ch_sp_registrar_incidencia, sp_verificar_incidencia_ente, sp_prorrogar_o_cerrar_incidencia',
+      ruta: '/incidencias',
+      alcancePorRol: {
+        VISITANTE: 'Reportar y ver propios',
+        GUIA_TURISTICO: 'Reportar y ver propios',
+        ENTE_PUBLICO: 'Validar, prorrogar y cerrar',
+        ADMIN_PATRIMONIAL: 'Gestión global y cierre',
+        ADMIN_SISTEMA: 'Supervisión total y cierre',
+      },
+    },
+    {
+      codigo: 'HU-32..34',
+      subsistema: 'Credenciales',
+      titulo: 'Emisión de credenciales con descuentos, canje único y vencimientos',
+      objetosBd: 'sp_adquirir_credencial_acceso, sp_validar_y_canjear_credencial, sp_marcar_credenciales_vencidas',
+      ruta: '/credenciales',
+      alcancePorRol: {
+        VISITANTE: 'Adquirir y ver pases propios',
+        GUIA_TURISTICO: 'Validar y canjear pases',
+        COMERCIO_ALIADO: 'Validar y canjear pases',
+        ENTE_PUBLICO: 'Validar y consultar pases',
+        ADMIN_PATRIMONIAL: 'Supervisión y expirar vencidas',
+        ADMIN_SISTEMA: 'Control total y vencimientos',
+      },
+    },
+    {
+      codigo: 'HU-35..38',
+      subsistema: 'Evaluaciones',
+      titulo: 'Evaluaciones verificadas por recorrido/hito y moderación de reseñas',
+      objetosBd: 'sp_registrar_evaluacion_verificada, fn_promedio_evaluacion_experiencia, sp_moderar_evaluacion',
+      ruta: '/evaluaciones',
+      alcancePorRol: {
+        VISITANTE: 'Registrar evaluación verificada',
+        GUIA_TURISTICO: 'Consulta de reseñas',
+        COMERCIO_ALIADO: 'Consulta de reseñas',
+        ENTE_PUBLICO: 'Consulta y auditoría',
+        ADMIN_PATRIMONIAL: 'Moderar (ocultar/restaurar/eliminar)',
+        ADMIN_SISTEMA: 'Control y moderación total',
+      },
+    },
+    {
+      codigo: 'HU-39..42',
+      subsistema: 'Reportes',
+      titulo: 'Auditoría operativa, incidencias críticas y métricas de experiencias',
+      objetosBd: 'fn_resumen_incidencias_por_estado, fn_incidencias_activas_criticas, fn_metricas_experiencias_credenciales',
+      ruta: '/reportes',
+      alcancePorRol: {
+        ENTE_PUBLICO: 'Consulta ejecutiva y auditoría',
+        ADMIN_PATRIMONIAL: 'Auditoría y cierre de vencimientos',
+        ADMIN_SISTEMA: 'Supervisión gerencial completa',
       },
     },
   ];

@@ -76,6 +76,36 @@ export class SessionService {
 
   readonly puedeModerarCuentas = computed(() => this.rol() === 'ADMIN_SISTEMA');
 
+  readonly puedeAdquirirCredenciales = computed(() => {
+    const r = this.rol();
+    return r === 'VISITANTE' || r === 'ADMIN_SISTEMA';
+  });
+
+  readonly puedeCanjearCredenciales = computed(() => {
+    const r = this.rol();
+    return r === 'GUIA_TURISTICO' || r === 'COMERCIO_ALIADO' || r === 'ENTE_PUBLICO' || r === 'ADMIN_SISTEMA';
+  });
+
+  readonly puedeMarcarVencidas = computed(() => {
+    const r = this.rol();
+    return r === 'ADMIN_PATRIMONIAL' || r === 'ADMIN_SISTEMA';
+  });
+
+  readonly puedeEvaluar = computed(() => {
+    const r = this.rol();
+    return r === 'VISITANTE' || r === 'ADMIN_SISTEMA';
+  });
+
+  readonly puedeModerarEvaluaciones = computed(() => {
+    const r = this.rol();
+    return r === 'ADMIN_PATRIMONIAL' || r === 'ADMIN_SISTEMA';
+  });
+
+  readonly puedeVerReportes = computed(() => {
+    const r = this.rol();
+    return r === 'ENTE_PUBLICO' || r === 'ADMIN_PATRIMONIAL' || r === 'ADMIN_SISTEMA';
+  });
+
   iniciarSesion(auth: AuthResponse): void {
     this.usuario.set(auth);
     try {

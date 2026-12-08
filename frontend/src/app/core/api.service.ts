@@ -4,6 +4,8 @@ import { Observable } from 'rxjs';
 import {
   ActualizarContactoRequest,
   ActualizarEstadoHitoRequest,
+  AnclajeRaAdmin,
+  AnclajeRaRequest,
   AuthResponse,
   CambiarEstadoCuentaRequest,
   CoexistenciaVerticalGrupo,
@@ -23,6 +25,7 @@ import {
   LoginRequest,
   RegistrarHitoRequest,
   RegistrarJerarquiaRequest,
+  ResumenPatrimonial,
   ResumenPlataforma,
   RutaAsignada,
   RutaCatalogo,
@@ -40,6 +43,10 @@ export class ApiService {
 
   obtenerResumen(): Observable<ResumenPlataforma> {
     return this.http.get<ResumenPlataforma>(`${API_BASE}/resumen`);
+  }
+
+  obtenerResumenPatrimonial(): Observable<ResumenPatrimonial> {
+    return this.http.get<ResumenPatrimonial>(`${API_BASE}/resumen/patrimonial`);
   }
 
   login(req: LoginRequest): Observable<AuthResponse> {
@@ -102,6 +109,12 @@ export class ApiService {
     return this.http.get<RutaCatalogo[]>(`${API_BASE}/guias/rutas-catalogo`);
   }
 
+  obtenerGuia(nroRtn: string, codLicencia: string): Observable<Guia> {
+    return this.http.get<Guia>(
+      `${API_BASE}/guias/${encodeURIComponent(nroRtn)}/${encodeURIComponent(codLicencia)}`,
+    );
+  }
+
   registrarGuia(req: GuiaRegistroRequest): Observable<Guia> {
     return this.http.post<Guia>(`${API_BASE}/guias`, req);
   }
@@ -143,6 +156,10 @@ export class ApiService {
     return this.http.get<Comercio[]>(`${API_BASE}/comercios`, { params });
   }
 
+  obtenerComercio(rif: string): Observable<Comercio> {
+    return this.http.get<Comercio>(`${API_BASE}/comercios/${encodeURIComponent(rif)}`);
+  }
+
   registrarComercio(req: ComercioRegistroRequest): Observable<Comercio> {
     return this.http.post<Comercio>(`${API_BASE}/comercios`, req);
   }
@@ -153,6 +170,12 @@ export class ApiService {
     if (nivelCompetencia) params = params.set('nivelCompetencia', nivelCompetencia);
     if (q) params = params.set('q', q);
     return this.http.get<EntePublico[]>(`${API_BASE}/entes`, { params });
+  }
+
+  obtenerEnte(rifGubernamental: string): Observable<EntePublico> {
+    return this.http.get<EntePublico>(
+      `${API_BASE}/entes/${encodeURIComponent(rifGubernamental)}`,
+    );
   }
 
   registrarEnte(req: EnteRegistroRequest): Observable<EntePublico> {
@@ -207,6 +230,14 @@ export class ApiService {
     return this.http.post<JerarquiaTerritorial>(`${API_BASE}/territorio/jerarquia`, req);
   }
 
+  eliminarParroquia(estado: string, municipio: string, parroquia: string): Observable<void> {
+    const params = new HttpParams()
+      .set('estado', estado)
+      .set('municipio', municipio)
+      .set('parroquia', parroquia);
+    return this.http.delete<void>(`${API_BASE}/territorio/jerarquia`, { params });
+  }
+
   // HU-10 a HU-14 Hitos 3D
   listarHitos(filtros: {
     estado?: string;
@@ -244,6 +275,58 @@ export class ApiService {
 
   actualizarEstadoHito(req: ActualizarEstadoHitoRequest): Observable<HitoFichaIntegral> {
     return this.http.patch<HitoFichaIntegral>(`${API_BASE}/hitos/estado-operativo`, req);
+  }
+
+  eliminarHito(
+    estado: string,
+    municipio: string,
+    parroquia: string,
+    nombreHito: string,
+  ): Observable<void> {
+    const params = new HttpParams()
+      .set('estado', estado)
+      .set('municipio', municipio)
+      .set('parroquia', parroquia)
+      .set('nombreHito', nombreHito);
+    return this.http.delete<void>(`${API_BASE}/hitos`, { params });
+  }
+
+  listarAnclajesRa(filtros?: {
+    estado?: string;
+    municipio?: string;
+    parroquia?: string;
+    nombreHito?: string;
+  }): Observable<AnclajeRaAdmin[]> {
+    let params = new HttpParams();
+    if (filtros?.estado) params = params.set('estado', filtros.estado);
+    if (filtros?.municipio) params = params.set('municipio', filtros.municipio);
+    if (filtros?.parroquia) params = params.set('parroquia', filtros.parroquia);
+    if (filtros?.nombreHito) params = params.set('nombreHito', filtros.nombreHito);
+    return this.http.get<AnclajeRaAdmin[]>(`${API_BASE}/hitos/ar`, { params });
+  }
+
+  crearAnclajeRa(req: AnclajeRaRequest): Observable<AnclajeRaAdmin> {
+    return this.http.post<AnclajeRaAdmin>(`${API_BASE}/hitos/ar`, req);
+  }
+
+  actualizarAnclajeRa(req: AnclajeRaRequest): Observable<AnclajeRaAdmin> {
+    return this.http.put<AnclajeRaAdmin>(`${API_BASE}/hitos/ar`, req);
+  }
+
+  eliminarAnclajeRa(
+    estado: string,
+    municipio: string,
+    parroquia: string,
+    nombreHito: string,
+    codigoRecurso3d: string,
+  ): Observable<void> {
+    const params = new HttpParams()
+      .set('estado', estado)
+      .set('municipio', municipio)
+      .set('parroquia', parroquia)
+      .set('nombreHito', nombreHito)
+      .set('codigoRecurso3d', codigoRecurso3d);
+    return this.http.delete<void>(`${API_BASE}/hitos/ar`, { params });
   }
 
   calcularDistancia3d(

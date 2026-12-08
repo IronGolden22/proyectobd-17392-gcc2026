@@ -1,145 +1,93 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  Injector,
+  OnInit,
+  afterNextRender,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
-import { manejarTecladoTabs } from '../../core/tablist-keyboard.util';
-import { ComercioRegistroFormComponent } from './comercio-registro-form.component';
-import { EnteRegistroFormComponent } from './ente-registro-form.component';
-import { GuiaRegistroFormComponent } from './guia-registro-form.component';
 import { LoginPanelComponent } from './login-panel.component';
 import { VisitanteRegistroFormComponent } from './visitante-registro-form.component';
 
-type TabRegistro = 'visitante' | 'guia' | 'comercio' | 'ente';
-
-const ORDEN_TABS: readonly TabRegistro[] = ['visitante', 'guia', 'comercio', 'ente'];
-const IDS_TABS: Record<TabRegistro, string> = {
-  visitante: 'tab-reg-visitante',
-  guia: 'tab-reg-guia',
-  comercio: 'tab-reg-comercio',
-  ente: 'tab-reg-ente',
-};
-
 @Component({
   selector: 'app-acceso',
-  imports: [
-    LoginPanelComponent,
-    VisitanteRegistroFormComponent,
-    GuiaRegistroFormComponent,
-    ComercioRegistroFormComponent,
-    EnteRegistroFormComponent,
-  ],
+  imports: [LoginPanelComponent, VisitanteRegistroFormComponent],
   template: `
-    <div class="page-header">
-      <div>
-        <h1>Acceso y Registro Multi-Actor (HU-01, HU-03, HU-05, HU-06)</h1>
-        <p>
-          Autenticación unificada y alta transaccional respetando la disyunción de claves naturales
-          (<span class="mono">RM-12</span>) y ruta inicial de guías (<span class="mono">RM-13</span
-          >).
-        </p>
-      </div>
-    </div>
-
-    <div class="two-col">
-      <app-login-panel />
-
-      <section class="card" aria-labelledby="registro-title">
-        <h2 id="registro-title">Registro de Nuevos Actores</h2>
-
-        <div
-          class="tablist"
-          role="tablist"
-          aria-label="Tipo de actor a registrar"
-          (keydown)="onTabKeydown($event)"
-        >
-          <button
-            type="button"
-            role="tab"
-            id="tab-reg-visitante"
-            [attr.aria-selected]="tab() === 'visitante'"
-            [attr.tabindex]="tab() === 'visitante' ? 0 : -1"
-            (click)="tab.set('visitante')"
-          >
-            Visitante (HU-01/02)
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="tab-reg-guia"
-            [attr.aria-selected]="tab() === 'guia'"
-            [attr.tabindex]="tab() === 'guia' ? 0 : -1"
-            (click)="tab.set('guia')"
-          >
-            Guía Turístico (HU-03)
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="tab-reg-comercio"
-            [attr.aria-selected]="tab() === 'comercio'"
-            [attr.tabindex]="tab() === 'comercio' ? 0 : -1"
-            (click)="tab.set('comercio')"
-          >
-            Comercio Aliado (HU-05)
-          </button>
-          <button
-            type="button"
-            role="tab"
-            id="tab-reg-ente"
-            [attr.aria-selected]="tab() === 'ente'"
-            [attr.tabindex]="tab() === 'ente' ? 0 : -1"
-            (click)="tab.set('ente')"
-          >
-            Ente Público (HU-06)
-          </button>
-        </div>
-
-        <div
-          role="tabpanel"
-          aria-labelledby="tab-reg-visitante"
-          [hidden]="tab() !== 'visitante'"
-          [attr.tabindex]="tab() === 'visitante' ? 0 : null"
-        >
-          <div class="tabpanel-inner"><app-visitante-registro-form /></div>
-        </div>
-        <div
-          role="tabpanel"
-          aria-labelledby="tab-reg-guia"
-          [hidden]="tab() !== 'guia'"
-          [attr.tabindex]="tab() === 'guia' ? 0 : null"
-        >
-          <div class="tabpanel-inner"><app-guia-registro-form /></div>
-        </div>
-        <div
-          role="tabpanel"
-          aria-labelledby="tab-reg-comercio"
-          [hidden]="tab() !== 'comercio'"
-          [attr.tabindex]="tab() === 'comercio' ? 0 : null"
-        >
-          <div class="tabpanel-inner"><app-comercio-registro-form /></div>
-        </div>
-        <div
-          role="tabpanel"
-          aria-labelledby="tab-reg-ente"
-          [hidden]="tab() !== 'ente'"
-          [attr.tabindex]="tab() === 'ente' ? 0 : null"
-        >
-          <div class="tabpanel-inner"><app-ente-registro-form /></div>
-        </div>
+    <div class="acceso-shell">
+      <section
+        class="card acceso-card"
+        [class.acceso-card--wide]="vista() === 'registro'"
+        aria-labelledby="acceso-title"
+      >
+        <img
+          class="acceso-logo"
+          src="logo-rutas-venezuela.png"
+          alt="RutasVenezuela"
+          width="1024"
+          height="769"
+          fetchpriority="high"
+          decoding="async"
+        />
+        @if (vista() === 'login') {
+          <h1 #titulo id="acceso-title" class="acceso-title" tabindex="-1">Iniciar sesión</h1>
+          <p class="acceso-lead">
+            Accede con tu cédula, pasaporte, RIF o tus credenciales de guía.
+          </p>
+          <app-login-panel />
+          <p class="acceso-switch">
+            ¿Eres visitante y aún no tienes cuenta?
+            <button type="button" class="link-btn" (click)="mostrarRegistro()">
+              Crear cuenta de visitante
+            </button>
+          </p>
+        } @else {
+          <h1 #titulo id="acceso-title" class="acceso-title" tabindex="-1">
+            Crear cuenta de visitante
+          </h1>
+          <p class="acceso-lead">
+            Registra tus datos de contacto, emergencia y necesidades de accesibilidad.
+          </p>
+          <app-visitante-registro-form (registrado)="onRegistrado()" />
+          <p class="acceso-switch">
+            ¿Ya tienes cuenta?
+            <button type="button" class="link-btn" (click)="mostrarLogin()">Iniciar sesión</button>
+          </p>
+        }
       </section>
     </div>
   `,
 })
 export class AccesoComponent implements OnInit {
   private readonly route = inject(ActivatedRoute);
-  readonly tab = signal<TabRegistro>('visitante');
+  private readonly injector = inject(Injector);
+  private readonly titulo = viewChild<ElementRef<HTMLHeadingElement>>('titulo');
+
+  readonly vista = signal<'login' | 'registro'>('login');
 
   ngOnInit(): void {
-    const q = this.route.snapshot.queryParamMap.get('tab');
-    if (q === 'visitante' || q === 'guia' || q === 'comercio' || q === 'ente') {
-      this.tab.set(q);
+    if (this.route.snapshot.queryParamMap.get('vista') === 'registro') {
+      this.vista.set('registro');
     }
   }
 
-  onTabKeydown(ev: KeyboardEvent): void {
-    manejarTecladoTabs(ev, ORDEN_TABS, this.tab(), (t) => this.tab.set(t), IDS_TABS);
+  mostrarRegistro(): void {
+    this.vista.set('registro');
+    this.enfocarTitulo();
+  }
+
+  mostrarLogin(): void {
+    this.vista.set('login');
+    this.enfocarTitulo();
+  }
+
+  onRegistrado(): void {
+    this.mostrarLogin();
+  }
+
+  private enfocarTitulo(): void {
+    afterNextRender(() => this.titulo()?.nativeElement.focus(), { injector: this.injector });
   }
 }

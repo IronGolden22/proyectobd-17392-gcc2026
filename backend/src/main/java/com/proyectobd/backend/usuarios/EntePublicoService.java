@@ -18,6 +18,7 @@ import java.util.List;
  * Servicio para registro y consulta de entes publicos patrimoniales (HU-06, RE-16).
  */
 @Service
+@Transactional(readOnly = true)
 public class EntePublicoService {
 
     private final JdbcTemplate jdbcTemplate;

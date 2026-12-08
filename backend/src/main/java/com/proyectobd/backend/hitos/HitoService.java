@@ -20,6 +20,7 @@ import java.util.Map;
  * Servicio para hitos turisticos en coordenadas 3D, ficha integral y geodesia (HU-10 a HU-14).
  */
 @Service
+@Transactional(readOnly = true)
 public class HitoService {
 
     private final JdbcTemplate jdbcTemplate;
@@ -387,5 +388,159 @@ public class HitoService {
                 mismosPlanos,
                 mensaje
         );
+    }
+
+    @Transactional
+    public void eliminarHito(String estado, String municipio, String parroquia, String nombreHito) {
+        int affected = jdbcTemplate.update(
+                """
+                DELETE FROM hito
+                 WHERE LOWER(BTRIM(nombre_estado)) = LOWER(BTRIM(?))
+                   AND LOWER(BTRIM(nombre_municipio)) = LOWER(BTRIM(?))
+                   AND LOWER(BTRIM(nombre_parroquia)) = LOWER(BTRIM(?))
+                   AND LOWER(BTRIM(nombre_hito)) = LOWER(BTRIM(?))
+                """,
+                estado, municipio, parroquia, nombreHito
+        );
+        if (affected == 0) {
+            throw new ResourceNotFoundException("Hito no encontrado.");
+        }
+        jdbcTemplate.execute("SET CONSTRAINTS ALL IMMEDIATE");
+    }
+
+    public List<AnclajeRaAdminDto> listarAnclajesRa(
+            String estado,
+            String municipio,
+            String parroquia,
+            String nombreHito
+    ) {
+        return jdbcTemplate.query(
+                con -> {
+                    PreparedStatement ps = con.prepareStatement(
+                            """
+                            SELECT nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito,
+                                   codigo_recurso_3d, latitud_ra, longitud_ra, altitud_suelo,
+                                   azimut, inclinacion, rotacion, radio_activacion_m, escala_visual
+                              FROM punto_anclaje_ra
+                             WHERE (?::varchar IS NULL OR LOWER(BTRIM(nombre_estado)) = LOWER(BTRIM(?::varchar)))
+                               AND (?::varchar IS NULL OR LOWER(BTRIM(nombre_municipio)) = LOWER(BTRIM(?::varchar)))
+                               AND (?::varchar IS NULL OR LOWER(BTRIM(nombre_parroquia)) = LOWER(BTRIM(?::varchar)))
+                               AND (?::varchar IS NULL OR LOWER(BTRIM(nombre_hito)) = LOWER(BTRIM(?::varchar)))
+                             ORDER BY nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, codigo_recurso_3d
+                            """
+                    );
+                    JdbcArrayHelper.setNullableVarchar(ps, 1, estado);
+                    JdbcArrayHelper.setNullableVarchar(ps, 2, estado);
+                    JdbcArrayHelper.setNullableVarchar(ps, 3, municipio);
+                    JdbcArrayHelper.setNullableVarchar(ps, 4, municipio);
+                    JdbcArrayHelper.setNullableVarchar(ps, 5, parroquia);
+                    JdbcArrayHelper.setNullableVarchar(ps, 6, parroquia);
+                    JdbcArrayHelper.setNullableVarchar(ps, 7, nombreHito);
+                    JdbcArrayHelper.setNullableVarchar(ps, 8, nombreHito);
+                    return ps;
+                },
+                (rs, rowNum) -> new AnclajeRaAdminDto(
+                        rs.getString("nombre_estado"),
+                        rs.getString("nombre_municipio"),
+                        rs.getString("nombre_parroquia"),
+                        rs.getString("nombre_hito"),
+                        rs.getString("codigo_recurso_3d"),
+                        rs.getBigDecimal("latitud_ra"),
+                        rs.getBigDecimal("longitud_ra"),
+                        rs.getBigDecimal("altitud_suelo"),
+                        rs.getBigDecimal("azimut"),
+                        rs.getBigDecimal("inclinacion"),
+                        rs.getBigDecimal("rotacion"),
+                        rs.getBigDecimal("radio_activacion_m"),
+                        rs.getBigDecimal("escala_visual")
+                )
+        );
+    }
+
+    @Transactional
+    public AnclajeRaAdminDto crearAnclajeRa(AnclajeRaRequest req) {
+        jdbcTemplate.update(
+                """
+                INSERT INTO punto_anclaje_ra (
+                    nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito,
+                    codigo_recurso_3d, latitud_ra, longitud_ra, altitud_suelo,
+                    azimut, inclinacion, rotacion, radio_activacion_m, escala_visual
+                ) VALUES (BTRIM(?), BTRIM(?), BTRIM(?), BTRIM(?), UPPER(BTRIM(?)), ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                req.nombreEstado(), req.nombreMunicipio(), req.nombreParroquia(), req.nombreHito(),
+                req.codigoRecurso3d(), req.latitudRa(), req.longitudRa(), req.altitudSuelo(),
+                req.azimut(), req.inclinacion(), req.rotacion(), req.radioActivacionM(), req.escalaVisual()
+        );
+        jdbcTemplate.execute("SET CONSTRAINTS ALL IMMEDIATE");
+        return obtenerAnclajeRa(
+                req.nombreEstado().trim(), req.nombreMunicipio().trim(),
+                req.nombreParroquia().trim(), req.nombreHito().trim(),
+                req.codigoRecurso3d().trim().toUpperCase()
+        );
+    }
+
+    @Transactional
+    public AnclajeRaAdminDto actualizarAnclajeRa(AnclajeRaRequest req) {
+        int affected = jdbcTemplate.update(
+                """
+                UPDATE punto_anclaje_ra
+                   SET latitud_ra = ?,
+                       longitud_ra = ?,
+                       altitud_suelo = ?,
+                       azimut = ?,
+                       inclinacion = ?,
+                       rotacion = ?,
+                       radio_activacion_m = ?,
+                       escala_visual = ?
+                 WHERE LOWER(BTRIM(nombre_estado)) = LOWER(BTRIM(?))
+                   AND LOWER(BTRIM(nombre_municipio)) = LOWER(BTRIM(?))
+                   AND LOWER(BTRIM(nombre_parroquia)) = LOWER(BTRIM(?))
+                   AND LOWER(BTRIM(nombre_hito)) = LOWER(BTRIM(?))
+                   AND UPPER(BTRIM(codigo_recurso_3d)) = UPPER(BTRIM(?))
+                """,
+                req.latitudRa(), req.longitudRa(), req.altitudSuelo(),
+                req.azimut(), req.inclinacion(), req.rotacion(), req.radioActivacionM(), req.escalaVisual(),
+                req.nombreEstado(), req.nombreMunicipio(), req.nombreParroquia(), req.nombreHito(),
+                req.codigoRecurso3d()
+        );
+        if (affected == 0) {
+            throw new ResourceNotFoundException("Punto de anclaje RA no encontrado.");
+        }
+        jdbcTemplate.execute("SET CONSTRAINTS ALL IMMEDIATE");
+        return obtenerAnclajeRa(
+                req.nombreEstado().trim(), req.nombreMunicipio().trim(),
+                req.nombreParroquia().trim(), req.nombreHito().trim(),
+                req.codigoRecurso3d().trim().toUpperCase()
+        );
+    }
+
+    @Transactional
+    public void eliminarAnclajeRa(
+            String estado, String municipio, String parroquia, String nombreHito, String codigoRecurso3d
+    ) {
+        int affected = jdbcTemplate.update(
+                """
+                DELETE FROM punto_anclaje_ra
+                 WHERE LOWER(BTRIM(nombre_estado)) = LOWER(BTRIM(?))
+                   AND LOWER(BTRIM(nombre_municipio)) = LOWER(BTRIM(?))
+                   AND LOWER(BTRIM(nombre_parroquia)) = LOWER(BTRIM(?))
+                   AND LOWER(BTRIM(nombre_hito)) = LOWER(BTRIM(?))
+                   AND UPPER(BTRIM(codigo_recurso_3d)) = UPPER(BTRIM(?))
+                """,
+                estado, municipio, parroquia, nombreHito, codigoRecurso3d
+        );
+        if (affected == 0) {
+            throw new ResourceNotFoundException("Punto de anclaje RA no encontrado.");
+        }
+        jdbcTemplate.execute("SET CONSTRAINTS ALL IMMEDIATE");
+    }
+
+    private AnclajeRaAdminDto obtenerAnclajeRa(
+            String estado, String municipio, String parroquia, String nombreHito, String codigoRecurso3d
+    ) {
+        return listarAnclajesRa(estado, municipio, parroquia, nombreHito).stream()
+                .filter(a -> a.codigoRecurso3d().equalsIgnoreCase(codigoRecurso3d))
+                .findFirst()
+                .orElseThrow(() -> new ResourceNotFoundException("Punto de anclaje RA no encontrado."));
     }
 }

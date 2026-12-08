@@ -1,6 +1,7 @@
 package com.proyectobd.backend.territorio;
 
 import com.proyectobd.backend.common.JdbcArrayHelper;
+import com.proyectobd.backend.common.ResourceNotFoundException;
 import com.proyectobd.backend.territorio.TerritorioDtos.JerarquiaTerritorialDto;
 import com.proyectobd.backend.territorio.TerritorioDtos.RegistrarJerarquiaRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -15,6 +16,7 @@ import java.util.List;
  * Servicio para consulta y registro atomico Estado -> Municipio -> Parroquia (HU-09).
  */
 @Service
+@Transactional(readOnly = true)
 public class TerritorioService {
 
     private final JdbcTemplate jdbcTemplate;
@@ -112,5 +114,22 @@ public class TerritorioService {
                         0L,
                         0L
                 ));
+    }
+
+    @Transactional
+    public void eliminarParroquia(String estado, String municipio, String parroquia) {
+        int affected = jdbcTemplate.update(
+                """
+                DELETE FROM parroquia
+                 WHERE LOWER(BTRIM(nombre_estado)) = LOWER(BTRIM(?))
+                   AND LOWER(BTRIM(nombre_municipio)) = LOWER(BTRIM(?))
+                   AND LOWER(BTRIM(nombre_parroquia)) = LOWER(BTRIM(?))
+                """,
+                estado, municipio, parroquia
+        );
+        if (affected == 0) {
+            throw new ResourceNotFoundException("Parroquia no encontrada en la jerarquia territorial.");
+        }
+        jdbcTemplate.execute("SET CONSTRAINTS ALL IMMEDIATE");
     }
 }

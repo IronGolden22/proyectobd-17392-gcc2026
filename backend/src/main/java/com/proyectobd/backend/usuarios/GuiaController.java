@@ -1,5 +1,7 @@
 package com.proyectobd.backend.usuarios;
 
+import com.proyectobd.backend.security.ActorRole;
+import com.proyectobd.backend.security.AuthorizationService;
 import com.proyectobd.backend.usuarios.UsuarioDtos.GuiaDto;
 import com.proyectobd.backend.usuarios.UsuarioDtos.GuiaRegistroRequest;
 import com.proyectobd.backend.usuarios.UsuarioDtos.GuiaRutaRequest;
@@ -19,23 +21,32 @@ import java.util.List;
 public class GuiaController {
 
     private final GuiaService guiaService;
+    private final AuthorizationService authorizationService;
 
-    public GuiaController(GuiaService guiaService) {
+    public GuiaController(GuiaService guiaService, AuthorizationService authorizationService) {
         this.guiaService = guiaService;
+        this.authorizationService = authorizationService;
     }
 
     @GetMapping("/rutas-catalogo")
     public List<RutaCatalogoDto> listarRutasCatalogo() {
+        authorizationService.requireRoles(
+                ActorRole.VISITANTE,
+                ActorRole.GUIA_TURISTICO,
+                ActorRole.ADMIN_SISTEMA
+        );
         return guiaService.listarRutasCatalogo();
     }
 
     @GetMapping("/{nroRtn}/{codLicencia}")
     public GuiaDto obtener(@PathVariable String nroRtn, @PathVariable String codLicencia) {
+        authorizationService.requireGuiaSelfOrAdminSistema(nroRtn, codLicencia);
         return guiaService.obtenerGuia(nroRtn, codLicencia);
     }
 
     @PostMapping
     public ResponseEntity<GuiaDto> registrar(@Valid @RequestBody GuiaRegistroRequest req) {
+        authorizationService.requireAdminSistema();
         return ResponseEntity.status(HttpStatus.CREATED).body(guiaService.registrarGuia(req));
     }
 
@@ -45,6 +56,7 @@ public class GuiaController {
             @PathVariable String codLicencia,
             @Valid @RequestBody GuiaRutaRequest req
     ) {
+        authorizationService.requireGuiaSelfOrAdminSistema(nroRtn, codLicencia);
         return guiaService.asignarRutaGuia(nroRtn, codLicencia, req);
     }
 
@@ -56,6 +68,7 @@ public class GuiaController {
             @RequestParam String municipioOrigen,
             @RequestParam String nombreRuta
     ) {
+        authorizationService.requireGuiaSelfOrAdminSistema(nroRtn, codLicencia);
         return guiaService.removerRutaGuia(nroRtn, codLicencia, estadoOrigen, municipioOrigen, nombreRuta);
     }
 }

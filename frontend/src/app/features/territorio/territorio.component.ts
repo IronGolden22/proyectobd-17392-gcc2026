@@ -18,16 +18,22 @@ import { SessionService } from '../../core/session.service';
       <div>
         <h1>Jerarquía Político-Territorial (HU-09, RM-01, RM-02)</h1>
         <p>
-          Consulta y registro atómico
-          <span class="mono">Estado → Municipio → Parroquia</span> mediante
-          <span class="mono">sp_registrar_jerarquia_territorial</span> garantizando participación
-          total (<span class="mono">RM-01</span>, <span class="mono">RM-02</span>) y soporte de
-          municipios homónimos.
+          @if (session.puedeGestionarTerritorio()) {
+            Consulta y registro atómico
+            <span class="mono">Estado → Municipio → Parroquia</span> mediante
+            <span class="mono">ga_sp_registrar_jerarquia_territorial</span> garantizando
+            participación total (<span class="mono">RM-01</span>, <span class="mono">RM-02</span>) y
+            soporte de municipios homónimos.
+          } @else {
+            Modo consulta de la división político-territorial (<span class="mono"
+              >Estado → Municipio → Parroquia</span
+            >) y disponibilidad de hitos.
+          }
         </p>
       </div>
     </div>
 
-    <div class="two-col-wide">
+    <div [class.two-col-wide]="session.puedeGestionarTerritorio()">
       <section class="card" aria-labelledby="terr-list-title">
         <h2 id="terr-list-title">
           Explorador Territorial (<span class="mono">fn_listar_jerarquia_territorial</span>)
@@ -36,7 +42,10 @@ import { SessionService } from '../../core/session.service';
         <search>
           <form class="filter-bar" (submit)="buscar($event)">
             <div class="field">
-              <label for="ft-est">Estado</label>
+              <div class="cascade-label-row">
+                <label for="ft-est">Estado</label>
+                <span class="cascade-count">{{ estados().length }}</span>
+              </div>
               <select
                 id="ft-est"
                 name="estadoFiltro"
@@ -112,17 +121,28 @@ import { SessionService } from '../../core/session.service';
                     <span class="tabular ms-2">/ {{ item.totalHitos }}</span>
                   </td>
                   <td data-label="Acción">
-                    <a
-                      class="btn btn-sm"
-                      routerLink="/hitos"
-                      [queryParams]="{
-                        estado: item.nombreEstado,
-                        municipio: item.nombreMunicipio,
-                        parroquia: item.nombreParroquia,
-                      }"
-                    >
-                      Ver hitos
-                    </a>
+                    <div class="actions-row">
+                      <a
+                        class="btn btn-sm"
+                        routerLink="/hitos"
+                        [queryParams]="{
+                          estado: item.nombreEstado,
+                          municipio: item.nombreMunicipio,
+                          parroquia: item.nombreParroquia,
+                        }"
+                      >
+                        Ver hitos
+                      </a>
+                      @if (session.puedeEliminarTerritorio()) {
+                        <button
+                          type="button"
+                          class="btn btn-sm btn-danger"
+                          (click)="eliminarParroquia(item)"
+                        >
+                          Eliminar
+                        </button>
+                      }
+                    </div>
                   </td>
                 </tr>
               } @empty {
@@ -137,7 +157,8 @@ import { SessionService } from '../../core/session.service';
         </div>
       </section>
 
-      <section class="card" aria-labelledby="terr-reg-title">
+      @if (session.puedeGestionarTerritorio()) {
+        <section class="card" aria-labelledby="terr-reg-title">
         <h2 id="terr-reg-title">Registrar Jerarquía Territorial (HU-09)</h2>
         <p class="muted">
           Inserta de forma atómica e idempotente el Estado, el Municipio y la Parroquia en una sola
@@ -147,7 +168,10 @@ import { SessionService } from '../../core/session.service';
 
         <form (submit)="registrar($event)" novalidate>
           <div class="field">
-            <label for="reg-est">Estado <span aria-hidden="true">*</span></label>
+            <div class="cascade-label-row">
+              <label for="reg-est">Estado <span aria-hidden="true">*</span></label>
+              <span class="cascade-count">{{ estados().length }}</span>
+            </div>
             <input
               id="reg-est"
               name="nombreEstado"
@@ -169,7 +193,10 @@ import { SessionService } from '../../core/session.service';
           </div>
 
           <div class="field">
-            <label for="reg-mun">Municipio <span aria-hidden="true">*</span></label>
+            <div class="cascade-label-row">
+              <label for="reg-mun">Municipio <span aria-hidden="true">*</span></label>
+              <span class="cascade-count">{{ municipiosSugeridos().length }}</span>
+            </div>
             <input
               id="reg-mun"
               name="nombreMunicipio"
@@ -225,13 +252,14 @@ import { SessionService } from '../../core/session.service';
             </button>
           </div>
         </form>
-      </section>
+        </section>
+      }
     </div>
   `,
 })
 export class TerritorioComponent implements OnInit {
   private readonly api = inject(ApiService);
-  private readonly session = inject(SessionService);
+  readonly session = inject(SessionService);
 
   readonly jerarquia = signal<JerarquiaTerritorial[]>([]);
   readonly estados = signal<string[]>([]);
@@ -344,6 +372,23 @@ export class TerritorioComponent implements OnInit {
           this.guardando.set(false);
           this.regError.set(extraerMensajeError(err));
         },
+      });
+  }
+
+  eliminarParroquia(item: JerarquiaTerritorial): void {
+    this.error.set(null);
+    this.api
+      .eliminarParroquia(item.nombreEstado, item.nombreMunicipio, item.nombreParroquia)
+      .subscribe({
+        next: () => {
+          this.cargarCatalogos();
+          this.cargarJerarquia();
+          this.session.mostrarNotificacion(
+            'info',
+            `Parroquia ${item.nombreParroquia} eliminada.`,
+          );
+        },
+        error: (err) => this.error.set(extraerMensajeError(err)),
       });
   }
 }

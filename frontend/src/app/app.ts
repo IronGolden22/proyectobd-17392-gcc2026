@@ -4,6 +4,7 @@ import {
   ElementRef,
   OnDestroy,
   ViewChild,
+  effect,
   inject,
   signal,
 } from '@angular/core';
@@ -28,12 +29,23 @@ export class App implements AfterViewInit, OnDestroy {
 
   private observer?: ResizeObserver;
   private lastNarrowWidth = 0;
+  private syncLayoutFn?: () => void;
 
   private readonly onStorage = (event: StorageEvent): void => {
     if (event.key === COLOR_SCHEME_KEY) {
       this.aplicarMetaColorScheme(event.newValue);
     }
   };
+
+  constructor() {
+    effect(() => {
+      this.session.estaAutenticado();
+      this.session.rol();
+      if (typeof requestAnimationFrame !== 'undefined') {
+        requestAnimationFrame(() => this.syncLayoutFn?.());
+      }
+    });
+  }
 
   ngAfterViewInit(): void {
     if (typeof window !== 'undefined') {
@@ -42,12 +54,18 @@ export class App implements AfterViewInit, OnDestroy {
 
     const header = this.headerRef?.nativeElement;
     const inner = this.innerRef?.nativeElement;
-    const menu = this.menuRef?.nativeElement;
-    if (!header || !inner || !menu || typeof ResizeObserver === 'undefined') {
+    if (!header || !inner || typeof ResizeObserver === 'undefined') {
       return;
     }
 
     const syncLayout = () => {
+      const menu = this.menuRef?.nativeElement;
+      if (!menu) {
+        this.isWide.set(true);
+        header.classList.add('is-wide');
+        return;
+      }
+
       const currentWidth = header.clientWidth;
       if (!this.isWide() && currentWidth <= this.lastNarrowWidth) {
         return;
@@ -69,10 +87,10 @@ export class App implements AfterViewInit, OnDestroy {
       requestAnimationFrame(() => header.classList.remove('is-measuring'));
     };
 
+    this.syncLayoutFn = syncLayout;
     syncLayout();
     this.observer = new ResizeObserver(() => syncLayout());
     this.observer.observe(header);
-    this.observer.observe(menu);
   }
 
   ngOnDestroy(): void {
@@ -84,7 +102,8 @@ export class App implements AfterViewInit, OnDestroy {
 
   cerrarMenuPopover(): void {
     const menu = this.menuRef?.nativeElement as
-      (HTMLUListElement & { hidePopover?: () => void }) | undefined;
+      | (HTMLUListElement & { hidePopover?: () => void })
+      | undefined;
     if (
       !this.isWide() &&
       menu?.matches(':popover-open') &&

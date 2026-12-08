@@ -21,6 +21,15 @@ export interface ResumenPlataforma {
   gruposCoexistenciaVertical3d: number;
 }
 
+export interface ResumenPatrimonial {
+  totalEstados: number;
+  totalMunicipios: number;
+  totalParroquias: number;
+  totalHitos: number;
+  totalAnclajesRa: number;
+  gruposCoexistenciaVertical3d: number;
+}
+
 export interface LoginRequest {
   identificador: string;
   contrasena: string;
@@ -35,6 +44,7 @@ export interface AuthResponse {
   estadoCuenta: string | null;
   autenticado: boolean;
   mensaje: string;
+  token?: string | null;
 }
 
 export interface VisitanteRegistroRequest {
@@ -365,6 +375,38 @@ export interface ValidacionUnicidadHito {
   comparteCoordenadaHorizontalConOtraAltitud: boolean;
   hitosMismaCoordenadaHorizontal: string[];
   mensaje: string;
+}
+
+export interface AnclajeRaAdmin {
+  nombreEstado: string;
+  nombreMunicipio: string;
+  nombreParroquia: string;
+  nombreHito: string;
+  codigoRecurso3d: string;
+  latitudRa: number;
+  longitudRa: number;
+  altitudSuelo: number;
+  azimut: number;
+  inclinacion: number;
+  rotacion: number;
+  radioActivacionM: number;
+  escalaVisual: number;
+}
+
+export interface AnclajeRaRequest {
+  nombreEstado: string;
+  nombreMunicipio: string;
+  nombreParroquia: string;
+  nombreHito: string;
+  codigoRecurso3d: string;
+  latitudRa: number;
+  longitudRa: number;
+  altitudSuelo: number;
+  azimut: number;
+  inclinacion: number;
+  rotacion: number;
+  radioActivacionM: number;
+  escalaVisual: number;
 }
 
 export function extraerMensajeError(err: unknown): string {

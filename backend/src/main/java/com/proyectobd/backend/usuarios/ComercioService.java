@@ -18,6 +18,7 @@ import java.util.List;
  * Servicio para registro y consulta de comercios aliados (HU-05, RE-15).
  */
 @Service
+@Transactional(readOnly = true)
 public class ComercioService {
 
     private final JdbcTemplate jdbcTemplate;

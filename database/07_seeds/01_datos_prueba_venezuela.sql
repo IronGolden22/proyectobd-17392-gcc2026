@@ -409,3 +409,10 @@ INSERT INTO reporte_incidencia (
  'activo', 'medio',
  NULL, NULL, NULL, 'G-20009876-1',
  'G-20009876-1', 'VIA-CCS-04', NULL, NULL, NULL, NULL);
+
+-- 12. Administradores Únicos de Plataforma (1 Admin Patrimonial y 1 Admin de Sistema)
+INSERT INTO administrador (
+    codigo_usuario, contrasena, nombre_completo, rol_administrativo, correo_contacto, telefono_contacto, estado_cuenta
+) VALUES
+('ADM-PAT-01', 'PatrimonioVzla2026!', 'Coordinación de Patrimonio Nacional', 'ADMIN_PATRIMONIAL', 'patrimonio.admin@rutasvenezuela.ve', '+58-212-5001001', 'activa'),
+('ADM-SYS-01', 'SistemaVzla2026!', 'Supervisión General de Plataforma', 'ADMIN_SISTEMA', 'sistema.admin@rutasvenezuela.ve', '+58-212-5002001', 'activa');

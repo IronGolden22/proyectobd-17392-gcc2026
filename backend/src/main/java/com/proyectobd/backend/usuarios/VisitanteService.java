@@ -19,6 +19,7 @@ import java.util.List;
  * Servicio para registro, consulta de perfil y accesibilidad de visitantes (HU-01, HU-02, HU-08).
  */
 @Service
+@Transactional(readOnly = true)
 public class VisitanteService {
 
     private final JdbcTemplate jdbcTemplate;
@@ -90,7 +91,33 @@ public class VisitanteService {
             return null;
         });
         jdbcTemplate.execute("SET CONSTRAINTS ALL IMMEDIATE");
-        return obtenerPerfilVisitante(req.cedulaPasaporte());
+        List<String> acc = req.accesibilidades() != null
+                ? req.accesibilidades().stream()
+                        .map(String::trim)
+                        .filter(s -> !s.isEmpty())
+                        .distinct()
+                        .sorted()
+                        .toList()
+                : List.of();
+        String correo = req.correoContacto() != null && !req.correoContacto().isBlank()
+                ? req.correoContacto().trim().toLowerCase()
+                : null;
+        String telContacto = req.telefonoContacto() != null && !req.telefonoContacto().isBlank()
+                ? req.telefonoContacto().trim()
+                : null;
+        return new VisitantePerfilDto(
+                req.cedulaPasaporte().trim().toUpperCase(),
+                req.nombres().trim(),
+                req.apellidos().trim(),
+                req.paisOrigen().trim(),
+                req.idiomaNativo().trim(),
+                req.telefonoEmergencia().trim(),
+                req.grupoSanguineo().trim().toUpperCase(),
+                correo,
+                telContacto,
+                "activa",
+                acc
+        );
     }
 
     @Transactional

@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, output, signal } from '@angular/core';
 import { ApiService } from '../../core/api.service';
 import { CoexistenciaVerticalGrupo, extraerMensajeError } from '../../core/models';
+import { SessionService } from '../../core/session.service';
 
 @Component({
   selector: 'app-coexistencia-vertical-panel',
@@ -34,9 +35,11 @@ import { CoexistenciaVerticalGrupo, extraerMensajeError } from '../../core/model
                   <span class="mono">{{ g.desnivelTotalM }} m</span>)
                 </div>
               </div>
-              <button type="button" class="btn btn-sm btn-primary" (click)="usarCoordenada(g)">
-                Registrar otro nivel en este punto
-              </button>
+              @if (session.puedeGestionarHitos()) {
+                <button type="button" class="btn btn-sm btn-primary" (click)="usarCoordenada(g)">
+                  Registrar otro nivel en este punto
+                </button>
+              }
             </div>
 
             <div class="table-wrapper" tabindex="0" role="region" aria-label="Niveles verticales">
@@ -87,6 +90,7 @@ import { CoexistenciaVerticalGrupo, extraerMensajeError } from '../../core/model
 })
 export class CoexistenciaVerticalPanelComponent implements OnInit {
   private readonly api = inject(ApiService);
+  readonly session = inject(SessionService);
   readonly seleccionarCoordenada = output<CoexistenciaVerticalGrupo>();
 
   readonly grupos = signal<CoexistenciaVerticalGrupo[]>([]);

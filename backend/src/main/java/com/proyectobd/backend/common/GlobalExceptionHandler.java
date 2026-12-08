@@ -1,5 +1,7 @@
 package com.proyectobd.backend.common;
 
+import com.proyectobd.backend.security.ForbiddenException;
+import com.proyectobd.backend.security.UnauthorizedException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -27,6 +29,16 @@ public class GlobalExceptionHandler {
 
     private static final Pattern RULE_PATTERN = Pattern.compile("\\b(RM-\\d{2}|HU-\\d{2}|RE-\\d{2})\\b");
     private static final Pattern CONSTRAINT_PATTERN = Pattern.compile("[\"«]([a-z0-9_]+)[\"»]", Pattern.CASE_INSENSITIVE);
+
+    @ExceptionHandler(UnauthorizedException.class)
+    public ResponseEntity<ApiErrorResponse> handleUnauthorized(UnauthorizedException ex) {
+        return buildResponse(HttpStatus.UNAUTHORIZED, "SESION_INVALIDA", ex.getMessage(), Map.of());
+    }
+
+    @ExceptionHandler(ForbiddenException.class)
+    public ResponseEntity<ApiErrorResponse> handleForbidden(ForbiddenException ex) {
+        return buildResponse(HttpStatus.FORBIDDEN, "ACCESO_DENEGADO", ex.getMessage(), Map.of());
+    }
 
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiErrorResponse> handleNotFound(ResourceNotFoundException ex) {

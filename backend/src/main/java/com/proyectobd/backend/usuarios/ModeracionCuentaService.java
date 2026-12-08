@@ -18,6 +18,7 @@ import java.util.List;
  * y actualizacion de contacto/emergencia/contraseña multi-actor (HU-08).
  */
 @Service
+@Transactional(readOnly = true)
 public class ModeracionCuentaService {
 
     private final JdbcTemplate jdbcTemplate;
@@ -136,13 +137,79 @@ public class ModeracionCuentaService {
     }
 
     private CuentaResumenDto buscarCuentaExacta(String tipoActor, String identificador, String codLicencia) {
-        List<CuentaResumenDto> all = listarCuentas(tipoActor, null, null);
+        String tipoNorm = tipoActor.trim().toUpperCase();
         String idNorm = identificador.trim().toUpperCase();
-        String licNorm = codLicencia != null ? codLicencia.trim().toUpperCase() : null;
-        return all.stream()
-                .filter(c -> c.identificador().equalsIgnoreCase(idNorm)
-                        && (licNorm == null || licNorm.isBlank()
-                        || (c.codLicencia() != null && c.codLicencia().equalsIgnoreCase(licNorm))))
+        String licNorm = codLicencia != null && !codLicencia.isBlank() ? codLicencia.trim().toUpperCase() : null;
+        String sql = switch (tipoNorm) {
+            case "VISITANTE" -> """
+                    SELECT 'VISITANTE'::varchar AS tipo_actor,
+                           cedula_pasaporte AS identificador,
+                           NULL::varchar AS cod_licencia,
+                           (nombres || ' ' || apellidos)::varchar AS nombre_mostrar,
+                           (pais_origen || ' · ' || grupo_sanguineo)::varchar AS detalle_secundario,
+                           correo_contacto, telefono_contacto, telefono_emergencia, estado_cuenta
+                      FROM visitante
+                     WHERE UPPER(BTRIM(cedula_pasaporte)) = ?
+                    """;
+            case "GUIA_TURISTICO" -> """
+                    SELECT 'GUIA_TURISTICO'::varchar AS tipo_actor,
+                           nro_rtn AS identificador,
+                           cod_licencia,
+                           (nombres || ' ' || apellidos)::varchar AS nombre_mostrar,
+                           (nombre_municipio_zona || ', ' || nombre_estado_zona)::varchar AS detalle_secundario,
+                           correo_contacto, telefono_contacto, telefono_emergencia, estado_cuenta
+                      FROM guia_turistico
+                     WHERE UPPER(BTRIM(nro_rtn)) = ?
+                       AND UPPER(BTRIM(cod_licencia)) = ?
+                    """;
+            case "COMERCIO_ALIADO" -> """
+                    SELECT 'COMERCIO_ALIADO'::varchar AS tipo_actor,
+                           rif AS identificador,
+                           NULL::varchar AS cod_licencia,
+                           razon_social AS nombre_mostrar,
+                           categoria_comercial AS detalle_secundario,
+                           correo_contacto, telefono_contacto, telefono_emergencia, estado_cuenta
+                      FROM comercio_aliado
+                     WHERE UPPER(BTRIM(rif)) = ?
+                    """;
+            case "ENTE_PUBLICO" -> """
+                    SELECT 'ENTE_PUBLICO'::varchar AS tipo_actor,
+                           rif_gubernamental AS identificador,
+                           NULL::varchar AS cod_licencia,
+                           denominacion_oficial AS nombre_mostrar,
+                           ('Competencia ' || nivel_competencia)::varchar AS detalle_secundario,
+                           correo_contacto, telefono_contacto, telefono_emergencia, estado_cuenta
+                      FROM ente_publico
+                     WHERE UPPER(BTRIM(rif_gubernamental)) = ?
+                    """;
+            default -> throw new IllegalArgumentException("Tipo de actor invalido: " + tipoActor);
+        };
+
+        List<CuentaResumenDto> rows = "GUIA_TURISTICO".equals(tipoNorm)
+                ? jdbcTemplate.query(sql, (rs, rowNum) -> new CuentaResumenDto(
+                        rs.getString("tipo_actor"),
+                        rs.getString("identificador"),
+                        rs.getString("cod_licencia"),
+                        rs.getString("nombre_mostrar"),
+                        rs.getString("detalle_secundario"),
+                        rs.getString("correo_contacto"),
+                        rs.getString("telefono_contacto"),
+                        rs.getString("telefono_emergencia"),
+                        rs.getString("estado_cuenta")
+                ), idNorm, licNorm)
+                : jdbcTemplate.query(sql, (rs, rowNum) -> new CuentaResumenDto(
+                        rs.getString("tipo_actor"),
+                        rs.getString("identificador"),
+                        rs.getString("cod_licencia"),
+                        rs.getString("nombre_mostrar"),
+                        rs.getString("detalle_secundario"),
+                        rs.getString("correo_contacto"),
+                        rs.getString("telefono_contacto"),
+                        rs.getString("telefono_emergencia"),
+                        rs.getString("estado_cuenta")
+                ), idNorm);
+
+        return rows.stream()
                 .findFirst()
                 .orElseThrow(() -> new ResourceNotFoundException("Cuenta no encontrada."));
     }

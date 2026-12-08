@@ -97,6 +97,16 @@ CREATE TABLE ente_publico (
     estado_cuenta        VARCHAR(20)  NOT NULL DEFAULT 'activa'
 );
 
+CREATE TABLE administrador (
+    codigo_usuario     VARCHAR(40)  PRIMARY KEY,
+    contrasena         VARCHAR(255) NOT NULL,
+    nombre_completo    VARCHAR(120) NOT NULL,
+    rol_administrativo VARCHAR(30)  NOT NULL,
+    correo_contacto    VARCHAR(150) NULL,
+    telefono_contacto  VARCHAR(30)  NULL,
+    estado_cuenta      VARCHAR(20)  NOT NULL DEFAULT 'activa'
+);
+
 -- Tablas de Operación Turística (estructura base unificada para el equipo)
 CREATE TABLE experiencia_promocional (
     titulo_experiencia      VARCHAR(150)  NOT NULL,

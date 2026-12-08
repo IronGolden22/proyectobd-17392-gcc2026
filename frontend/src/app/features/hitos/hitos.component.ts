@@ -1,23 +1,25 @@
-import { Component, OnInit, ViewChild, inject, signal } from '@angular/core';
+import { Component, OnInit, ViewChild, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { CoexistenciaVerticalGrupo, HitoCatalogo, extraerMensajeError } from '../../core/models';
+import { SessionService } from '../../core/session.service';
 import { manejarTecladoTabs } from '../../core/tablist-keyboard.util';
+import { AnclajesRaPanelComponent } from './anclajes-ra-panel.component';
 import { CoexistenciaVerticalPanelComponent } from './coexistencia-vertical-panel.component';
 import { Geodesia3dPanelComponent } from './geodesia-3d-panel.component';
 import { HitoEstadoDialogComponent } from './hito-estado-dialog.component';
 import { HitoFichaDialogComponent } from './hito-ficha-dialog.component';
 import { HitoRegistroFormComponent } from './hito-registro-form.component';
 
-type TabHitos = 'catalogo' | 'registrar' | 'geodesia' | 'vertical';
+type TabHitos = 'catalogo' | 'registrar' | 'geodesia' | 'vertical' | 'ar';
 
-const ORDEN_TABS: readonly TabHitos[] = ['catalogo', 'registrar', 'geodesia', 'vertical'];
 const IDS_TABS: Record<TabHitos, string> = {
   catalogo: 'th-cat',
   registrar: 'th-reg',
   geodesia: 'th-geo',
   vertical: 'th-vert',
+  ar: 'th-ar',
 };
 
 @Component({
@@ -29,17 +31,81 @@ const IDS_TABS: Record<TabHitos, string> = {
     HitoRegistroFormComponent,
     Geodesia3dPanelComponent,
     CoexistenciaVerticalPanelComponent,
+    AnclajesRaPanelComponent,
   ],
   template: `
     <div class="page-header">
       <div>
-        <h1>Hitos Patrimoniales 3D, Geodesia y Ficha Integral (HU-10 a HU-14)</h1>
+        <h1>
+          {{
+            session.puedeGestionarAr()
+              ? 'Control Total de Hitos 3D, Geodesia y AR (HU-10 a HU-14)'
+              : session.puedeGestionarHitos()
+                ? 'Gestión de Hitos 3D, Geodesia y Ficha Integral (HU-10 a HU-14)'
+                : 'Consulta de Hitos Patrimoniales 3D y Geodesia (HU-10 a HU-14)'
+          }}
+        </h1>
         <p>
-          Catálogo filtrado, registro 3D con unicidad por parroquia, coexistencia vertical, cálculo
-          geodésico y control operativo.
+          Catálogo filtrado, ficha integral (<span class="mono">HU-14</span>), geodesia 3D (<span
+            class="mono"
+            >HU-11</span
+          >) y coexistencia vertical (<span class="mono">HU-13</span>).
         </p>
       </div>
     </div>
+
+    @if (tab() === 'catalogo') {
+      <section class="cascade-bar" aria-label="Selector territorial en cascada">
+        <div class="cascade-bar-grid">
+          <div class="field">
+            <div class="cascade-label-row">
+              <label for="fh-est">Estado</label>
+              <span class="cascade-count">{{ estados().length }}</span>
+            </div>
+            <select
+              id="fh-est"
+              name="fEstado"
+              [(ngModel)]="fEstado"
+              (ngModelChange)="onFiltroEstado($event)"
+            >
+              <option value="">Todos</option>
+              @for (e of estados(); track e) {
+                <option [value]="e">{{ e }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <div class="cascade-label-row">
+              <label for="fh-mun">Municipio</label>
+              <span class="cascade-count">{{ municipios().length }}</span>
+            </div>
+            <select
+              id="fh-mun"
+              name="fMunicipio"
+              [(ngModel)]="fMunicipio"
+              (ngModelChange)="onFiltroMunicipio($event)"
+            >
+              <option value="">Todos</option>
+              @for (m of municipios(); track m) {
+                <option [value]="m">{{ m }}</option>
+              }
+            </select>
+          </div>
+          <div class="field">
+            <div class="cascade-label-row">
+              <label for="fh-par">Parroquia</label>
+              <span class="cascade-count">{{ parroquias().length }}</span>
+            </div>
+            <select id="fh-par" name="fParroquia" [(ngModel)]="fParroquia">
+              <option value="">Todas</option>
+              @for (p of parroquias(); track p) {
+                <option [value]="p">{{ p }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </section>
+    }
 
     <section class="card">
       <div
@@ -58,16 +124,20 @@ const IDS_TABS: Record<TabHitos, string> = {
         >
           Catálogo y Ficha (HU-10/14)
         </button>
-        <button
-          type="button"
-          role="tab"
-          id="th-reg"
-          [attr.aria-selected]="tab() === 'registrar'"
-          [attr.tabindex]="tab() === 'registrar' ? 0 : -1"
-          (click)="tab.set('registrar')"
-        >
-          Registrar Hito 3D (HU-12)
-        </button>
+
+        @if (session.puedeGestionarHitos()) {
+          <button
+            type="button"
+            role="tab"
+            id="th-reg"
+            [attr.aria-selected]="tab() === 'registrar'"
+            [attr.tabindex]="tab() === 'registrar' ? 0 : -1"
+            (click)="tab.set('registrar')"
+          >
+            Registrar Hito 3D (HU-12)
+          </button>
+        }
+
         <button
           type="button"
           role="tab"
@@ -78,6 +148,7 @@ const IDS_TABS: Record<TabHitos, string> = {
         >
           Geodesia 3D (HU-11)
         </button>
+
         <button
           type="button"
           role="tab"
@@ -88,6 +159,19 @@ const IDS_TABS: Record<TabHitos, string> = {
         >
           Coexistencia Vertical (HU-13)
         </button>
+
+        @if (session.puedeGestionarAr()) {
+          <button
+            type="button"
+            role="tab"
+            id="th-ar"
+            [attr.aria-selected]="tab() === 'ar'"
+            [attr.tabindex]="tab() === 'ar' ? 0 : -1"
+            (click)="tab.set('ar')"
+          >
+            Anclajes RA (AR)
+          </button>
+        }
       </div>
 
       <div
@@ -99,43 +183,6 @@ const IDS_TABS: Record<TabHitos, string> = {
         <div class="tabpanel-inner">
           <search>
             <form class="filter-bar" (submit)="buscar($event)">
-              <div class="field">
-                <label for="fh-est">Estado</label>
-                <select
-                  id="fh-est"
-                  name="fEstado"
-                  [(ngModel)]="fEstado"
-                  (ngModelChange)="onFiltroEstado($event)"
-                >
-                  <option value="">Todos</option>
-                  @for (e of estados(); track e) {
-                    <option [value]="e">{{ e }}</option>
-                  }
-                </select>
-              </div>
-              <div class="field">
-                <label for="fh-mun">Municipio</label>
-                <select
-                  id="fh-mun"
-                  name="fMunicipio"
-                  [(ngModel)]="fMunicipio"
-                  (ngModelChange)="onFiltroMunicipio($event)"
-                >
-                  <option value="">Todos</option>
-                  @for (m of municipios(); track m) {
-                    <option [value]="m">{{ m }}</option>
-                  }
-                </select>
-              </div>
-              <div class="field">
-                <label for="fh-par">Parroquia</label>
-                <select id="fh-par" name="fParroquia" [(ngModel)]="fParroquia">
-                  <option value="">Todas</option>
-                  @for (p of parroquias(); track p) {
-                    <option [value]="p">{{ p }}</option>
-                  }
-                </select>
-              </div>
               <div class="field">
                 <label for="fh-cat">Categoría</label>
                 <select id="fh-cat" name="fCategoria" [(ngModel)]="fCategoria">
@@ -218,8 +265,20 @@ const IDS_TABS: Record<TabHitos, string> = {
                         <div class="muted">{{ h.nombreEstado }}</div>
                       </td>
                       <td data-label="Coordenadas 3D">
-                        <span class="mono">{{ h.latitud }}, {{ h.longitud }}</span>
-                        <div class="mono muted">{{ h.altitudMsnm }} msnm</div>
+                        <div class="coord-cells">
+                          <div class="coord-cell">
+                            <span class="coord-key">Lat</span>
+                            <span class="coord-val">{{ h.latitud }}</span>
+                          </div>
+                          <div class="coord-cell">
+                            <span class="coord-key">Lon</span>
+                            <span class="coord-val">{{ h.longitud }}</span>
+                          </div>
+                          <div class="coord-cell">
+                            <span class="coord-key">Elev</span>
+                            <span class="coord-val">{{ h.altitudMsnm }} m</span>
+                          </div>
+                        </div>
                       </td>
                       <td data-label="Categorías">
                         <div class="chip-list">
@@ -260,20 +319,24 @@ const IDS_TABS: Record<TabHitos, string> = {
                           >
                             Ficha (HU-14)
                           </button>
-                          <button
-                            type="button"
-                            class="btn btn-sm"
-                            (click)="
-                              estadoDlg.abrir(
-                                h.nombreEstado,
-                                h.nombreMunicipio,
-                                h.nombreParroquia,
-                                h.nombreHito
-                              )
-                            "
-                          >
-                            Estado / Agenda
-                          </button>
+                          @if (session.puedeGestionarHitos()) {
+                            <button
+                              type="button"
+                              class="btn btn-sm"
+                              (click)="abrirEstado(h)"
+                            >
+                              Estado / Agenda
+                            </button>
+                          }
+                          @if (session.puedeEliminarHito()) {
+                            <button
+                              type="button"
+                              class="btn btn-sm btn-danger"
+                              (click)="eliminarHito(h)"
+                            >
+                              Eliminar
+                            </button>
+                          }
                         </div>
                       </td>
                     </tr>
@@ -291,16 +354,18 @@ const IDS_TABS: Record<TabHitos, string> = {
         </div>
       </div>
 
-      <div
-        role="tabpanel"
-        aria-labelledby="th-reg"
-        [hidden]="tab() !== 'registrar'"
-        [attr.tabindex]="tab() === 'registrar' ? 0 : null"
-      >
-        <div class="tabpanel-inner">
-          <app-hito-registro-form #regForm (registrado)="onHitoCreado()" />
+      @if (session.puedeGestionarHitos()) {
+        <div
+          role="tabpanel"
+          aria-labelledby="th-reg"
+          [hidden]="tab() !== 'registrar'"
+          [attr.tabindex]="tab() === 'registrar' ? 0 : null"
+        >
+          <div class="tabpanel-inner">
+            <app-hito-registro-form #regForm (registrado)="onHitoCreado()" />
+          </div>
         </div>
-      </div>
+      }
 
       <div
         role="tabpanel"
@@ -326,18 +391,36 @@ const IDS_TABS: Record<TabHitos, string> = {
           />
         </div>
       </div>
+
+      @if (session.puedeGestionarAr()) {
+        <div
+          role="tabpanel"
+          aria-labelledby="th-ar"
+          [hidden]="tab() !== 'ar'"
+          [attr.tabindex]="tab() === 'ar' ? 0 : null"
+        >
+          <div class="tabpanel-inner">
+            <app-anclajes-ra-panel #arPanel [hitos]="hitos()" />
+          </div>
+        </div>
+      }
     </section>
 
     <app-hito-ficha-dialog #fichaDlg />
-    <app-hito-estado-dialog #estadoDlg (actualizado)="cargarCatalogo()" />
+    @if (session.puedeGestionarHitos()) {
+      <app-hito-estado-dialog #estadoDlg (actualizado)="cargarCatalogo()" />
+    }
   `,
 })
 export class HitosComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly route = inject(ActivatedRoute);
+  readonly session = inject(SessionService);
 
   @ViewChild('regForm') private regForm?: HitoRegistroFormComponent;
   @ViewChild('vertPanel') private vertPanel?: CoexistenciaVerticalPanelComponent;
+  @ViewChild('arPanel') private arPanel?: AnclajesRaPanelComponent;
+  @ViewChild('estadoDlg') private estadoDlg?: HitoEstadoDialogComponent;
 
   readonly tab = signal<TabHitos>('catalogo');
   readonly hitos = signal<HitoCatalogo[]>([]);
@@ -346,6 +429,14 @@ export class HitosComponent implements OnInit {
   readonly parroquias = signal<string[]>([]);
   readonly cargando = signal(false);
   readonly error = signal<string | null>(null);
+
+  readonly tabsVisibles = computed<TabHitos[]>(() => {
+    const list: TabHitos[] = ['catalogo'];
+    if (this.session.puedeGestionarHitos()) list.push('registrar');
+    list.push('geodesia', 'vertical');
+    if (this.session.puedeGestionarAr()) list.push('ar');
+    return list;
+  });
 
   readonly categorias = [
     'historico',
@@ -370,8 +461,8 @@ export class HitosComponent implements OnInit {
 
   ngOnInit(): void {
     const qp = this.route.snapshot.queryParamMap;
-    const t = qp.get('tab');
-    if (t === 'catalogo' || t === 'registrar' || t === 'geodesia' || t === 'vertical') {
+    const t = qp.get('tab') as TabHitos | null;
+    if (t && this.tabsVisibles().includes(t)) {
       this.tab.set(t);
     }
     this.fEstado = qp.get('estado') || '';
@@ -427,7 +518,7 @@ export class HitosComponent implements OnInit {
   }
 
   onTabKeydown(ev: KeyboardEvent): void {
-    manejarTecladoTabs(ev, ORDEN_TABS, this.tab(), (t) => this.tab.set(t), IDS_TABS);
+    manejarTecladoTabs(ev, this.tabsVisibles(), this.tab(), (t) => this.tab.set(t), IDS_TABS);
   }
 
   cargarCatalogo(): void {
@@ -453,13 +544,39 @@ export class HitosComponent implements OnInit {
       });
   }
 
+  abrirEstado(h: HitoCatalogo): void {
+    this.estadoDlg?.abrir(
+      h.nombreEstado,
+      h.nombreMunicipio,
+      h.nombreParroquia,
+      h.nombreHito,
+    );
+  }
+
+  eliminarHito(h: HitoCatalogo): void {
+    this.error.set(null);
+    this.api
+      .eliminarHito(h.nombreEstado, h.nombreMunicipio, h.nombreParroquia, h.nombreHito)
+      .subscribe({
+        next: () => {
+          this.cargarCatalogo();
+          this.vertPanel?.cargar();
+          this.arPanel?.cargar();
+          this.session.mostrarNotificacion('info', `Hito "${h.nombreHito}" eliminado.`);
+        },
+        error: (err) => this.error.set(extraerMensajeError(err)),
+      });
+  }
+
   onHitoCreado(): void {
     this.cargarCatalogo();
     this.vertPanel?.cargar();
+    this.arPanel?.cargar();
     this.tab.set('catalogo');
   }
 
   usarCoordenadaVertical(g: CoexistenciaVerticalGrupo): void {
+    if (!this.session.puedeGestionarHitos()) return;
     const primero = g.hitos[0];
     if (!primero) return;
     this.regForm?.precargarCoordenadaVertical(

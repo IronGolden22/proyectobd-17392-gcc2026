@@ -17,6 +17,7 @@ import java.util.List;
  * Servicio para registro, busqueda, parametrizacion y rutas de guias turisticos (HU-03, HU-04, RM-13).
  */
 @Service
+@Transactional(readOnly = true)
 public class GuiaService {
 
     private final JdbcTemplate jdbcTemplate;
@@ -135,11 +136,7 @@ public class GuiaService {
             telEmergencia = rs.getString("telefono_emergencia");
             estadoCuenta = rs.getString("estado_cuenta");
         } else {
-            telEmergencia = jdbcTemplate.query(
-                    "SELECT telefono_emergencia FROM guia_turistico WHERE nro_rtn = ? AND cod_licencia = ?",
-                    r -> r.next() ? r.getString(1) : null,
-                    rtn, lic
-            );
+            telEmergencia = null;
             estadoCuenta = "activa";
         }
 

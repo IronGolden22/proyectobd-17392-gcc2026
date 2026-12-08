@@ -189,4 +189,59 @@ public final class HitoDtos {
             String mensaje
     ) {
     }
+
+    public record AnclajeRaAdminDto(
+            String nombreEstado,
+            String nombreMunicipio,
+            String nombreParroquia,
+            String nombreHito,
+            String codigoRecurso3d,
+            BigDecimal latitudRa,
+            BigDecimal longitudRa,
+            BigDecimal altitudSuelo,
+            BigDecimal azimut,
+            BigDecimal inclinacion,
+            BigDecimal rotacion,
+            BigDecimal radioActivacionM,
+            BigDecimal escalaVisual
+    ) {
+    }
+
+    public record AnclajeRaRequest(
+            @NotBlank(message = "El estado del hito es obligatorio.")
+            String nombreEstado,
+            @NotBlank(message = "El municipio del hito es obligatorio.")
+            String nombreMunicipio,
+            @NotBlank(message = "La parroquia del hito es obligatoria.")
+            String nombreParroquia,
+            @NotBlank(message = "El nombre del hito es obligatorio.")
+            String nombreHito,
+            @NotBlank(message = "El codigo de recurso 3D es obligatorio.")
+            String codigoRecurso3d,
+            @NotNull(message = "La latitud RA es obligatoria.")
+            @DecimalMin(value = "-90.0", message = "Latitud RA minima -90.")
+            @DecimalMax(value = "90.0", message = "Latitud RA maxima 90.")
+            BigDecimal latitudRa,
+            @NotNull(message = "La longitud RA es obligatoria.")
+            @DecimalMin(value = "-180.0", message = "Longitud RA minima -180.")
+            @DecimalMax(value = "180.0", message = "Longitud RA maxima 180.")
+            BigDecimal longitudRa,
+            @NotNull(message = "La altitud al suelo es obligatoria.")
+            BigDecimal altitudSuelo,
+            @NotNull(message = "El azimut es obligatorio.")
+            @DecimalMin(value = "0.0", message = "Azimut minimo 0.")
+            @DecimalMax(value = "360.0", message = "Azimut maximo 360.")
+            BigDecimal azimut,
+            @NotNull(message = "La inclinacion es obligatoria.")
+            BigDecimal inclinacion,
+            @NotNull(message = "La rotacion es obligatoria.")
+            BigDecimal rotacion,
+            @NotNull(message = "El radio de activacion es obligatorio.")
+            @DecimalMin(value = "0.01", message = "El radio de activacion debe ser mayor a 0.")
+            BigDecimal radioActivacionM,
+            @NotNull(message = "La escala visual es obligatoria.")
+            @DecimalMin(value = "0.001", message = "La escala visual debe ser mayor a 0.")
+            BigDecimal escalaVisual
+    ) {
+    }
 }

@@ -10,6 +10,8 @@
 CREATE OR REPLACE FUNCTION ga_trg_fn_preparar_registro_usuario()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 BEGIN
     -- Normalización de correo electrónico en las 4 subclases
@@ -49,6 +51,10 @@ BEGIN
         NEW.funcionario_enlace := BTRIM(NEW.funcionario_enlace);
         NEW.decreto_adscripcion := BTRIM(NEW.decreto_adscripcion);
         NEW.telefono_emergencia := NULLIF(BTRIM(NEW.telefono_emergencia), '');
+    ELSIF TG_TABLE_NAME = 'administrador' THEN
+        NEW.codigo_usuario := UPPER(BTRIM(NEW.codigo_usuario));
+        NEW.nombre_completo := BTRIM(NEW.nombre_completo);
+        NEW.rol_administrativo := UPPER(BTRIM(NEW.rol_administrativo));
     END IF;
 
     -- HU-07 / HU-08: Una cuenta bloqueada no puede modificar su perfil salvo cambio explícito de estado_cuenta
@@ -93,5 +99,11 @@ CREATE TRIGGER ga_trg_comercio_preparar
 DROP TRIGGER IF EXISTS ga_trg_ente_preparar ON ente_publico;
 CREATE TRIGGER ga_trg_ente_preparar
     BEFORE INSERT OR UPDATE ON ente_publico
+    FOR EACH ROW
+    EXECUTE FUNCTION ga_trg_fn_preparar_registro_usuario();
+
+DROP TRIGGER IF EXISTS ga_trg_administrador_preparar ON administrador;
+CREATE TRIGGER ga_trg_administrador_preparar
+    BEFORE INSERT OR UPDATE ON administrador
     FOR EACH ROW
     EXECUTE FUNCTION ga_trg_fn_preparar_registro_usuario();

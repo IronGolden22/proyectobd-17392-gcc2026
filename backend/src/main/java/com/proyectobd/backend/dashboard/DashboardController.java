@@ -1,6 +1,9 @@
 package com.proyectobd.backend.dashboard;
 
+import com.proyectobd.backend.security.ActorRole;
+import com.proyectobd.backend.security.AuthorizationService;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
@@ -12,16 +15,21 @@ import java.util.Map;
  */
 @RestController
 @RequestMapping("/api/resumen")
+@Transactional(readOnly = true)
 public class DashboardController {
 
     private final JdbcTemplate jdbcTemplate;
+    private final AuthorizationService authorizationService;
 
-    public DashboardController(JdbcTemplate jdbcTemplate) {
+    public DashboardController(JdbcTemplate jdbcTemplate, AuthorizationService authorizationService) {
         this.jdbcTemplate = jdbcTemplate;
+        this.authorizationService = authorizationService;
     }
 
     @GetMapping
     public ResumenPlataformaDto obtenerResumen() {
+        authorizationService.requireAdminSistema();
+
         Integer visitantes = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM visitante", Integer.class);
         Integer guiasTotal = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM guia_turistico", Integer.class);
         Integer guiasActivos = jdbcTemplate.queryForObject(
@@ -103,6 +111,41 @@ public class DashboardController {
         );
     }
 
+    @GetMapping("/patrimonial")
+    public ResumenPatrimonialDto obtenerResumenPatrimonial() {
+        authorizationService.requireRoles(
+                ActorRole.ADMIN_PATRIMONIAL,
+                ActorRole.ADMIN_SISTEMA,
+                ActorRole.ENTE_PUBLICO
+        );
+
+        Integer estadosTerr = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM estado", Integer.class);
+        Integer municipios = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM municipio", Integer.class);
+        Integer parroquias = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM parroquia", Integer.class);
+        Integer hitosTotal = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM hito", Integer.class);
+        Integer anclajesRa = jdbcTemplate.queryForObject("SELECT COUNT(*) FROM punto_anclaje_ra", Integer.class);
+        Integer grupos3d = jdbcTemplate.queryForObject(
+                """
+                SELECT COUNT(*) FROM (
+                    SELECT latitud, longitud
+                      FROM hito
+                     GROUP BY latitud, longitud
+                    HAVING COUNT(*) > 1
+                ) sub
+                """,
+                Integer.class
+        );
+
+        return new ResumenPatrimonialDto(
+                estadosTerr != null ? estadosTerr : 0,
+                municipios != null ? municipios : 0,
+                parroquias != null ? parroquias : 0,
+                hitosTotal != null ? hitosTotal : 0,
+                anclajesRa != null ? anclajesRa : 0,
+                grupos3d != null ? grupos3d : 0
+        );
+    }
+
     public record ResumenPlataformaDto(
             int totalVisitantes,
             int totalGuias,
@@ -115,6 +158,16 @@ public class DashboardController {
             int totalParroquias,
             int totalHitos,
             Map<String, Integer> hitosPorEstadoOperativo,
+            int gruposCoexistenciaVertical3d
+    ) {
+    }
+
+    public record ResumenPatrimonialDto(
+            int totalEstados,
+            int totalMunicipios,
+            int totalParroquias,
+            int totalHitos,
+            int totalAnclajesRa,
             int gruposCoexistenciaVertical3d
     ) {
     }

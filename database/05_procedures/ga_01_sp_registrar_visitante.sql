@@ -20,6 +20,8 @@ CREATE OR REPLACE PROCEDURE ga_sp_registrar_visitante(
     p_accesibilidades     TEXT[]  DEFAULT ARRAY[]::TEXT[]
 )
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_id  VARCHAR := UPPER(BTRIM(p_cedula_pasaporte));

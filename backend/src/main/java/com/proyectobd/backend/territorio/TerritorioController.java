@@ -1,5 +1,7 @@
 package com.proyectobd.backend.territorio;
 
+import com.proyectobd.backend.security.ActorRole;
+import com.proyectobd.backend.security.AuthorizationService;
 import com.proyectobd.backend.territorio.TerritorioDtos.JerarquiaTerritorialDto;
 import com.proyectobd.backend.territorio.TerritorioDtos.RegistrarJerarquiaRequest;
 import jakarta.validation.Valid;
@@ -17,9 +19,14 @@ import java.util.List;
 public class TerritorioController {
 
     private final TerritorioService territorioService;
+    private final AuthorizationService authorizationService;
 
-    public TerritorioController(TerritorioService territorioService) {
+    public TerritorioController(
+            TerritorioService territorioService,
+            AuthorizationService authorizationService
+    ) {
         this.territorioService = territorioService;
+        this.authorizationService = authorizationService;
     }
 
     @GetMapping("/jerarquia")
@@ -27,16 +34,19 @@ public class TerritorioController {
             @RequestParam(required = false) String estado,
             @RequestParam(required = false) String municipio
     ) {
+        authorizationService.currentPrincipal();
         return territorioService.listarJerarquia(estado, municipio);
     }
 
     @GetMapping("/estados")
     public List<String> listarEstados() {
+        authorizationService.currentPrincipal();
         return territorioService.listarEstados();
     }
 
     @GetMapping("/municipios")
     public List<String> listarMunicipios(@RequestParam(required = false) String estado) {
+        authorizationService.currentPrincipal();
         return territorioService.listarMunicipios(estado);
     }
 
@@ -45,6 +55,7 @@ public class TerritorioController {
             @RequestParam String estado,
             @RequestParam String municipio
     ) {
+        authorizationService.currentPrincipal();
         return territorioService.listarParroquias(estado, municipio);
     }
 
@@ -52,6 +63,22 @@ public class TerritorioController {
     public ResponseEntity<JerarquiaTerritorialDto> registrarJerarquia(
             @Valid @RequestBody RegistrarJerarquiaRequest req
     ) {
+        authorizationService.requireRoles(
+                ActorRole.ENTE_PUBLICO,
+                ActorRole.ADMIN_PATRIMONIAL,
+                ActorRole.ADMIN_SISTEMA
+        );
         return ResponseEntity.status(HttpStatus.CREATED).body(territorioService.registrarJerarquia(req));
+    }
+
+    @DeleteMapping("/jerarquia")
+    public ResponseEntity<Void> eliminarParroquia(
+            @RequestParam String estado,
+            @RequestParam String municipio,
+            @RequestParam String parroquia
+    ) {
+        authorizationService.requireRoles(ActorRole.ADMIN_PATRIMONIAL, ActorRole.ADMIN_SISTEMA);
+        territorioService.eliminarParroquia(estado, municipio, parroquia);
+        return ResponseEntity.noContent().build();
     }
 }

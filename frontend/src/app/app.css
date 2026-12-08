@@ -41,10 +41,18 @@
   place-items: center;
   inline-size: var(--target-compact);
   block-size: var(--target-compact);
+  padding: 2px;
+  border: 0;
   border-radius: var(--radius-sm);
-  background: var(--primary);
-  color: var(--primary-ink);
-  box-shadow: var(--shadow-xs);
+  background: transparent;
+  overflow: hidden;
+}
+
+.logo-img {
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .logo-text {

@@ -1,7 +1,7 @@
 package com.proyectobd.backend.auth;
 
 /**
- * Respuesta de autenticacion emitida por ga_fn_autenticar_usuario.
+ * Respuesta de autenticacion emitida por ga_fn_autenticar_usuario con token de sesion firmado.
  */
 public record AuthResponse(
         String tipoActor,
@@ -10,6 +10,7 @@ public record AuthResponse(
         String nombreMostrar,
         String estadoCuenta,
         boolean autenticado,
-        String mensaje
+        String mensaje,
+        String token
 ) {
 }

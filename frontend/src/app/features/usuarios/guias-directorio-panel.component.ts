@@ -1,4 +1,4 @@
-import { Component, ElementRef, OnInit, ViewChild, inject, output, signal } from '@angular/core';
+import { Component, ElementRef, OnInit, ViewChild, inject, input, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import {
@@ -70,10 +70,12 @@ import { SessionService } from '../../core/session.service';
             [(ngModel)]="fEspecialidad"
           />
         </div>
-        <label class="choice-item">
-          <input type="checkbox" name="incluirInactivos" [(ngModel)]="incluirInactivos" />
-          <span>Incluir suspendidos/bloqueados</span>
-        </label>
+        @if (!soloConsulta()) {
+          <label class="choice-item">
+            <input type="checkbox" name="incluirInactivos" [(ngModel)]="incluirInactivos" />
+            <span>Incluir suspendidos/bloqueados</span>
+          </label>
+        }
         <div class="actions-row">
           <button type="submit" class="btn btn-primary">Buscar</button>
           <button type="button" class="btn" (click)="limpiarFiltros()">Limpiar</button>
@@ -95,7 +97,9 @@ import { SessionService } from '../../core/session.service';
             <th>Idiomas / Especialidades</th>
             <th>Tarifa / Trayectoria</th>
             <th>Rutas (RM-13)</th>
-            <th>Acciones</th>
+            @if (!soloConsulta()) {
+              <th>Acciones</th>
+            }
           </tr>
         </thead>
         <tbody>
@@ -138,24 +142,28 @@ import { SessionService } from '../../core/session.service';
                   <div class="muted">{{ r.nombreRuta }}</div>
                 }
               </td>
-              <td data-label="Acciones">
-                <div class="actions-row">
-                  <button
-                    type="button"
-                    class="btn btn-sm btn-primary"
-                    (click)="abrirParametrizacion(g)"
-                  >
-                    Idiomas / Zona / Rutas
-                  </button>
-                  <button type="button" class="btn btn-sm" (click)="solicitarContacto(g)">
-                    Contacto
-                  </button>
-                </div>
-              </td>
+              @if (!soloConsulta()) {
+                <td data-label="Acciones">
+                  <div class="actions-row">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-primary"
+                      (click)="abrirParametrizacion(g)"
+                    >
+                      Idiomas / Zona / Rutas
+                    </button>
+                    <button type="button" class="btn btn-sm" (click)="solicitarContacto(g)">
+                      Contacto
+                    </button>
+                  </div>
+                </td>
+              }
             </tr>
           } @empty {
             <tr>
-              <td colspan="7" class="empty-cell">No se encontraron guías para esos criterios.</td>
+              <td [attr.colspan]="soloConsulta() ? 6 : 7" class="empty-cell">
+                No se encontraron guías para esos criterios.
+              </td>
             </tr>
           }
         </tbody>
@@ -281,6 +289,7 @@ export class GuiasDirectorioPanelComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly session = inject(SessionService);
 
+  readonly soloConsulta = input<boolean>(false);
   readonly editarContacto = output<CuentaResumen>();
   @ViewChild('guiaDialog') private guiaDialog?: ElementRef<HTMLDialogElement>;
 
@@ -308,7 +317,9 @@ export class GuiasDirectorioPanelComponent implements OnInit {
 
   ngOnInit(): void {
     this.api.listarEstados().subscribe((e) => this.estados.set(e));
-    this.api.listarRutasCatalogo().subscribe((r) => this.rutasCatalogo.set(r));
+    if (!this.soloConsulta()) {
+      this.api.listarRutasCatalogo().subscribe((r) => this.rutasCatalogo.set(r));
+    }
     this.ejecutarBusqueda();
   }
 

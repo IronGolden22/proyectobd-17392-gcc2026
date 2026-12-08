@@ -70,6 +70,7 @@ DROP TABLE IF EXISTS hito CASCADE;
 DROP TABLE IF EXISTS parroquia CASCADE;
 DROP TABLE IF EXISTS municipio CASCADE;
 DROP TABLE IF EXISTS estado CASCADE;
+DROP TABLE IF EXISTS administrador CASCADE;
 DROP TABLE IF EXISTS ente_publico CASCADE;
 DROP TABLE IF EXISTS comercio_aliado CASCADE;
 DROP TABLE IF EXISTS visitante CASCADE;
@@ -356,6 +357,16 @@ CREATE TABLE ente_publico (
     telefono_contacto    VARCHAR(30)  NULL,
     telefono_emergencia  VARCHAR(30)  NULL,
     estado_cuenta        VARCHAR(20)  NOT NULL DEFAULT 'activa'
+);
+
+CREATE TABLE administrador (
+    codigo_usuario     VARCHAR(40)  PRIMARY KEY,
+    contrasena         VARCHAR(255) NOT NULL,
+    nombre_completo    VARCHAR(120) NOT NULL,
+    rol_administrativo VARCHAR(30)  NOT NULL,
+    correo_contacto    VARCHAR(150) NULL,
+    telefono_contacto  VARCHAR(30)  NULL,
+    estado_cuenta      VARCHAR(20)  NOT NULL DEFAULT 'activa'
 );
 
 -- Tablas de Operación Turística (estructura base unificada para el equipo)
@@ -808,6 +819,23 @@ ALTER TABLE ente_publico
     ADD CONSTRAINT ga_uq_ente_correo_contacto
         UNIQUE (correo_contacto);
 
+-- Administrador de Plataforma (Patrimonial / Sistema)
+ALTER TABLE administrador
+    ADD CONSTRAINT ga_chk_administrador_campos_no_vacios
+        CHECK (
+            BTRIM(codigo_usuario) <> '' AND
+            BTRIM(contrasena) <> '' AND
+            BTRIM(nombre_completo) <> ''
+        ),
+    ADD CONSTRAINT ga_chk_administrador_rol
+        CHECK (rol_administrativo IN ('ADMIN_PATRIMONIAL', 'ADMIN_SISTEMA')),
+    ADD CONSTRAINT ga_chk_administrador_estado_cuenta
+        CHECK (estado_cuenta IN ('activa', 'suspendida', 'bloqueada')),
+    ADD CONSTRAINT ga_chk_administrador_formato_correo
+        CHECK (correo_contacto IS NULL OR correo_contacto ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+    ADD CONSTRAINT ga_uq_administrador_correo_contacto
+        UNIQUE (correo_contacto);
+
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/02_constraints/ga_03_chk_dominio_hitos_territorial.sql
@@ -1048,6 +1076,8 @@ RETURNS TABLE (
 )
 LANGUAGE plpgsql
 STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_id          VARCHAR := UPPER(BTRIM(p_identificador));
@@ -1056,6 +1086,7 @@ DECLARE
     v_hash_stored VARCHAR(255);
     v_nombre      VARCHAR;
     v_estado      VARCHAR;
+    v_rol_admin   VARCHAR;
 BEGIN
     IF v_id IS NULL OR v_id = '' OR p_contrasena IS NULL OR BTRIM(p_contrasena) = '' THEN
         RETURN QUERY SELECT NULL::VARCHAR, p_identificador, NULL::VARCHAR, NULL::VARCHAR, FALSE,
@@ -1158,6 +1189,28 @@ BEGIN
             RETURN;
         END IF;
         RETURN QUERY SELECT 'ENTE_PUBLICO'::VARCHAR, v_id, v_nombre, v_estado, TRUE,
+            'Autenticación exitosa.'::TEXT;
+        RETURN;
+    END IF;
+
+    -- 5. Caso Administrador de Plataforma (ADMIN_PATRIMONIAL o ADMIN_SISTEMA)
+    SELECT a.rol_administrativo, a.contrasena, a.nombre_completo, a.estado_cuenta
+      INTO v_rol_admin, v_hash_stored, v_nombre, v_estado
+      FROM administrador a
+     WHERE UPPER(BTRIM(a.codigo_usuario)) = v_id;
+
+    IF FOUND THEN
+        IF v_hash_stored <> v_hash_input THEN
+            RETURN QUERY SELECT v_rol_admin, v_id, v_nombre, v_estado, FALSE,
+                'Contraseña incorrecta.'::TEXT;
+            RETURN;
+        END IF;
+        IF v_estado <> 'activa' THEN
+            RETURN QUERY SELECT v_rol_admin, v_id, v_nombre, v_estado, FALSE,
+                ('Acceso denegado: cuenta en estado ' || v_estado || '.')::TEXT;
+            RETURN;
+        END IF;
+        RETURN QUERY SELECT v_rol_admin, v_id, v_nombre, v_estado, TRUE,
             'Autenticación exitosa.'::TEXT;
         RETURN;
     END IF;
@@ -1634,6 +1687,8 @@ $$;
 CREATE OR REPLACE FUNCTION ga_trg_fn_preparar_registro_usuario()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 BEGIN
     -- Normalización de correo electrónico en las 4 subclases
@@ -1673,6 +1728,10 @@ BEGIN
         NEW.funcionario_enlace := BTRIM(NEW.funcionario_enlace);
         NEW.decreto_adscripcion := BTRIM(NEW.decreto_adscripcion);
         NEW.telefono_emergencia := NULLIF(BTRIM(NEW.telefono_emergencia), '');
+    ELSIF TG_TABLE_NAME = 'administrador' THEN
+        NEW.codigo_usuario := UPPER(BTRIM(NEW.codigo_usuario));
+        NEW.nombre_completo := BTRIM(NEW.nombre_completo);
+        NEW.rol_administrativo := UPPER(BTRIM(NEW.rol_administrativo));
     END IF;
 
     -- HU-07 / HU-08: Una cuenta bloqueada no puede modificar su perfil salvo cambio explícito de estado_cuenta
@@ -1720,17 +1779,26 @@ CREATE TRIGGER ga_trg_ente_preparar
     FOR EACH ROW
     EXECUTE FUNCTION ga_trg_fn_preparar_registro_usuario();
 
+DROP TRIGGER IF EXISTS ga_trg_administrador_preparar ON administrador;
+CREATE TRIGGER ga_trg_administrador_preparar
+    BEFORE INSERT OR UPDATE ON administrador
+    FOR EACH ROW
+    EXECUTE FUNCTION ga_trg_fn_preparar_registro_usuario();
+
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/04_triggers/ga_02_trg_disyuncion_usuarios_rm12.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
 -- Alcance:  Disyunción de claves naturales entre las subclases de USUARIO
---           (RM-12: Visitante, Guía Turístico, Comercio Aliado y Ente Público).
+--           (RM-12: Visitante, Guía Turístico, Comercio Aliado, Ente Público
+--           y Administrador de Plataforma).
 -- ============================================================================
 
 CREATE OR REPLACE FUNCTION ga_trg_fn_validar_disyuncion_usuarios()
 RETURNS TRIGGER
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_id_principal VARCHAR;
@@ -1739,7 +1807,8 @@ BEGIN
         v_id_principal := UPPER(BTRIM(NEW.cedula_pasaporte));
         IF EXISTS (SELECT 1 FROM comercio_aliado WHERE UPPER(BTRIM(rif)) = v_id_principal)
            OR EXISTS (SELECT 1 FROM ente_publico WHERE UPPER(BTRIM(rif_gubernamental)) = v_id_principal)
-           OR EXISTS (SELECT 1 FROM guia_turistico WHERE UPPER(BTRIM(nro_rtn)) = v_id_principal) THEN
+           OR EXISTS (SELECT 1 FROM guia_turistico WHERE UPPER(BTRIM(nro_rtn)) = v_id_principal)
+           OR EXISTS (SELECT 1 FROM administrador WHERE UPPER(BTRIM(codigo_usuario)) = v_id_principal) THEN
             RAISE EXCEPTION 'RM-12 violada: el identificador % ya pertenece a otro perfil de usuario incompatible.', v_id_principal;
         END IF;
 
@@ -1747,7 +1816,8 @@ BEGIN
         v_id_principal := UPPER(BTRIM(NEW.nro_rtn));
         IF EXISTS (SELECT 1 FROM visitante WHERE UPPER(BTRIM(cedula_pasaporte)) = v_id_principal)
            OR EXISTS (SELECT 1 FROM comercio_aliado WHERE UPPER(BTRIM(rif)) = v_id_principal)
-           OR EXISTS (SELECT 1 FROM ente_publico WHERE UPPER(BTRIM(rif_gubernamental)) = v_id_principal) THEN
+           OR EXISTS (SELECT 1 FROM ente_publico WHERE UPPER(BTRIM(rif_gubernamental)) = v_id_principal)
+           OR EXISTS (SELECT 1 FROM administrador WHERE UPPER(BTRIM(codigo_usuario)) = v_id_principal) THEN
             RAISE EXCEPTION 'RM-12 violada: el RTN % colisiona con un perfil de usuario incompatible.', v_id_principal;
         END IF;
 
@@ -1755,7 +1825,8 @@ BEGIN
         v_id_principal := UPPER(BTRIM(NEW.rif));
         IF EXISTS (SELECT 1 FROM visitante WHERE UPPER(BTRIM(cedula_pasaporte)) = v_id_principal)
            OR EXISTS (SELECT 1 FROM ente_publico WHERE UPPER(BTRIM(rif_gubernamental)) = v_id_principal)
-           OR EXISTS (SELECT 1 FROM guia_turistico WHERE UPPER(BTRIM(nro_rtn)) = v_id_principal) THEN
+           OR EXISTS (SELECT 1 FROM guia_turistico WHERE UPPER(BTRIM(nro_rtn)) = v_id_principal)
+           OR EXISTS (SELECT 1 FROM administrador WHERE UPPER(BTRIM(codigo_usuario)) = v_id_principal) THEN
             RAISE EXCEPTION 'RM-12 violada: el RIF % ya pertenece a otro perfil de usuario incompatible.', v_id_principal;
         END IF;
 
@@ -1763,8 +1834,18 @@ BEGIN
         v_id_principal := UPPER(BTRIM(NEW.rif_gubernamental));
         IF EXISTS (SELECT 1 FROM visitante WHERE UPPER(BTRIM(cedula_pasaporte)) = v_id_principal)
            OR EXISTS (SELECT 1 FROM comercio_aliado WHERE UPPER(BTRIM(rif)) = v_id_principal)
-           OR EXISTS (SELECT 1 FROM guia_turistico WHERE UPPER(BTRIM(nro_rtn)) = v_id_principal) THEN
+           OR EXISTS (SELECT 1 FROM guia_turistico WHERE UPPER(BTRIM(nro_rtn)) = v_id_principal)
+           OR EXISTS (SELECT 1 FROM administrador WHERE UPPER(BTRIM(codigo_usuario)) = v_id_principal) THEN
             RAISE EXCEPTION 'RM-12 violada: el RIF gubernamental % ya pertenece a otro perfil de usuario incompatible.', v_id_principal;
+        END IF;
+
+    ELSIF TG_TABLE_NAME = 'administrador' THEN
+        v_id_principal := UPPER(BTRIM(NEW.codigo_usuario));
+        IF EXISTS (SELECT 1 FROM visitante WHERE UPPER(BTRIM(cedula_pasaporte)) = v_id_principal)
+           OR EXISTS (SELECT 1 FROM comercio_aliado WHERE UPPER(BTRIM(rif)) = v_id_principal)
+           OR EXISTS (SELECT 1 FROM guia_turistico WHERE UPPER(BTRIM(nro_rtn)) = v_id_principal)
+           OR EXISTS (SELECT 1 FROM ente_publico WHERE UPPER(BTRIM(rif_gubernamental)) = v_id_principal) THEN
+            RAISE EXCEPTION 'RM-12 violada: el usuario administrador % colisiona con un perfil de actor existente.', v_id_principal;
         END IF;
     END IF;
 
@@ -1793,6 +1874,12 @@ CREATE TRIGGER ga_trg_rm12_disyuncion_comercio
 DROP TRIGGER IF EXISTS ga_trg_rm12_disyuncion_ente ON ente_publico;
 CREATE TRIGGER ga_trg_rm12_disyuncion_ente
     BEFORE INSERT OR UPDATE ON ente_publico
+    FOR EACH ROW
+    EXECUTE FUNCTION ga_trg_fn_validar_disyuncion_usuarios();
+
+DROP TRIGGER IF EXISTS ga_trg_rm12_disyuncion_administrador ON administrador;
+CREATE TRIGGER ga_trg_rm12_disyuncion_administrador
+    BEFORE INSERT OR UPDATE ON administrador
     FOR EACH ROW
     EXECUTE FUNCTION ga_trg_fn_validar_disyuncion_usuarios();
 
@@ -2099,6 +2186,8 @@ CREATE OR REPLACE PROCEDURE ga_sp_registrar_visitante(
     p_accesibilidades     TEXT[]  DEFAULT ARRAY[]::TEXT[]
 )
 LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_id  VARCHAR := UPPER(BTRIM(p_cedula_pasaporte));
@@ -2771,16 +2860,17 @@ $$;
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/06_security/01_roles_y_privilegios.sql
 -- Autor:    Gabriel López (C.I. 30.821.466)
--- Alcance:  Seguridad lógica en PostgreSQL: roles de negocio, privilegios de
---           sistema y privilegios granulares sobre tablas, secuencias,
---           funciones y procedimientos almacenados.
+-- Alcance:  Seguridad lógica en PostgreSQL: revocación por defecto a PUBLIC y
+--           separación estricta de privilegios por rol funcional sobre tablas,
+--           columnas, secuencias, funciones y procedimientos almacenados.
 -- ============================================================================
 
--- 1. Creación idempotente de roles funcionales del dominio
+-- 1. Creación idempotente de roles funcionales del dominio (incluye rol_anonimo)
 DO $$
 DECLARE
     v_rol TEXT;
     v_roles TEXT[] := ARRAY[
+        'rol_anonimo',
         'rol_admin_sistema',
         'rol_admin_patrimonial',
         'rol_visitante',
@@ -2797,8 +2887,40 @@ BEGIN
 END;
 $$;
 
--- 2. Privilegios de acceso al esquema y secuencias
+-- 2. Revocación estricta de privilegios por defecto a PUBLIC (Principio de Mínimo Privilegio)
+REVOKE ALL ON SCHEMA public FROM PUBLIC;
+REVOKE ALL ON ALL TABLES IN SCHEMA public FROM PUBLIC;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM PUBLIC;
+REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM PUBLIC;
+REVOKE ALL ON ALL PROCEDURES IN SCHEMA public FROM PUBLIC;
+
+-- Limpieza previa de privilegios de roles para instalación idempotente
+DO $$
+DECLARE
+    v_rol TEXT;
+    v_roles TEXT[] := ARRAY[
+        'rol_anonimo',
+        'rol_admin_sistema',
+        'rol_admin_patrimonial',
+        'rol_visitante',
+        'rol_guia_turistico',
+        'rol_comercio_aliado',
+        'rol_ente_publico'
+    ];
+BEGIN
+    FOREACH v_rol IN ARRAY v_roles LOOP
+        EXECUTE format('REVOKE ALL ON ALL TABLES IN SCHEMA public FROM %I', v_rol);
+        EXECUTE format('REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM %I', v_rol);
+        EXECUTE format('REVOKE ALL ON ALL FUNCTIONS IN SCHEMA public FROM %I', v_rol);
+        EXECUTE format('REVOKE ALL ON ALL PROCEDURES IN SCHEMA public FROM %I', v_rol);
+        EXECUTE format('REVOKE ALL ON SCHEMA public FROM %I', v_rol);
+    END LOOP;
+END;
+$$;
+
+-- 3. Acceso al esquema para los 7 roles del sistema
 GRANT USAGE ON SCHEMA public TO
+    rol_anonimo,
     rol_admin_sistema,
     rol_admin_patrimonial,
     rol_visitante,
@@ -2812,68 +2934,38 @@ GRANT USAGE, SELECT ON SEQUENCE reporte_incidencia_nro_reporte_seq TO
     rol_guia_turistico,
     rol_ente_publico;
 
--- 3. Privilegios sobre objetos para ROL_VISITANTE (HU-01, HU-02, HU-08, HU-14 y consultas)
+-- 4. ROL_ANONIMO: Exclusivamente inicio de sesión y auto-registro de visitantes (HU-01)
+GRANT EXECUTE ON FUNCTION
+    ga_fn_autenticar_usuario(VARCHAR, TEXT, VARCHAR)
+TO rol_anonimo;
+
+GRANT EXECUTE ON PROCEDURE
+    ga_sp_registrar_visitante(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[])
+TO rol_anonimo;
+
+-- 5. ROL_VISITANTE: HU-01, HU-02, HU-08 + consulta HU-04 y HU-09..HU-14
 GRANT SELECT ON
     estado, municipio, parroquia, hito, categoria_hito, horario_hito, cronograma_evento_hito,
     punto_anclaje_ra, via, modo_recorrido_via, parada_transporte, parada_cercana_hito,
-    ruta_turistica, ruta_fija, guia_turistico, especialidad_guia, idioma_guia,
-    acompana_ruta, comercio_aliado, experiencia_promocional, experiencia_incluye_hito,
+    ruta_turistica, ruta_fija, paso_itinerario, especialidad_guia, idioma_guia, acompana_ruta,
+    comercio_aliado, experiencia_promocional, experiencia_incluye_hito,
     evaluacion_experiencia, reporte_incidencia
 TO rol_visitante;
 
-GRANT SELECT, INSERT, UPDATE ON visitante TO rol_visitante;
+-- Protege contrasena y telefono_emergencia de guías frente a visitantes
+GRANT SELECT (
+    nro_rtn, cod_licencia, nombres, apellidos, acreditacion_oficial,
+    anos_trayectoria, tarifa_horaria, nombre_estado_zona, nombre_municipio_zona,
+    correo_contacto, telefono_contacto, estado_cuenta
+) ON guia_turistico TO rol_visitante;
+
+GRANT SELECT, UPDATE ON visitante TO rol_visitante;
 GRANT SELECT, INSERT, UPDATE, DELETE ON accesibilidad_visitante TO rol_visitante;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ruta_dinamica, paso_itinerario TO rol_visitante;
 GRANT SELECT, INSERT ON visita_hito, recorrido_realizado, evaluacion_experiencia, credencial_acceso, reporte_incidencia TO rol_visitante;
 GRANT UPDATE (fecha_hora_fin, completado) ON recorrido_realizado TO rol_visitante;
 
--- 4. Privilegios sobre objetos para ROL_GUIA_TURISTICO (HU-03, HU-04, HU-08)
-GRANT SELECT ON
-    estado, municipio, parroquia, hito, categoria_hito, horario_hito, cronograma_evento_hito,
-    punto_anclaje_ra, via, modo_recorrido_via, parada_transporte, parada_cercana_hito,
-    ruta_turistica, ruta_fija, experiencia_promocional, experiencia_incluye_hito,
-    credencial_acceso, reporte_incidencia
-TO rol_guia_turistico;
-
-GRANT SELECT, INSERT, UPDATE ON guia_turistico TO rol_guia_turistico;
-GRANT SELECT, INSERT, UPDATE, DELETE ON especialidad_guia, idioma_guia, acompana_ruta TO rol_guia_turistico;
-GRANT INSERT ON reporte_incidencia TO rol_guia_turistico;
-GRANT UPDATE (estado_pase) ON credencial_acceso TO rol_guia_turistico;
-
--- 5. Privilegios sobre objetos para ROL_COMERCIO_ALIADO (HU-05, HU-08)
-GRANT SELECT ON
-    estado, municipio, parroquia, hito, ruta_turistica, guia_turistico, acompana_ruta
-TO rol_comercio_aliado;
-
-GRANT SELECT, INSERT, UPDATE ON comercio_aliado TO rol_comercio_aliado;
-GRANT SELECT, INSERT, UPDATE ON experiencia_promocional, experiencia_incluye_hito TO rol_comercio_aliado;
-GRANT SELECT, UPDATE (estado_pase) ON credencial_acceso TO rol_comercio_aliado;
-
--- 6. Privilegios sobre objetos para ROL_ENTE_PUBLICO (HU-06, HU-08, incidencias y hitos)
-GRANT SELECT ON
-    estado, municipio, parroquia, via, modo_recorrido_via, parada_transporte,
-    ruta_turistica, ruta_fija, visitante, guia_turistico, comercio_aliado
-TO rol_ente_publico;
-
-GRANT SELECT, INSERT, UPDATE ON ente_publico TO rol_ente_publico;
-GRANT SELECT, INSERT, UPDATE ON hito, categoria_hito, horario_hito, cronograma_evento_hito TO rol_ente_publico;
-GRANT SELECT, INSERT, UPDATE ON reporte_incidencia TO rol_ente_publico;
-
--- 7. Privilegios para ROL_ADMIN_PATRIMONIAL (HU-09 a HU-14)
-GRANT SELECT, INSERT, UPDATE, DELETE ON
-    estado, municipio, parroquia, hito, categoria_hito, horario_hito,
-    cronograma_evento_hito, punto_anclaje_ra
-TO rol_admin_patrimonial;
-GRANT SELECT ON ruta_turistica, ruta_fija, paso_itinerario, via, parada_transporte TO rol_admin_patrimonial;
-
--- 8. Privilegios para ROL_ADMIN_SISTEMA (HU-07 y supervisión general)
-GRANT SELECT ON ALL TABLES IN SCHEMA public TO rol_admin_sistema;
-GRANT UPDATE (estado_cuenta) ON visitante, guia_turistico, comercio_aliado, ente_publico TO rol_admin_sistema;
-
--- 9. Privilegios de ejecución sobre funciones y procedimientos (HU-01 a HU-14)
 GRANT EXECUTE ON FUNCTION
-    ga_fn_hash_contrasena(TEXT),
-    ga_fn_autenticar_usuario(VARCHAR, TEXT, VARCHAR),
     ga_fn_obtener_perfil_visitante(VARCHAR),
     ga_fn_buscar_guias_disponibles(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
     ga_fn_listar_jerarquia_territorial(VARCHAR, VARCHAR),
@@ -2881,42 +2973,129 @@ GRANT EXECUTE ON FUNCTION
     ga_fn_buscar_hitos_cercanos_3d(NUMERIC, NUMERIC, NUMERIC, NUMERIC),
     ga_fn_consultar_ficha_integral_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
     ga_fn_catalogo_hitos(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
-TO rol_admin_sistema, rol_admin_patrimonial, rol_visitante, rol_guia_turistico, rol_comercio_aliado, rol_ente_publico;
+TO rol_visitante;
 
 GRANT EXECUTE ON PROCEDURE
-    ga_sp_registrar_visitante(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[]),
-    ga_sp_actualizar_perfil_visitante(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[])
-TO rol_visitante, rol_admin_sistema;
+    ga_sp_actualizar_perfil_visitante(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[]),
+    ga_sp_actualizar_contacto_actor(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT)
+TO rol_visitante;
+
+-- 6. ROL_GUIA_TURISTICO: HU-03, HU-04, HU-08 + consulta HU-09..HU-14
+GRANT SELECT ON
+    estado, municipio, parroquia, hito, categoria_hito, horario_hito, cronograma_evento_hito,
+    punto_anclaje_ra, via, modo_recorrido_via, parada_transporte, parada_cercana_hito,
+    ruta_turistica, ruta_fija, paso_itinerario, experiencia_promocional, experiencia_incluye_hito,
+    credencial_acceso, reporte_incidencia
+TO rol_guia_turistico;
+
+GRANT SELECT, UPDATE ON guia_turistico TO rol_guia_turistico;
+GRANT SELECT, INSERT, UPDATE, DELETE ON especialidad_guia, idioma_guia, acompana_ruta TO rol_guia_turistico;
+GRANT INSERT ON reporte_incidencia TO rol_guia_turistico;
+GRANT UPDATE (estado_pase) ON credencial_acceso TO rol_guia_turistico;
+
+GRANT EXECUTE ON FUNCTION
+    ga_fn_buscar_guias_disponibles(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
+    ga_fn_listar_jerarquia_territorial(VARCHAR, VARCHAR),
+    ga_fn_calcular_distancia_3d_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC),
+    ga_fn_buscar_hitos_cercanos_3d(NUMERIC, NUMERIC, NUMERIC, NUMERIC),
+    ga_fn_consultar_ficha_integral_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
+    ga_fn_catalogo_hitos(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
+TO rol_guia_turistico;
 
 GRANT EXECUTE ON PROCEDURE
-    ga_sp_registrar_guia_turistico(VARCHAR, VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, INTEGER, NUMERIC, VARCHAR, VARCHAR, TEXT[], TEXT[], VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR),
-    ga_sp_parametrizar_idiomas_zona_guia(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[], TEXT[])
-TO rol_guia_turistico, rol_admin_sistema;
+    ga_sp_parametrizar_idiomas_zona_guia(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[], TEXT[]),
+    ga_sp_actualizar_contacto_actor(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT)
+TO rol_guia_turistico;
 
-GRANT EXECUTE ON PROCEDURE
-    ga_sp_registrar_comercio_aliado(VARCHAR, TEXT, VARCHAR, VARCHAR, INTEGER, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
-TO rol_comercio_aliado, rol_admin_sistema;
+-- 7. ROL_COMERCIO_ALIADO: HU-05, HU-08 + consulta HU-09..HU-14
+GRANT SELECT ON
+    estado, municipio, parroquia, hito, categoria_hito, horario_hito, cronograma_evento_hito,
+    punto_anclaje_ra, via, modo_recorrido_via, parada_transporte, parada_cercana_hito,
+    ruta_turistica, ruta_fija, paso_itinerario
+TO rol_comercio_aliado;
 
-GRANT EXECUTE ON PROCEDURE
-    ga_sp_registrar_ente_publico(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
-TO rol_ente_publico, rol_admin_sistema;
+GRANT SELECT, UPDATE ON comercio_aliado TO rol_comercio_aliado;
+GRANT SELECT, INSERT, UPDATE ON experiencia_promocional, experiencia_incluye_hito TO rol_comercio_aliado;
+GRANT SELECT, UPDATE (estado_pase) ON credencial_acceso TO rol_comercio_aliado;
+
+GRANT EXECUTE ON FUNCTION
+    ga_fn_listar_jerarquia_territorial(VARCHAR, VARCHAR),
+    ga_fn_calcular_distancia_3d_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC),
+    ga_fn_buscar_hitos_cercanos_3d(NUMERIC, NUMERIC, NUMERIC, NUMERIC),
+    ga_fn_consultar_ficha_integral_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
+    ga_fn_catalogo_hitos(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
+TO rol_comercio_aliado;
 
 GRANT EXECUTE ON PROCEDURE
     ga_sp_actualizar_contacto_actor(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT)
-TO rol_visitante, rol_guia_turistico, rol_comercio_aliado, rol_ente_publico, rol_admin_sistema;
+TO rol_comercio_aliado;
+
+-- 8. ROL_ENTE_PUBLICO: HU-06, HU-08 + gestión de territorio e hitos HU-09..HU-14 (sin AR ni borrado)
+GRANT SELECT, INSERT ON estado, municipio, parroquia TO rol_ente_publico;
+GRANT SELECT, INSERT, UPDATE ON hito, categoria_hito, cronograma_evento_hito TO rol_ente_publico;
+GRANT SELECT, INSERT, UPDATE, DELETE ON horario_hito TO rol_ente_publico;
+GRANT SELECT ON
+    punto_anclaje_ra, via, modo_recorrido_via, parada_transporte, parada_cercana_hito,
+    ruta_turistica, ruta_fija, paso_itinerario
+TO rol_ente_publico;
+GRANT SELECT, UPDATE ON ente_publico TO rol_ente_publico;
+GRANT SELECT, INSERT, UPDATE ON reporte_incidencia TO rol_ente_publico;
+
+GRANT EXECUTE ON FUNCTION
+    ga_fn_listar_jerarquia_territorial(VARCHAR, VARCHAR),
+    ga_fn_calcular_distancia_3d_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC),
+    ga_fn_buscar_hitos_cercanos_3d(NUMERIC, NUMERIC, NUMERIC, NUMERIC),
+    ga_fn_consultar_ficha_integral_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
+    ga_fn_catalogo_hitos(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
+TO rol_ente_publico;
 
 GRANT EXECUTE ON PROCEDURE
-    ga_sp_cambiar_estado_cuenta_usuario(VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT)
-TO rol_admin_sistema;
+    ga_sp_actualizar_contacto_actor(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT),
+    ga_sp_registrar_jerarquia_territorial(VARCHAR, VARCHAR, VARCHAR),
+    ga_sp_registrar_hito_completo(VARCHAR, VARCHAR, VARCHAR, VARCHAR, NUMERIC, NUMERIC, NUMERIC, VARCHAR, BOOLEAN, TEXT, TEXT[], TEXT[], TEXT[]),
+    ga_sp_actualizar_estado_operativo_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[])
+TO rol_ente_publico;
+
+-- 9. ROL_ADMIN_PATRIMONIAL: Control total de territorio, hitos 3D y AR (HU-09..HU-14)
+GRANT SELECT, INSERT, UPDATE, DELETE ON
+    estado, municipio, parroquia, hito, categoria_hito, horario_hito,
+    cronograma_evento_hito, punto_anclaje_ra
+TO rol_admin_patrimonial;
+
+GRANT SELECT ON
+    ruta_turistica, ruta_fija, paso_itinerario, via, modo_recorrido_via,
+    parada_transporte, parada_cercana_hito
+TO rol_admin_patrimonial;
+
+GRANT EXECUTE ON FUNCTION
+    ga_fn_listar_jerarquia_territorial(VARCHAR, VARCHAR),
+    ga_fn_calcular_distancia_3d_m(NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC, NUMERIC),
+    ga_fn_buscar_hitos_cercanos_3d(NUMERIC, NUMERIC, NUMERIC, NUMERIC),
+    ga_fn_consultar_ficha_integral_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR),
+    ga_fn_catalogo_hitos(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR)
+TO rol_admin_patrimonial;
 
 GRANT EXECUTE ON PROCEDURE
     ga_sp_registrar_jerarquia_territorial(VARCHAR, VARCHAR, VARCHAR),
     ga_sp_registrar_hito_completo(VARCHAR, VARCHAR, VARCHAR, VARCHAR, NUMERIC, NUMERIC, NUMERIC, VARCHAR, BOOLEAN, TEXT, TEXT[], TEXT[], TEXT[]),
     ga_sp_actualizar_estado_operativo_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[])
-TO rol_admin_patrimonial, rol_ente_publico, rol_admin_sistema;
+TO rol_admin_patrimonial;
 
--- 10. Concesión integral al usuario técnico de la aplicación (Spring Boot / db_user)
-GRANT rol_admin_sistema, rol_admin_patrimonial, rol_visitante, rol_guia_turistico, rol_comercio_aliado, rol_ente_publico TO db_user;
+-- 10. ROL_ADMIN_SISTEMA: HU-07 (exclusivo) + supervisión total de HU-01..HU-14
+GRANT SELECT ON ALL TABLES IN SCHEMA public TO rol_admin_sistema;
+GRANT INSERT, UPDATE, DELETE ON
+    visitante, accesibilidad_visitante,
+    guia_turistico, especialidad_guia, idioma_guia, acompana_ruta,
+    comercio_aliado, ente_publico,
+    estado, municipio, parroquia,
+    hito, categoria_hito, horario_hito, cronograma_evento_hito, punto_anclaje_ra
+TO rol_admin_sistema;
+
+GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA public TO rol_admin_sistema;
+GRANT EXECUTE ON ALL PROCEDURES IN SCHEMA public TO rol_admin_sistema;
+
+-- 11. Concesión de membresía al usuario técnico de la aplicación (para SET LOCAL ROLE)
+GRANT rol_anonimo, rol_admin_sistema, rol_admin_patrimonial, rol_visitante, rol_guia_turistico, rol_comercio_aliado, rol_ente_publico TO db_user;
 GRANT ALL PRIVILEGES ON SCHEMA public TO db_user;
 GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO db_user;
 GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO db_user;
@@ -3334,3 +3513,11 @@ INSERT INTO reporte_incidencia (
  'activo', 'medio',
  NULL, NULL, NULL, 'G-20009876-1',
  'G-20009876-1', 'VIA-CCS-04', NULL, NULL, NULL, NULL);
+
+-- 12. Administradores Únicos de Plataforma (1 Admin Patrimonial y 1 Admin de Sistema)
+INSERT INTO administrador (
+    codigo_usuario, contrasena, nombre_completo, rol_administrativo, correo_contacto, telefono_contacto, estado_cuenta
+) VALUES
+('ADM-PAT-01', 'PatrimonioVzla2026!', 'Coordinación de Patrimonio Nacional', 'ADMIN_PATRIMONIAL', 'patrimonio.admin@rutasvenezuela.ve', '+58-212-5001001', 'activa'),
+('ADM-SYS-01', 'SistemaVzla2026!', 'Supervisión General de Plataforma', 'ADMIN_SISTEMA', 'sistema.admin@rutasvenezuela.ve', '+58-212-5002001', 'activa');
+

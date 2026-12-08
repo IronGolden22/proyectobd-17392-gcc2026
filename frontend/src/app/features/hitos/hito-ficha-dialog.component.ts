@@ -79,39 +79,107 @@ import { SessionService } from '../../core/session.service';
             </div>
             <div class="detail-section">
               <h3>Rutas asociadas</h3>
-              <ul class="detail-list">
-                @for (r of f.rutasAsociadas; track r) {
-                  <li>{{ r }}</li>
-                } @empty {
-                  <li class="muted">Sin rutas asociadas</li>
-                }
-              </ul>
+              @if (f.rutasAsociadas.length > 0) {
+                <ol class="itinerary-timeline">
+                  @for (r of f.rutasAsociadas; track r) {
+                    <li class="timeline-step is-active">
+                      <span class="timeline-marker">{{ $index + 1 }}</span>
+                      <div class="timeline-content">
+                        <strong>{{ r }}</strong>
+                      </div>
+                    </li>
+                  }
+                </ol>
+              } @else {
+                <p class="muted">Sin rutas asociadas</p>
+              }
+
               <h3>
-                Anclajes RA (<span class="tabular">{{ f.cantidadAnclajesRa }}</span
+                Anclajes RA (<span class="mono">{{ f.cantidadAnclajesRa }}</span
                 >)
               </h3>
-              <ul class="detail-list">
-                @for (ra of f.anclajesRa; track ra.codigoRecurso3d) {
-                  <li>
-                    <span class="mono">{{ ra.codigoRecurso3d }}</span> (radio
-                    <span class="tabular">{{ ra.radioActivacionM }} m</span>, azimut
-                    <span class="tabular">{{ ra.azimut }}°</span>)
-                  </li>
-                } @empty {
-                  <li class="muted">Sin puntos de anclaje RA</li>
-                }
-              </ul>
+              @if (f.anclajesRa.length > 0) {
+                <div class="ra-grid">
+                  @for (ra of f.anclajesRa; track ra.codigoRecurso3d) {
+                    <article class="ra-card">
+                      <div class="ra-card-header">
+                        <span class="mono"
+                          ><strong>{{ ra.codigoRecurso3d }}</strong></span
+                        >
+                        <span class="badge badge-neutral mono">Suelo {{ ra.altitudSuelo }} m</span>
+                      </div>
+                      <dl class="ra-params">
+                        <div class="ra-param">
+                          <dt>Azimut</dt>
+                          <dd>{{ ra.azimut }}°</dd>
+                        </div>
+                        <div class="ra-param">
+                          <dt>Inclinación</dt>
+                          <dd>{{ ra.inclinacion }}°</dd>
+                        </div>
+                        <div class="ra-param">
+                          <dt>Rotación</dt>
+                          <dd>{{ ra.rotacion }}°</dd>
+                        </div>
+                        <div class="ra-param">
+                          <dt>Radio activ.</dt>
+                          <dd>{{ ra.radioActivacionM }} m</dd>
+                        </div>
+                        <div class="ra-param">
+                          <dt>Escala visual</dt>
+                          <dd>{{ ra.escalaVisual }}×</dd>
+                        </div>
+                      </dl>
+                    </article>
+                  }
+                </div>
+              } @else {
+                <p class="muted">Sin puntos de anclaje RA</p>
+              }
+
               <h3>Paradas de transporte cercanas</h3>
-              <ul class="detail-list">
-                @for (p of f.paradasCercanas; track p.codigoTerminal) {
-                  <li>
-                    {{ p.nombreDescriptivo }} ({{ p.modalidadTransp }}) —
-                    <span class="mono">{{ p.distanciaMetros }} m</span>
-                  </li>
-                } @empty {
-                  <li class="muted">Sin paradas vinculadas</li>
-                }
-              </ul>
+              @if (f.paradasCercanas.length > 0) {
+                <ol class="itinerary-timeline">
+                  @for (p of f.paradasCercanas; track p.codigoTerminal) {
+                    <li
+                      class="timeline-step"
+                      [class.is-active]="
+                        p.estadoDisponib === 'disponible' || p.estadoDisponib === 'habilitada'
+                      "
+                    >
+                      <span class="timeline-marker">{{ $index + 1 }}</span>
+                      <div class="timeline-content">
+                        <div class="actions-row">
+                          <strong>{{ p.nombreDescriptivo }}</strong>
+                          <span class="badge badge-neutral">{{ p.modalidadTransp }}</span>
+                          <span
+                            class="badge"
+                            [class.badge-disponible]="
+                              p.estadoDisponib === 'disponible' || p.estadoDisponib === 'habilitada'
+                            "
+                            [class.badge-mantenimiento]="
+                              p.estadoDisponib === 'cierre total por mantenimiento'
+                            "
+                            [class.badge-neutral]="
+                              p.estadoDisponib !== 'disponible' &&
+                              p.estadoDisponib !== 'habilitada' &&
+                              p.estadoDisponib !== 'cierre total por mantenimiento'
+                            "
+                          >
+                            {{ p.estadoDisponib }}
+                          </span>
+                        </div>
+                        <div class="muted mt-2">
+                          Terminal <span class="mono">{{ p.codigoTerminal }}</span> — Distancia:
+                          <span class="mono">{{ p.distanciaMetros }} m</span>
+                        </div>
+                      </div>
+                    </li>
+                  }
+                </ol>
+              } @else {
+                <p class="muted">Sin paradas vinculadas</p>
+              }
             </div>
           </div>
 

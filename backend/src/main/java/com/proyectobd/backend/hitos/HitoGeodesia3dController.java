@@ -2,6 +2,7 @@ package com.proyectobd.backend.hitos;
 
 import com.proyectobd.backend.hitos.HitoDtos.Distancia3dDto;
 import com.proyectobd.backend.hitos.HitoDtos.HitoCercano3dDto;
+import com.proyectobd.backend.security.AuthorizationService;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -18,9 +19,11 @@ import java.util.List;
 public class HitoGeodesia3dController {
 
     private final HitoService hitoService;
+    private final AuthorizationService authorizationService;
 
-    public HitoGeodesia3dController(HitoService hitoService) {
+    public HitoGeodesia3dController(HitoService hitoService, AuthorizationService authorizationService) {
         this.hitoService = hitoService;
+        this.authorizationService = authorizationService;
     }
 
     @GetMapping("/distancia-3d")
@@ -32,6 +35,7 @@ public class HitoGeodesia3dController {
             @RequestParam BigDecimal lon2,
             @RequestParam BigDecimal alt2
     ) {
+        authorizationService.currentPrincipal();
         return hitoService.calcularDistancia3d(lat1, lon1, alt1, lat2, lon2, alt2);
     }
 
@@ -42,6 +46,7 @@ public class HitoGeodesia3dController {
             @RequestParam BigDecimal altitudMsnm,
             @RequestParam(required = false, defaultValue = "1000") BigDecimal radioMaxM
     ) {
+        authorizationService.currentPrincipal();
         return hitoService.buscarCercanos3d(latitud, longitud, altitudMsnm, radioMaxM);
     }
 }

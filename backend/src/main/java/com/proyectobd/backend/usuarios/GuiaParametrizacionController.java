@@ -1,5 +1,8 @@
 package com.proyectobd.backend.usuarios;
 
+import com.proyectobd.backend.security.ActorRole;
+import com.proyectobd.backend.security.AuthPrincipal;
+import com.proyectobd.backend.security.AuthorizationService;
 import com.proyectobd.backend.usuarios.UsuarioDtos.GuiaDto;
 import com.proyectobd.backend.usuarios.UsuarioDtos.GuiaParametrizacionRequest;
 import jakarta.validation.Valid;
@@ -15,9 +18,14 @@ import java.util.List;
 public class GuiaParametrizacionController {
 
     private final GuiaService guiaService;
+    private final AuthorizationService authorizationService;
 
-    public GuiaParametrizacionController(GuiaService guiaService) {
+    public GuiaParametrizacionController(
+            GuiaService guiaService,
+            AuthorizationService authorizationService
+    ) {
         this.guiaService = guiaService;
+        this.authorizationService = authorizationService;
     }
 
     @GetMapping
@@ -28,7 +36,13 @@ public class GuiaParametrizacionController {
             @RequestParam(required = false) String especialidad,
             @RequestParam(defaultValue = "false") boolean incluirInactivos
     ) {
-        return guiaService.buscarGuias(idioma, estadoZona, municipioZona, especialidad, incluirInactivos);
+        AuthPrincipal principal = authorizationService.requireRoles(
+                ActorRole.VISITANTE,
+                ActorRole.GUIA_TURISTICO,
+                ActorRole.ADMIN_SISTEMA
+        );
+        boolean puedeVerInactivos = principal.isAdminSistema() && incluirInactivos;
+        return guiaService.buscarGuias(idioma, estadoZona, municipioZona, especialidad, puedeVerInactivos);
     }
 
     @PutMapping("/{nroRtn}/{codLicencia}/parametrizacion")
@@ -37,6 +51,7 @@ public class GuiaParametrizacionController {
             @PathVariable String codLicencia,
             @Valid @RequestBody GuiaParametrizacionRequest req
     ) {
+        authorizationService.requireGuiaSelfOrAdminSistema(nroRtn, codLicencia);
         return guiaService.parametrizarGuia(nroRtn, codLicencia, req);
     }
 }

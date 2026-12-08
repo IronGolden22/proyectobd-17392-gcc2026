@@ -37,6 +37,8 @@ RETURNS TABLE (
 )
 LANGUAGE plpgsql
 STABLE
+SECURITY DEFINER
+SET search_path = public, pg_temp
 AS $$
 DECLARE
     v_id          VARCHAR := UPPER(BTRIM(p_identificador));
@@ -45,6 +47,7 @@ DECLARE
     v_hash_stored VARCHAR(255);
     v_nombre      VARCHAR;
     v_estado      VARCHAR;
+    v_rol_admin   VARCHAR;
 BEGIN
     IF v_id IS NULL OR v_id = '' OR p_contrasena IS NULL OR BTRIM(p_contrasena) = '' THEN
         RETURN QUERY SELECT NULL::VARCHAR, p_identificador, NULL::VARCHAR, NULL::VARCHAR, FALSE,
@@ -147,6 +150,28 @@ BEGIN
             RETURN;
         END IF;
         RETURN QUERY SELECT 'ENTE_PUBLICO'::VARCHAR, v_id, v_nombre, v_estado, TRUE,
+            'Autenticación exitosa.'::TEXT;
+        RETURN;
+    END IF;
+
+    -- 5. Caso Administrador de Plataforma (ADMIN_PATRIMONIAL o ADMIN_SISTEMA)
+    SELECT a.rol_administrativo, a.contrasena, a.nombre_completo, a.estado_cuenta
+      INTO v_rol_admin, v_hash_stored, v_nombre, v_estado
+      FROM administrador a
+     WHERE UPPER(BTRIM(a.codigo_usuario)) = v_id;
+
+    IF FOUND THEN
+        IF v_hash_stored <> v_hash_input THEN
+            RETURN QUERY SELECT v_rol_admin, v_id, v_nombre, v_estado, FALSE,
+                'Contraseña incorrecta.'::TEXT;
+            RETURN;
+        END IF;
+        IF v_estado <> 'activa' THEN
+            RETURN QUERY SELECT v_rol_admin, v_id, v_nombre, v_estado, FALSE,
+                ('Acceso denegado: cuenta en estado ' || v_estado || '.')::TEXT;
+            RETURN;
+        END IF;
+        RETURN QUERY SELECT v_rol_admin, v_id, v_nombre, v_estado, TRUE,
             'Autenticación exitosa.'::TEXT;
         RETURN;
     END IF;

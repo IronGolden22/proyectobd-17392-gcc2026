@@ -1,4 +1,4 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, inject, output, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import {
@@ -241,6 +241,8 @@ export class VisitanteRegistroFormComponent {
   private readonly api = inject(ApiService);
   private readonly session = inject(SessionService);
 
+  readonly registrado = output<VisitantePerfil>();
+
   readonly grupos = ['O+', 'O-', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-'];
   readonly opcionesAcc = [
     'Silla de ruedas',
@@ -319,6 +321,7 @@ export class VisitanteRegistroFormComponent {
             'success',
             `Visitante ${perfil.cedulaPasaporte} registrado correctamente.`,
           );
+          this.registrado.emit(perfil);
         },
         error: (err) => {
           this.guardando.set(false);

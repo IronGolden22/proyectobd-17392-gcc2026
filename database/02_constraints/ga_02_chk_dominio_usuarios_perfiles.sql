@@ -106,3 +106,20 @@ ALTER TABLE ente_publico
         UNIQUE (denominacion_oficial),
     ADD CONSTRAINT ga_uq_ente_correo_contacto
         UNIQUE (correo_contacto);
+
+-- Administrador de Plataforma (Patrimonial / Sistema)
+ALTER TABLE administrador
+    ADD CONSTRAINT ga_chk_administrador_campos_no_vacios
+        CHECK (
+            BTRIM(codigo_usuario) <> '' AND
+            BTRIM(contrasena) <> '' AND
+            BTRIM(nombre_completo) <> ''
+        ),
+    ADD CONSTRAINT ga_chk_administrador_rol
+        CHECK (rol_administrativo IN ('ADMIN_PATRIMONIAL', 'ADMIN_SISTEMA')),
+    ADD CONSTRAINT ga_chk_administrador_estado_cuenta
+        CHECK (estado_cuenta IN ('activa', 'suspendida', 'bloqueada')),
+    ADD CONSTRAINT ga_chk_administrador_formato_correo
+        CHECK (correo_contacto IS NULL OR correo_contacto ~* '^[^@\s]+@[^@\s]+\.[^@\s]+$'),
+    ADD CONSTRAINT ga_uq_administrador_correo_contacto
+        UNIQUE (correo_contacto);

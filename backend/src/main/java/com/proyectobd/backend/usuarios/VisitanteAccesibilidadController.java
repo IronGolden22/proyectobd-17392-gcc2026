@@ -1,5 +1,7 @@
 package com.proyectobd.backend.usuarios;
 
+import com.proyectobd.backend.security.ActorRole;
+import com.proyectobd.backend.security.AuthorizationService;
 import com.proyectobd.backend.usuarios.UsuarioDtos.AccesibilidadRequest;
 import com.proyectobd.backend.usuarios.UsuarioDtos.VisitantePerfilDto;
 import jakarta.validation.Valid;
@@ -13,9 +15,14 @@ import org.springframework.web.bind.annotation.*;
 public class VisitanteAccesibilidadController {
 
     private final VisitanteService visitanteService;
+    private final AuthorizationService authorizationService;
 
-    public VisitanteAccesibilidadController(VisitanteService visitanteService) {
+    public VisitanteAccesibilidadController(
+            VisitanteService visitanteService,
+            AuthorizationService authorizationService
+    ) {
         this.visitanteService = visitanteService;
+        this.authorizationService = authorizationService;
     }
 
     @PutMapping("/{cedula}/accesibilidad")
@@ -23,6 +30,7 @@ public class VisitanteAccesibilidadController {
             @PathVariable String cedula,
             @Valid @RequestBody AccesibilidadRequest req
     ) {
+        authorizationService.requireSelfOrAdminSistema(ActorRole.VISITANTE, cedula);
         return visitanteService.actualizarAccesibilidadVisitante(cedula, req.accesibilidades());
     }
 }

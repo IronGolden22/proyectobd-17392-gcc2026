@@ -233,7 +233,13 @@
             </a>
           </li>
 
-          @if (session.esVisitante() || session.esGuia() || session.esAdminSistema()) {
+          @if (
+            session.esVisitante() ||
+            session.esGuia() ||
+            session.esEntePublico() ||
+            session.esAdminPatrimonial() ||
+            session.esAdminSistema()
+          ) {
             <li>
               <a
                 routerLink="/incidencias"

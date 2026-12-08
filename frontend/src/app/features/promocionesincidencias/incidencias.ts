@@ -29,6 +29,8 @@ interface Incidencia extends Alta {
   severidad: 'bajo' | 'medio' | 'critico';
   codigoVia: string | null;
   hito: HitoKey | null;
+  reportante?: string | null;
+  validador?: string | null;
 }
 
 @Component({
@@ -82,9 +84,17 @@ export class Incidencias {
     });
   }
 
-  permitido() {
+  puedeReportar() {
     const tipo = this.actor()?.tipo;
     return tipo === 'VISITANTE' || tipo === 'GUIA_TURISTICO';
+  }
+
+  esSupervisor() {
+    return this.actor()?.tipo === 'ENTE_PUBLICO';
+  }
+
+  permitido() {
+    return this.puedeReportar() || this.esSupervisor();
   }
 
   cambiarTipo() {
@@ -164,7 +174,8 @@ export class Incidencias {
     this.consulta?.unsubscribe();
     this.cargando.set(true);
     const { campo, sentido } = this.orden();
-    this.consulta = this.http.get<Pagina<Incidencia>>(this.api + '/mias', {
+    const endpoint = this.esSupervisor() ? this.api : this.api + '/mias';
+    this.consulta = this.http.get<Pagina<Incidencia>>(endpoint, {
       params: { ...this.filtros.getRawValue(), page, sort: campo + ',' + sentido },
     }).pipe(takeUntilDestroyed(this.destruir), finalize(() => this.cargando.set(false))).subscribe({
       next: (pagina) => this.pagina.set(pagina),
@@ -180,6 +191,22 @@ export class Incidencias {
 
   abrir(folio: number) {
     this.operar(this.http.get<Incidencia>(this.api + '/' + folio), (reporte) => this.detalle.set(reporte));
+  }
+
+  cambiarEstado(folio: number, accion: 'activar' | 'cerrar', severidad?: string) {
+    this.aviso.set('');
+    this.operar(
+      this.http.patch<Incidencia>(this.api + '/' + folio + '/estado', { accion, severidad }),
+      (actualizado) => {
+        this.detalle.set(actualizado);
+        this.aviso.set(
+          accion === 'activar'
+            ? 'Reporte #' + folio + ' verificado y activado.'
+            : 'Reporte #' + folio + ' marcado como resuelto.',
+        );
+        this.buscar(this.pagina()?.page ?? 0);
+      },
+    );
   }
 
   etiquetaEstado(estado: string) {

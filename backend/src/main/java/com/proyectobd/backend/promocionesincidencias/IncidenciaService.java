@@ -1,9 +1,10 @@
-// Christian Villera · HU-28.
+// Christian Villera · HU-28 (extendido para gestión global HU-29..HU-31).
 package com.proyectobd.backend.promocionesincidencias;
 
 import com.proyectobd.backend.shared.api.ApiException;
 import com.proyectobd.backend.shared.auth.Actor;
 import java.sql.SQLException;
+import java.util.Locale;
 import java.util.Set;
 import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
@@ -49,6 +50,7 @@ public class IncidenciaService {
         }
     }
 
+    @Transactional(readOnly = true)
     public String detalle(Actor actor, int folio) {
         String resultado = repository.detalle(actor, folio);
         if (resultado == null) {
@@ -57,11 +59,61 @@ public class IncidenciaService {
         return resultado;
     }
 
+    @Transactional(readOnly = true)
     public String listar(Actor actor, int page, int size, String q, String sort) {
         String[] orden = validarConsulta(page, size, q, sort, COLUMNAS);
         return repository.listar(actor, page, size, q.strip(), orden[0], "desc".equals(orden[1]));
     }
 
+    @Transactional(readOnly = true)
+    public String listarTodas(int page, int size, String q, String sort) {
+        String[] orden = validarConsulta(page, size, q, sort, COLUMNAS);
+        return repository.listarTodas(page, size, q.strip(), orden[0], "desc".equals(orden[1]));
+    }
+
+    @Transactional(readOnly = true)
+    public String detalleGlobal(int folio) {
+        String resultado = repository.detalleGlobal(folio);
+        if (resultado == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "INCIDENCIA_NO_ENCONTRADA", "El reporte no está disponible.");
+        }
+        return resultado;
+    }
+
+    @Transactional
+    public String cambiarEstado(Actor actor, int folio, String accion, String severidad) {
+        String severidadActual = repository.obtenerSeveridadActual(folio);
+        if (severidadActual == null) {
+            throw new ApiException(HttpStatus.NOT_FOUND, "INCIDENCIA_NO_ENCONTRADA", "El reporte no está disponible.");
+        }
+        String rifValidador = repository.resolverRifValidador(actor.identificador());
+        if (rifValidador == null) {
+            throw invalidar("ENTE_VALIDADOR_REQUERIDO",
+                "No existe un ente público activo para validar o cerrar la incidencia.");
+        }
+
+        String accionNorm = accion == null ? "" : accion.strip().toLowerCase(Locale.ROOT);
+        try {
+            switch (accionNorm) {
+                case "activar" -> {
+                    String sev = (severidad == null || severidad.isBlank())
+                        ? severidadActual
+                        : severidad.strip().toLowerCase(Locale.ROOT);
+                    repository.verificarActivar(folio, rifValidador, sev);
+                }
+                case "cerrar" -> repository.cerrarIncidencia(folio, rifValidador);
+                default -> throw formato("Acción no válida. Usa activar o cerrar.");
+            }
+        } catch (DataAccessException error) {
+            if (error.getMostSpecificCause() instanceof SQLException sql) {
+                throw invalidar("REGLA_INCIDENCIA", sql.getMessage());
+            }
+            throw error;
+        }
+        return detalleGlobal(folio);
+    }
+
+    @Transactional(readOnly = true)
     public String ubicaciones(Actor actor, String tipo, int page, int size, String q, String sort) {
         String[] orden = validarConsulta(page, size, q, sort, Set.of("etiqueta"));
         if (!Set.of("via", "hito").contains(tipo)) throw formato("Selecciona vías o hitos.");

@@ -54,7 +54,9 @@ export const routes: Routes = [
   ...promocionesRoutes.map((route) => ({ ...route, canActivate: [authGuard] })),
   ...incidenciasRoutes.map((route) => ({
     ...route,
-    canActivate: [roleGuard(['VISITANTE', 'GUIA_TURISTICO', 'ADMIN_SISTEMA'])],
+    canActivate: [
+      roleGuard(['VISITANTE', 'GUIA_TURISTICO', 'ENTE_PUBLICO', 'ADMIN_PATRIMONIAL', 'ADMIN_SISTEMA']),
+    ],
   })),
   { path: '**', redirectTo: 'acceso' },
 ];

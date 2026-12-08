@@ -1,7 +1,7 @@
 <!-- Christian Villera · HU-28. -->
 <main>
   <header>
-    <div><h1>Reportar incidencia</h1></div>
+    <div><h1>{{ esSupervisor() ? 'Gestión de incidencias' : 'Reportar incidencia' }}</h1></div>
   </header>
 
   <div>
@@ -11,9 +11,10 @@
       @if (!actor()) {
         <p class="panel">Inicia sesión desde la cabecera para continuar.</p>
       } @else if (!permitido()) {
-        <p class="panel">Los visitantes y guías pueden registrar y consultar sus propios reportes.</p>
+        <p class="panel">Los visitantes, guías y administradores pueden consultar incidencias desde este módulo.</p>
       } @else {
-        <div class="captura">
+        @if (puedeReportar()) {
+          <div class="captura">
           <form class="panel" [formGroup]="formulario" (ngSubmit)="reportar()" aria-label="Nuevo reporte">
             <div class="campos">
               <label>Fecha y hora de detección <input type="datetime-local" formControlName="deteccion" required></label>
@@ -82,9 +83,10 @@
           </form>
           <aside class="aviso">Tu reporte quedará por verificar tras el envío.</aside>
         </div>
+        }
 
         <section class="panel" id="mis-reportes">
-          <h2>Mis reportes</h2>
+          <h2>{{ esSupervisor() ? 'Incidencias registradas' : 'Mis reportes' }}</h2>
           <form class="acciones" [formGroup]="filtros" (ngSubmit)="buscar()">
             <label>Buscar por folio, descripción, ubicación o estado <input type="search" formControlName="q"></label>
             <label>Filas por página
@@ -144,8 +146,26 @@
               <div><dt>Detección</dt><dd>{{ reporte.deteccion | date:'dd/MM/yyyy HH:mm' }}</dd></div>
               <div><dt>Resolución estimada</dt><dd>{{ reporte.resolucionEstimada | date:'dd/MM/yyyy HH:mm' }}</dd></div>
               <div><dt>Ubicación</dt><dd>{{ etiquetaUbicacion(reporte) }}</dd></div>
+              @if (reporte.reportante) {
+                <div><dt>Reportante</dt><dd>{{ reporte.reportante }}</dd></div>
+              }
+              @if (reporte.validador) {
+                <div><dt>Ente validador</dt><dd>{{ reporte.validador }}</dd></div>
+              }
             </dl>
-            <button (click)="detalle.set(null)">Cerrar detalle</button>
+            <div class="acciones">
+              @if (esSupervisor() && reporte.estado === 'preliminar') {
+                <button type="button" class="principal" (click)="cambiarEstado(reporte.nroReporte, 'activar', reporte.severidad)" [disabled]="enviando()">
+                  Validar y activar
+                </button>
+              }
+              @if (esSupervisor() && reporte.estado !== 'resuelto') {
+                <button type="button" (click)="cambiarEstado(reporte.nroReporte, 'cerrar')" [disabled]="enviando()">
+                  Marcar como resuelta
+                </button>
+              }
+              <button type="button" (click)="detalle.set(null)">Cerrar detalle</button>
+            </div>
           </section>
         }
       }

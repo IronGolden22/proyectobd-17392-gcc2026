@@ -1,10 +1,11 @@
-// Christian Villera · HU-28.
+// Christian Villera · HU-28 (extendido para gestión global HU-29..HU-31).
 package com.proyectobd.backend.promocionesincidencias;
 
 import com.proyectobd.backend.shared.auth.Actor;
 import com.proyectobd.backend.shared.auth.SesionService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
 import java.net.URI;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -27,6 +28,16 @@ public class IncidenciaController {
             .body(new AltaIncidencia(folio, "preliminar"));
     }
 
+    @GetMapping
+    public String listarTodas(HttpServletRequest request,
+                              @RequestParam(defaultValue = "0") int page,
+                              @RequestParam(defaultValue = "20") int size,
+                              @RequestParam(defaultValue = "") String q,
+                              @RequestParam(defaultValue = "deteccion,desc") String sort) {
+        sesiones.exigirTipo(request, Actor.Tipo.ENTE_PUBLICO);
+        return incidencias.listarTodas(page, size, q, sort);
+    }
+
     @GetMapping("/mias")
     public String listar(HttpServletRequest request, @RequestParam(defaultValue = "0") int page,
                          @RequestParam(defaultValue = "20") int size, @RequestParam(defaultValue = "") String q,
@@ -36,7 +47,20 @@ public class IncidenciaController {
 
     @GetMapping("/{nroReporte}")
     public String detalle(HttpServletRequest request, @PathVariable int nroReporte) {
-        return incidencias.detalle(reportante(request), nroReporte);
+        Actor actor = sesiones.exigirTipo(request,
+            Actor.Tipo.VISITANTE, Actor.Tipo.GUIA_TURISTICO, Actor.Tipo.ENTE_PUBLICO);
+        if (actor.tipo() == Actor.Tipo.ENTE_PUBLICO) {
+            return incidencias.detalleGlobal(nroReporte);
+        }
+        return incidencias.detalle(actor, nroReporte);
+    }
+
+    @PatchMapping("/{nroReporte}/estado")
+    public String cambiarEstado(HttpServletRequest request,
+                                @PathVariable int nroReporte,
+                                @Valid @RequestBody CambiarEstadoIncidencia entrada) {
+        Actor actor = sesiones.exigirTipo(request, Actor.Tipo.ENTE_PUBLICO);
+        return incidencias.cambiarEstado(actor, nroReporte, entrada.accion(), entrada.severidad());
     }
 
     @GetMapping("/ubicaciones")
@@ -51,4 +75,10 @@ public class IncidenciaController {
     }
 
     public record AltaIncidencia(int nroReporte, String estado) {}
+
+    public record CambiarEstadoIncidencia(
+        @NotBlank String accion,
+        String severidad,
+        String prorrogaJustificada
+    ) {}
 }

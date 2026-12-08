@@ -6615,8 +6615,15 @@ GRANT EXECUTE ON FUNCTION
 TO PUBLIC;
 
 -- 1c. Permitir que el trigger trg_fn_gestionar_emision_incidencia valide RE-20
---     cuando ch_sp_registrar_incidencia se ejecuta como rvz_incidencias_owner
-GRANT SELECT (rif) ON public.comercio_aliado TO rvz_incidencias_owner;
+--     tanto desde ch_sp_registrar_incidencia como al verificar/cerrar incidencias
+GRANT SELECT (rif) ON public.comercio_aliado
+    TO rvz_incidencias_owner, rol_ente_publico, rol_admin_patrimonial, rol_admin_sistema;
+
+-- 1d. Permitir a supervisores (Admin Sistema, Admin Patrimonial) consultar y gestionar incidencias
+GRANT SELECT, UPDATE ON public.reporte_incidencia
+    TO rol_admin_patrimonial, rol_admin_sistema;
+GRANT SELECT (rif_gubernamental, estado_cuenta) ON public.ente_publico
+    TO rol_admin_patrimonial;
 
 -- 2. Permitir verificación de sesión web a todos los roles (incluyendo rol_anonimo)
 GRANT EXECUTE ON FUNCTION

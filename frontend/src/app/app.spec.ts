@@ -59,6 +59,7 @@ describe('App', () => {
       'Visor RA',
       'Anclajes RA',
       'Experiencias',
+      'Incidencias',
     ]);
   });
 

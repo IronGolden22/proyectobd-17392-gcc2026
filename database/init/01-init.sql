@@ -3361,3 +3361,688 @@ INSERT INTO reporte_incidencia (
  'activo', 'medio',
  NULL, NULL, NULL, 'G-20009876-1',
  'G-20009876-1', 'VIA-CCS-04', NULL, NULL, NULL, NULL);
+]633;E;{   echo ""\x3b   echo "-- ============================================================================"\x3b   echo "-- Consolidación HU-29 a HU-42 (Caroline Corniells)"\x3b   echo "-- ============================================================================"\x3b   cat database/04_triggers/06_trg_incidencias_hu29.sql       database/04_triggers/07_trg_credenciales_hu33_rm25.sql       database/05_procedures/09_sp_gestionar_incidencias_hu30_hu31.sql       database/05_procedures/10_sp_credenciales_hu32_hu34.sql       database/05_procedures/11_sp_evaluaciones_hu35_hu36.sql       database/05_procedures/12_sp_moderacion_auditoria_hu37_hu39.sql       database/05_procedures/13_sp_reportes_gestion_hu40_hu42.sql\x3b } >> database/init/01-init.sql && git branch --show-current && git add database/install_all.sql database/init/01-init.sql && git commit -m "feat(bd): consolidar scripts HU-29 a HU-42 en install_all.sql y 01-init.sql" && git push -u origin caroline-bd-hu29-hu42;fb11141e-b755-420e-8688-cc862b8329c7]633;C
+-- ============================================================================
+-- Consolidación HU-29 a HU-42 (Caroline Corniells)
+-- ============================================================================
+-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/04_triggers/06_trg_incidencias_hu29.sql
+-- Autor:    Caroline Corniells (C.I. 31.229.670)
+-- Alcance:  Reglas de emisión, estado inicial preliminar y validación por ente
+--           público en reporte_incidencia (HU-28, HU-29, RE-20, RE-22, RM-23).
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION trg_fn_gestionar_emision_incidencia()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_es_comercio BOOLEAN;
+    v_es_ente     BOOLEAN;
+BEGIN
+    IF NEW.codigo_via_afectada IS NOT NULL THEN
+        NEW.codigo_via_afectada := BTRIM(NEW.codigo_via_afectada);
+        IF NEW.codigo_via_afectada = '' THEN
+            NEW.codigo_via_afectada := NULL;
+        END IF;
+    END IF;
+
+    IF NEW.nombre_hito_afectado IS NOT NULL THEN
+        NEW.nombre_hito_afectado := BTRIM(NEW.nombre_hito_afectado);
+        IF NEW.nombre_hito_afectado = '' THEN
+            NEW.nombre_hito_afectado := NULL;
+        END IF;
+    END IF;
+
+    IF NEW.rif_gub_validador IS NOT NULL THEN
+        NEW.rif_gub_validador := BTRIM(NEW.rif_gub_validador);
+        IF NEW.rif_gub_validador = '' THEN
+            NEW.rif_gub_validador := NULL;
+        END IF;
+    END IF;
+
+    IF NEW.cedula_pasaporte_reporta IS NOT NULL THEN
+        SELECT EXISTS (
+            SELECT 1 FROM comercio_aliado WHERE rif = BTRIM(NEW.cedula_pasaporte_reporta)
+        ) INTO v_es_comercio;
+        IF v_es_comercio THEN
+            RAISE EXCEPTION 'RE-20 violada: un comercio aliado no puede emitir reportes de incidencia.';
+        END IF;
+    END IF;
+
+    v_es_ente := (NEW.rif_gub_reporta IS NOT NULL);
+
+    IF TG_OP = 'INSERT' THEN
+        IF v_es_ente THEN
+            NEW.estado_reporte := 'activo';
+        ELSE
+            IF NEW.rif_gub_validador IS NULL THEN
+                NEW.estado_reporte := 'preliminar';
+            ELSIF NEW.estado_reporte NOT IN ('preliminar', 'activo', 'resuelto') THEN
+                RAISE EXCEPTION 'Estado de incidencia no válido: %', NEW.estado_reporte;
+            END IF;
+        END IF;
+    END IF;
+
+    IF (NEW.cedula_pasaporte_reporta IS NOT NULL OR NEW.nro_rtn_reporta IS NOT NULL)
+       AND NEW.estado_reporte IN ('activo', 'resuelto')
+       AND NEW.rif_gub_validador IS NULL THEN
+        RAISE EXCEPTION 'RE-22 / RM-23 violada: un reporte de usuario regular en estado % requiere rif_gub_validador.', NEW.estado_reporte;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_incidencias_hu29_emision ON reporte_incidencia;
+CREATE TRIGGER trg_incidencias_hu29_emision
+    BEFORE INSERT OR UPDATE ON reporte_incidencia
+    FOR EACH ROW
+    EXECUTE FUNCTION trg_fn_gestionar_emision_incidencia();-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/04_triggers/07_trg_credenciales_hu33_rm25.sql
+-- Autor:    Caroline Corniells (C.I. 31.229.670)
+-- Alcance:  Generación automática de código alfanumérico único de verificación
+--           (HU-33) y validación de cupo máximo de grupo (RE-25, RM-25).
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION trg_fn_preparar_y_validar_credencial()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_cupo_max INTEGER;
+    v_codigo   VARCHAR(50);
+    v_existe   BOOLEAN;
+BEGIN
+    IF NEW.codigo_verificacion IS NULL OR BTRIM(NEW.codigo_verificacion) = '' THEN
+        LOOP
+            v_codigo := 'RV-' || UPPER(SUBSTRING(MD5(RANDOM()::TEXT || CLOCK_TIMESTAMP()::TEXT) FROM 1 FOR 10));
+            SELECT EXISTS (
+                SELECT 1 FROM credencial_acceso WHERE codigo_verificacion = v_codigo
+            ) INTO v_existe;
+            EXIT WHEN NOT v_existe;
+        END LOOP;
+        NEW.codigo_verificacion := v_codigo;
+    ELSE
+        NEW.codigo_verificacion := UPPER(BTRIM(NEW.codigo_verificacion));
+    END IF;
+
+    IF NEW.estado_pase IS NULL OR BTRIM(NEW.estado_pase) = '' THEN
+        NEW.estado_pase := 'emitido';
+    ELSE
+        NEW.estado_pase := LOWER(BTRIM(NEW.estado_pase));
+    END IF;
+
+    IF NEW.titulo_experiencia IS NOT NULL AND NEW.fecha_activacion IS NOT NULL THEN
+        SELECT cupo_max_grupo
+        INTO v_cupo_max
+        FROM experiencia_promocional
+        WHERE titulo_experiencia = NEW.titulo_experiencia
+          AND fecha_activacion = NEW.fecha_activacion;
+
+        IF FOUND AND NEW.cantidad_beneficiarios > v_cupo_max THEN
+            RAISE EXCEPTION 'RE-25 / RM-25 violada: cantidad_beneficiarios (%) excede cupo_max_grupo (%) de la experiencia.',
+                NEW.cantidad_beneficiarios, v_cupo_max;
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_credencial_acceso_hu33_rm25 ON credencial_acceso;
+CREATE TRIGGER trg_credencial_acceso_hu33_rm25
+    BEFORE INSERT OR UPDATE ON credencial_acceso
+    FOR EACH ROW
+    EXECUTE FUNCTION trg_fn_preparar_y_validar_credencial();-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/05_procedures/09_sp_gestionar_incidencias_hu30_hu31.sql
+-- Autor:    Caroline Corniells (C.I. 31.229.670)
+-- Alcance:  Verificación, ratificación de severidad, prórrogas y cierre formal
+--           de reportes de incidencia por ente público (HU-30, HU-31).
+-- ============================================================================
+
+CREATE OR REPLACE PROCEDURE sp_verificar_incidencia_ente(
+    p_nro_reporte        INTEGER,
+    p_rif_ente_validador VARCHAR,
+    p_nivel_severidad    VARCHAR,
+    p_aprobar_activa     BOOLEAN DEFAULT TRUE,
+    p_nueva_fecha_est    TIMESTAMP DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_rif_val VARCHAR(20) := BTRIM(p_rif_ente_validador);
+    v_sev     VARCHAR(20) := LOWER(BTRIM(p_nivel_severidad));
+    v_actual  reporte_incidencia%ROWTYPE;
+BEGIN
+    SELECT * INTO v_actual
+    FROM reporte_incidencia
+    WHERE nro_reporte = p_nro_reporte;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No existe el reporte de incidencia Nro. %', p_nro_reporte;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM ente_publico WHERE rif_gubernamental = v_rif_val
+    ) THEN
+        RAISE EXCEPTION 'El RIF % no corresponde a un ente público registrado.', v_rif_val;
+    END IF;
+
+    IF v_sev NOT IN ('bajo', 'medio', 'critico') THEN
+        RAISE EXCEPTION 'Nivel de severidad inválido: %. Use bajo, medio o critico.', p_nivel_severidad;
+    END IF;
+
+    IF p_nueva_fecha_est IS NOT NULL AND p_nueva_fecha_est < v_actual.fecha_hora_deteccion THEN
+        RAISE EXCEPTION 'La fecha estimada de resolución no puede ser anterior a la fecha de detección.';
+    END IF;
+
+    UPDATE reporte_incidencia
+    SET rif_gub_validador    = v_rif_val,
+        nivel_severidad      = v_sev,
+        estado_reporte       = CASE WHEN COALESCE(p_aprobar_activa, TRUE) THEN 'activo' ELSE 'preliminar' END,
+        fecha_est_resolucion = COALESCE(p_nueva_fecha_est, fecha_est_resolucion)
+    WHERE nro_reporte = p_nro_reporte;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE sp_prorrogar_o_cerrar_incidencia(
+    p_nro_reporte          INTEGER,
+    p_rif_ente_validador   VARCHAR,
+    p_accion               VARCHAR,
+    p_nueva_fecha_est      TIMESTAMP DEFAULT NULL,
+    p_prorroga_justificada TEXT DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_rif_val VARCHAR(20) := BTRIM(p_rif_ente_validador);
+    v_accion  VARCHAR(20) := LOWER(BTRIM(p_accion));
+    v_actual  reporte_incidencia%ROWTYPE;
+BEGIN
+    SELECT * INTO v_actual
+    FROM reporte_incidencia
+    WHERE nro_reporte = p_nro_reporte;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No existe el reporte de incidencia Nro. %', p_nro_reporte;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM ente_publico WHERE rif_gubernamental = v_rif_val
+    ) THEN
+        RAISE EXCEPTION 'El RIF % no corresponde a un ente público registrado.', v_rif_val;
+    END IF;
+
+    IF v_accion = 'prorrogar' THEN
+        IF p_nueva_fecha_est IS NULL OR p_nueva_fecha_est < v_actual.fecha_est_resolucion THEN
+            RAISE EXCEPTION 'Para prorrogar debe indicar una nueva fecha estimada mayor o igual a la actual.';
+        END IF;
+        IF p_prorroga_justificada IS NULL OR BTRIM(p_prorroga_justificada) = '' THEN
+            RAISE EXCEPTION 'Debe registrar la justificación de la prórroga.';
+        END IF;
+
+        UPDATE reporte_incidencia
+        SET rif_gub_validador    = v_rif_val,
+            fecha_est_resolucion = p_nueva_fecha_est,
+            prorroga_justificada = BTRIM(p_prorroga_justificada)
+        WHERE nro_reporte = p_nro_reporte;
+
+    ELSIF v_accion = 'cerrar' THEN
+        UPDATE reporte_incidencia
+        SET rif_gub_validador    = v_rif_val,
+            estado_reporte       = 'resuelto',
+            fecha_est_resolucion = COALESCE(p_nueva_fecha_est, GREATEST(fecha_est_resolucion, CURRENT_TIMESTAMP))
+        WHERE nro_reporte = p_nro_reporte;
+
+    ELSE
+        RAISE EXCEPTION 'Acción no válida: %. Use ''prorrogar'' o ''cerrar''.', p_accion;
+    END IF;
+END;
+$$;-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/05_procedures/10_sp_credenciales_hu32_hu34.sql
+-- Autor:    Caroline Corniells (C.I. 31.229.670)
+-- Alcance:  Emisión de credenciales digitales con aplicación de promociones
+--           (HU-32, HU-33) y validación/canje de uso único (HU-34).
+-- ============================================================================
+
+CREATE OR REPLACE PROCEDURE sp_adquirir_credencial_acceso(
+    p_cedula_pasaporte        VARCHAR,
+    p_fecha_hora_programada   TIMESTAMP,
+    p_cantidad_beneficiarios  INTEGER,
+    p_monto_base_unitario     NUMERIC,
+    p_titulo_experiencia      VARCHAR DEFAULT NULL,
+    p_fecha_activacion        DATE DEFAULT NULL,
+    p_codigo_promocional      VARCHAR DEFAULT NULL,
+    INOUT p_codigo_verificacion VARCHAR(50) DEFAULT NULL,
+    INOUT p_monto_abonado       NUMERIC(12,2) DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_ced           VARCHAR(30) := BTRIM(p_cedula_pasaporte);
+    v_exp           experiencia_promocional%ROWTYPE;
+    v_descuento     NUMERIC(5,2) := 0;
+    v_subtotal      NUMERIC(12,2);
+    v_cod_ingresado VARCHAR(40);
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM visitante WHERE cedula_pasaporte = v_ced) THEN
+        RAISE EXCEPTION 'El visitante con documento % no existe.', v_ced;
+    END IF;
+
+    IF p_cantidad_beneficiarios IS NULL OR p_cantidad_beneficiarios < 1 THEN
+        RAISE EXCEPTION 'La cantidad de beneficiarios debe ser mayor o igual a 1.';
+    END IF;
+
+    IF p_titulo_experiencia IS NOT NULL AND p_fecha_activacion IS NOT NULL THEN
+        SELECT *
+        INTO v_exp
+        FROM experiencia_promocional
+        WHERE titulo_experiencia = BTRIM(p_titulo_experiencia)
+          AND fecha_activacion = p_fecha_activacion;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'No existe la experiencia promocional indicada.';
+        END IF;
+
+        IF p_cantidad_beneficiarios > v_exp.cupo_max_grupo THEN
+            RAISE EXCEPTION 'El cupo máximo de grupo (%) es menor que los beneficiarios solicitados (%).',
+                v_exp.cupo_max_grupo, p_cantidad_beneficiarios;
+        END IF;
+
+        v_subtotal := ROUND((COALESCE(p_monto_base_unitario, v_exp.precio_total) * p_cantidad_beneficiarios)::NUMERIC, 2);
+
+        IF p_codigo_promocional IS NOT NULL AND BTRIM(p_codigo_promocional) <> '' THEN
+            v_cod_ingresado := UPPER(BTRIM(p_codigo_promocional));
+            IF v_exp.codigo_promocional IS NULL OR UPPER(BTRIM(v_exp.codigo_promocional)) <> v_cod_ingresado THEN
+                RAISE EXCEPTION 'El código promocional % no aplica a esta experiencia.', p_codigo_promocional;
+            END IF;
+            IF CURRENT_DATE < v_exp.fecha_activacion OR CURRENT_DATE > v_exp.fecha_vencimiento THEN
+                RAISE EXCEPTION 'El código promocional % está fuera de vigencia.', p_codigo_promocional;
+            END IF;
+            v_descuento := COALESCE(v_exp.porcentaje_descuento, 0);
+        END IF;
+    ELSE
+        IF p_monto_base_unitario IS NULL OR p_monto_base_unitario < 0 THEN
+            RAISE EXCEPTION 'Debe indicar un monto base válido mayor o igual a 0.';
+        END IF;
+        v_subtotal := ROUND((p_monto_base_unitario * p_cantidad_beneficiarios)::NUMERIC, 2);
+    END IF;
+
+    p_monto_abonado := ROUND((v_subtotal * (1 - (v_descuento / 100.0)))::NUMERIC, 2);
+
+    IF p_codigo_verificacion IS NULL OR BTRIM(p_codigo_verificacion) = '' THEN
+        p_codigo_verificacion := 'RV-' || UPPER(SUBSTRING(MD5(RANDOM()::TEXT || CLOCK_TIMESTAMP()::TEXT) FROM 1 FOR 10));
+    ELSE
+        p_codigo_verificacion := UPPER(BTRIM(p_codigo_verificacion));
+    END IF;
+
+    INSERT INTO credencial_acceso (
+        codigo_verificacion,
+        fecha_hora_programada,
+        monto_abonado,
+        cantidad_beneficiarios,
+        estado_pase,
+        cedula_pasaporte,
+        titulo_experiencia,
+        fecha_activacion
+    ) VALUES (
+        p_codigo_verificacion,
+        p_fecha_hora_programada,
+        p_monto_abonado,
+        p_cantidad_beneficiarios,
+        'emitido',
+        v_ced,
+        CASE WHEN p_titulo_experiencia IS NOT NULL THEN BTRIM(p_titulo_experiencia) ELSE NULL END,
+        p_fecha_activacion
+    );
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE sp_validar_y_canjear_credencial(
+    p_codigo_verificacion VARCHAR,
+    p_fecha_validacion    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_cod  VARCHAR(50) := UPPER(BTRIM(p_codigo_verificacion));
+    v_cred credencial_acceso%ROWTYPE;
+BEGIN
+    SELECT *
+    INTO v_cred
+    FROM credencial_acceso
+    WHERE codigo_verificacion = v_cod;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Credencial % no encontrada.', v_cod;
+    END IF;
+
+    IF v_cred.estado_pase = 'canjeado' THEN
+        RAISE EXCEPTION 'HU-34: la credencial % ya fue canjeada anteriormente (uso único).', v_cod;
+    END IF;
+
+    IF v_cred.estado_pase = 'cancelado' THEN
+        RAISE EXCEPTION 'La credencial % se encuentra cancelada.', v_cod;
+    END IF;
+
+    IF v_cred.estado_pase = 'vencido' OR p_fecha_validacion::DATE > v_cred.fecha_hora_programada::DATE THEN
+        UPDATE credencial_acceso
+        SET estado_pase = 'vencido'
+        WHERE codigo_verificacion = v_cod;
+        RAISE EXCEPTION 'La credencial % está vencida para la fecha programada (%).', v_cod, v_cred.fecha_hora_programada;
+    END IF;
+
+    UPDATE credencial_acceso
+    SET estado_pase = 'canjeado'
+    WHERE codigo_verificacion = v_cod;
+END;
+$$;-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/05_procedures/11_sp_evaluaciones_hu35_hu36.sql
+-- Autor:    Caroline Corniells (C.I. 31.229.670)
+-- Alcance:  Registro y consulta de evaluaciones verificadas sobre experiencias
+--           promocionales / rutas (HU-35, HU-36).
+-- ============================================================================
+
+CREATE OR REPLACE PROCEDURE sp_registrar_evaluacion_verificada(
+    p_cedula_pasaporte   VARCHAR,
+    p_titulo_experiencia VARCHAR,
+    p_fecha_activacion   DATE,
+    p_puntuacion         INTEGER,
+    p_comentario         TEXT DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_ced         VARCHAR(30)  := BTRIM(p_cedula_pasaporte);
+    v_titulo      VARCHAR(200) := BTRIM(p_titulo_experiencia);
+    v_comentario  TEXT         := NULLIF(BTRIM(p_comentario), '');
+    v_tiene_pase  BOOLEAN;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM visitante WHERE cedula_pasaporte = v_ced) THEN
+        RAISE EXCEPTION 'El visitante con documento % no existe.', v_ced;
+    END IF;
+
+    IF p_puntuacion IS NULL OR p_puntuacion < 1 OR p_puntuacion > 5 THEN
+        RAISE EXCEPTION 'La puntuación debe estar entre 1 y 5 (recibido: %).', p_puntuacion;
+    END IF;
+
+    SELECT EXISTS (
+        SELECT 1
+        FROM credencial_acceso
+        WHERE cedula_pasaporte = v_ced
+          AND titulo_experiencia = v_titulo
+          AND fecha_activacion = p_fecha_activacion
+          AND estado_pase IN ('emitido', 'canjeado')
+    ) INTO v_tiene_pase;
+
+    IF NOT v_tiene_pase THEN
+        RAISE EXCEPTION 'HU-35: el visitante % no posee una credencial válida o canjeada para esta experiencia.', v_ced;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM evaluacion
+        WHERE cedula_pasaporte = v_ced
+          AND titulo_experiencia = v_titulo
+          AND fecha_activacion = p_fecha_activacion
+    ) THEN
+        UPDATE evaluacion
+        SET puntuacion = p_puntuacion,
+            comentario = COALESCE(v_comentario, comentario),
+            fecha_evaluacion = CURRENT_TIMESTAMP
+        WHERE cedula_pasaporte = v_ced
+          AND titulo_experiencia = v_titulo
+          AND fecha_activacion = p_fecha_activacion;
+    ELSE
+        INSERT INTO evaluacion (
+            cedula_pasaporte,
+            titulo_experiencia,
+            fecha_activacion,
+            puntuacion,
+            comentario,
+            fecha_evaluacion
+        ) VALUES (
+            v_ced,
+            v_titulo,
+            p_fecha_activacion,
+            p_puntuacion,
+            v_comentario,
+            CURRENT_TIMESTAMP
+        );
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_promedio_evaluacion_experiencia(
+    p_titulo_experiencia VARCHAR,
+    p_fecha_activacion   DATE DEFAULT NULL
+)
+RETURNS NUMERIC(4,2)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_titulo   VARCHAR(200) := BTRIM(p_titulo_experiencia);
+    v_promedio NUMERIC(4,2);
+BEGIN
+    SELECT ROUND(AVG(e.puntuacion)::NUMERIC, 2)
+    INTO v_promedio
+    FROM evaluacion e
+    WHERE e.titulo_experiencia = v_titulo
+      AND (p_fecha_activacion IS NULL OR e.fecha_activacion = p_fecha_activacion);
+
+    RETURN COALESCE(v_promedio, 0.00);
+END;
+$$;-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/05_procedures/12_sp_moderacion_auditoria_hu37_hu39.sql
+-- Autor:    Caroline Corniells (C.I. 31.229.670)
+-- Alcance:  Moderación de evaluaciones/reportes y consulta operativa de
+--           seguimiento y auditoría de incidencias y credenciales (HU-37–HU-39).
+-- ============================================================================
+
+CREATE OR REPLACE PROCEDURE sp_moderar_evaluacion(
+    p_cedula_pasaporte   VARCHAR,
+    p_titulo_experiencia VARCHAR,
+    p_fecha_activacion   DATE,
+    p_accion             VARCHAR, -- 'ocultar' o 'restaurar' o 'eliminar'
+    p_motivo             TEXT DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_ced    VARCHAR(30)  := BTRIM(p_cedula_pasaporte);
+    v_titulo VARCHAR(200) := BTRIM(p_titulo_experiencia);
+    v_accion VARCHAR(20)  := LOWER(BTRIM(p_accion));
+    v_motivo TEXT         := NULLIF(BTRIM(p_motivo), '');
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM evaluacion
+        WHERE cedula_pasaporte = v_ced
+          AND titulo_experiencia = v_titulo
+          AND fecha_activacion = p_fecha_activacion
+    ) THEN
+        RAISE EXCEPTION 'No existe la evaluación indicada para moderar.';
+    END IF;
+
+    IF v_accion = 'eliminar' THEN
+        DELETE FROM evaluacion
+        WHERE cedula_pasaporte = v_ced
+          AND titulo_experiencia = v_titulo
+          AND fecha_activacion = p_fecha_activacion;
+    ELSIF v_accion IN ('ocultar', 'restaurar') THEN
+        UPDATE evaluacion
+        SET comentario = CASE
+                WHEN v_accion = 'ocultar' THEN
+                    COALESCE('[OCULTO POR MODERACIÓN' || COALESCE(': ' || v_motivo, '') || '] ', '') || COALESCE(comentario, '')
+                ELSE
+                    REGEXP_REPLACE(COALESCE(comentario, ''), '^\[OCULTO POR MODERACIÓN[^\]]*\]\s*', '')
+            END
+        WHERE cedula_pasaporte = v_ced
+          AND titulo_experiencia = v_titulo
+          AND fecha_activacion = p_fecha_activacion;
+    ELSE
+        RAISE EXCEPTION 'Acción de moderación inválida: %. Use ocultar, restaurar o eliminar.', p_accion;
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_resumen_incidencias_por_estado()
+RETURNS TABLE (
+    estado_reporte VARCHAR,
+    total_reportes BIGINT,
+    reportes_con_validador BIGINT,
+    reportes_prorrogados BIGINT
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        COALESCE(r.estado_reporte, 'sin_estado')::VARCHAR AS estado_reporte,
+        COUNT(*)::BIGINT AS total_reportes,
+        COUNT(*) FILTER (WHERE r.rif_gub_validador IS NOT NULL)::BIGINT AS reportes_con_validador,
+        COUNT(*) FILTER (WHERE r.prorroga_justificada IS NOT NULL AND BTRIM(r.prorroga_justificada) <> '')::BIGINT AS reportes_prorrogados
+    FROM reporte_incidencia r
+    GROUP BY r.estado_reporte
+    ORDER BY r.estado_reporte;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_resumen_credenciales_por_estado()
+RETURNS TABLE (
+    estado_pase VARCHAR,
+    total_credenciales BIGINT,
+    total_beneficiarios BIGINT,
+    monto_total_recaudado NUMERIC(12,2)
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        COALESCE(c.estado_pase, 'sin_estado')::VARCHAR AS estado_pase,
+        COUNT(*)::BIGINT AS total_credenciales,
+        COALESCE(SUM(c.cantidad_beneficiarios), 0)::BIGINT AS total_beneficiarios,
+        COALESCE(SUM(c.monto_abonado), 0)::NUMERIC(12,2) AS monto_total_recaudado
+    FROM credencial_acceso c
+    GROUP BY c.estado_pase
+    ORDER BY c.estado_pase;
+END;
+$$;-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/05_procedures/13_sp_reportes_gestion_hu40_hu42.sql
+-- Autor:    Caroline Corniells (C.I. 31.229.670)
+-- Alcance:  Consultas de seguimiento de incidencias críticas/activas,
+--           métricas de experiencias/credenciales y expiración de pases
+--           vencidos (HU-40, HU-41, HU-42).
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION fn_incidencias_activas_criticas(
+    p_solo_criticas BOOLEAN DEFAULT FALSE
+)
+RETURNS TABLE (
+    nro_reporte          INTEGER,
+    estado_reporte       VARCHAR,
+    nivel_severidad      VARCHAR,
+    codigo_via_afectada  VARCHAR,
+    nombre_hito_afectado VARCHAR,
+    fecha_hora_deteccion TIMESTAMP,
+    fecha_est_resolucion TIMESTAMP,
+    rif_gub_validador    VARCHAR,
+    tiene_prorroga       BOOLEAN
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        r.nro_reporte,
+        r.estado_reporte,
+        r.nivel_severidad,
+        r.codigo_via_afectada,
+        r.nombre_hito_afectado,
+        r.fecha_hora_deteccion,
+        r.fecha_est_resolucion,
+        r.rif_gub_validador,
+        (r.prorroga_justificada IS NOT NULL AND BTRIM(r.prorroga_justificada) <> '') AS tiene_prorroga
+    FROM reporte_incidencia r
+    WHERE r.estado_reporte IN ('preliminar', 'activo')
+      AND (NOT COALESCE(p_solo_criticas, FALSE) OR LOWER(COALESCE(r.nivel_severidad, '')) = 'critico')
+    ORDER BY
+        CASE LOWER(COALESCE(r.nivel_severidad, ''))
+            WHEN 'critico' THEN 1
+            WHEN 'medio'   THEN 2
+            WHEN 'bajo'    THEN 3
+            ELSE 4
+        END,
+        r.fecha_hora_deteccion ASC;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_metricas_experiencias_credenciales()
+RETURNS TABLE (
+    titulo_experiencia    VARCHAR,
+    fecha_activacion      DATE,
+    cupo_max_grupo        INTEGER,
+    pases_emitidos        BIGINT,
+    pases_canjeados       BIGINT,
+    beneficiarios_totales BIGINT,
+    ingresos_totales      NUMERIC(12,2),
+    promedio_evaluacion   NUMERIC(4,2)
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        ep.titulo_experiencia,
+        ep.fecha_activacion,
+        ep.cupo_max_grupo,
+        COUNT(ca.codigo_verificacion) FILTER (WHERE ca.estado_pase = 'emitido')::BIGINT AS pases_emitidos,
+        COUNT(ca.codigo_verificacion) FILTER (WHERE ca.estado_pase = 'canjeado')::BIGINT AS pases_canjeados,
+        COALESCE(SUM(ca.cantidad_beneficiarios), 0)::BIGINT AS beneficiarios_totales,
+        COALESCE(SUM(ca.monto_abonado), 0)::NUMERIC(12,2) AS ingresos_totales,
+        COALESCE((
+            SELECT ROUND(AVG(ev.puntuacion)::NUMERIC, 2)
+            FROM evaluacion ev
+            WHERE ev.titulo_experiencia = ep.titulo_experiencia
+              AND ev.fecha_activacion = ep.fecha_activacion
+        ), 0.00)::NUMERIC(4,2) AS promedio_evaluacion
+    FROM experiencia_promocional ep
+    LEFT JOIN credencial_acceso ca
+           ON ca.titulo_experiencia = ep.titulo_experiencia
+          AND ca.fecha_activacion = ep.fecha_activacion
+    GROUP BY
+        ep.titulo_experiencia,
+        ep.fecha_activacion,
+        ep.cupo_max_grupo
+    ORDER BY
+        ep.fecha_activacion DESC,
+        ep.titulo_experiencia ASC;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE sp_marcar_credenciales_vencidas(
+    p_fecha_referencia TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INOUT p_total_vencidas INTEGER DEFAULT 0
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    WITH actualizadas AS (
+        UPDATE credencial_acceso
+        SET estado_pase = 'vencido'
+        WHERE estado_pase = 'emitido'
+          AND fecha_hora_programada < p_fecha_referencia
+        RETURNING 1
+    )
+    SELECT COUNT(*)::INTEGER INTO p_total_vencidas FROM actualizadas;
+END;
+$$;

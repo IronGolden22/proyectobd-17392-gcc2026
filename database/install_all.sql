@@ -29,6 +29,8 @@
 \ir 04_triggers/03_trg_completitud_territorial_rm01_rm02.sql
 \ir 04_triggers/04_trg_guia_acompana_ruta_rm13.sql
 \ir 04_triggers/05_trg_coherencia_hito_acceso_estado.sql
+\ir 04_triggers/06_trg_incidencias_hu29.sql
+\ir 04_triggers/07_trg_credenciales_hu33_rm25.sql
 
 \ir 05_procedures/01_sp_registrar_visitante.sql
 \ir 05_procedures/02_sp_registrar_guia_turistico.sql
@@ -38,6 +40,11 @@
 \ir 05_procedures/06_sp_actualizar_perfil_usuario.sql
 \ir 05_procedures/07_sp_registrar_territorio.sql
 \ir 05_procedures/08_sp_registrar_y_actualizar_hito.sql
+\ir 05_procedures/09_sp_gestionar_incidencias_hu30_hu31.sql
+\ir 05_procedures/10_sp_credenciales_hu32_hu34.sql
+\ir 05_procedures/11_sp_evaluaciones_hu35_hu36.sql
+\ir 05_procedures/12_sp_moderacion_auditoria_hu37_hu39.sql
+\ir 05_procedures/13_sp_reportes_gestion_hu40_hu42.sql
 
 \ir 06_security/01_roles_y_privilegios.sql
 

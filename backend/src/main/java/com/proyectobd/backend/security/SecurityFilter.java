@@ -48,6 +48,7 @@ public class SecurityFilter extends OncePerRequestFilter {
 
         boolean isLogin = HttpMethod.POST.matches(method) && "/api/auth/login".equals(path);
         boolean isPublicVisitorRegister = HttpMethod.POST.matches(method) && "/api/visitantes".equals(path);
+        boolean isLegacySession = "/api/v1/sesion".equals(path);
 
         String authHeader = request.getHeader(HttpHeaders.AUTHORIZATION);
         boolean hasBearer = authHeader != null && authHeader.startsWith(BEARER_PREFIX);
@@ -76,7 +77,7 @@ public class SecurityFilter extends OncePerRequestFilter {
                 return;
             }
 
-            if (isPublicVisitorRegister) {
+            if (isPublicVisitorRegister || isLegacySession) {
                 AuthContextHolder.set(AuthPrincipal.ANONIMO);
                 filterChain.doFilter(request, response);
                 return;

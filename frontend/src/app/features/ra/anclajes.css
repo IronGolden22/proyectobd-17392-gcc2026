@@ -1,0 +1,124 @@
+/* Armonizado con el sistema de diseño CSS3 de RutasVenezuela */
+:host {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+main {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+header {
+  background: var(--surface-elevated);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--neu-raised);
+  padding: var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+header p {
+  color: var(--primary);
+  font-weight: var(--weight-bold);
+  margin-bottom: 0.25rem;
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: var(--text-xl);
+  letter-spacing: var(--tracking-tight);
+}
+
+h2 {
+  margin: 0;
+  font-size: var(--text-lg);
+}
+
+.panel {
+  background: var(--surface-elevated);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--neu-raised-sm);
+  padding: var(--space-5);
+  margin-block: var(--space-4);
+}
+
+.acciones, .campos {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 0.75rem;
+}
+
+.cabecera { align-items: center; }
+.cabecera h2 { margin-right: auto; }
+.campos label { flex: 1 1 10rem; }
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  margin-bottom: 0.2rem;
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+}
+
+input, button {
+  font: inherit;
+  padding: 0.5rem 0.75rem;
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+}
+
+input { min-width: 0; }
+
+button {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: var(--primary);
+  box-shadow: var(--neu-raised-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+button.secundario, th button {
+  color: var(--ink);
+  background: var(--surface);
+  border-color: var(--border-strong);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+
+.tabla { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th, td {
+  padding: 0.5rem 0.65rem;
+  border-bottom: var(--border-width) solid var(--border);
+  white-space: nowrap;
+}
+
+th button {
+  border: none;
+  box-shadow: none;
+  background: transparent;
+  font-weight: var(--weight-bold);
+}
+
+.error {
+  color: var(--danger);
+  font-weight: var(--weight-semibold);
+}

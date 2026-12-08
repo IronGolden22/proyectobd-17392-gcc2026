@@ -1,0 +1,93 @@
+/* Armonizado con el sistema de diseño CSS3 de RutasVenezuela */
+:host {
+  color: var(--ink);
+}
+
+.marca { color: var(--primary); }
+
+.distribucion {
+  display: grid;
+  grid-template-columns: minmax(9rem, 11rem) minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.menu {
+  display: grid;
+  align-content: start;
+  align-self: start;
+  gap: 0.4rem;
+}
+
+.menu a {
+  color: var(--ink);
+  padding: 0.5rem 0.75rem;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid transparent;
+}
+
+.menu a[aria-current] {
+  background: var(--primary-soft);
+  color: var(--primary);
+  border-color: var(--border);
+  font-weight: var(--weight-bold);
+}
+
+.captura {
+  display: grid;
+  grid-template-columns: minmax(0, 2.1fr) minmax(10rem, 1fr);
+  gap: 1rem;
+  align-items: start;
+}
+
+.aviso, .confirmacion {
+  margin: 1rem 0;
+  padding: 0.8rem 1rem;
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border);
+}
+
+.aviso {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+.confirmacion {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+.principal {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: var(--primary);
+}
+
+.panel {
+  border-color: var(--border);
+}
+
+.nota {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+
+.resultado, .enviar { margin-top: 0.8rem; }
+
+.narrativa {
+  min-width: 11rem;
+  overflow-wrap: anywhere;
+}
+
+fieldset { margin: 0.8rem 0; }
+select { max-width: 100%; }
+
+@media (max-width: 850px) {
+  .captura { grid-template-columns: 1fr; gap: 0; }
+  .aviso { margin-top: 0; }
+}
+
+@media (max-width: 650px) {
+  .distribucion { grid-template-columns: 1fr; }
+  .menu { display: flex; flex-wrap: wrap; margin: 0; }
+}

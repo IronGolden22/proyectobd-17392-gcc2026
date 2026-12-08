@@ -1,15 +1,134 @@
--- Script consolidado de inicialización para Docker Compose (RutasVenezuela)
--- Generado desde database/install_all.sql - Autor: Gabriel López (C.I. 30.821.466)
+-- ============================================================================
+-- Script consolidado de inicialización para Docker / PostgreSQL (HU-01 a HU-42)
+-- Generado automáticamente a partir de database/install_all.sql
+-- ============================================================================
 
+BEGIN;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/00_drop/00_drop_all.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/00_drop/00_drop_all.sql
--- Autor:    Gabriel López (C.I. 30.821.466)
+-- Autor:    Gabriel López (C.I. 30.821.466) — Consolidado HU-01 a HU-42
 -- Propósito: Limpieza idempotente de objetos de la base de datos en orden
---            inverso de dependencia (procedimientos, funciones y las 31 tablas).
+--            inverso de dependencia (triggers, procedimientos, funciones,
+--            vistas y tablas del modelo completo).
 -- ============================================================================
 
--- 1. Procedimientos almacenados (HU-01 a HU-14)
+-- 0. Triggers de HU-15 a HU-42 sobre tablas base
+DROP TRIGGER IF EXISTS ch_trg_recortar_nombre_ruta ON public.ruta_turistica;
+DROP TRIGGER IF EXISTS ch_trg_recortar_titulo_experiencia ON public.experiencia_promocional;
+DROP TRIGGER IF EXISTS ch_trg_exp_normalizar ON public.experiencia_promocional;
+DROP TRIGGER IF EXISTS ch_trg_exp_bloquear ON public.experiencia_promocional;
+DROP TRIGGER IF EXISTS ch_trg_exp_guardar_ruta ON public.experiencia_promocional;
+DROP TRIGGER IF EXISTS ch_trg_exp_hito_bloquear ON public.experiencia_incluye_hito;
+DROP TRIGGER IF EXISTS ch_trg_exp_delegacion_bloquear ON public.autorizacion_guia_promocion;
+DROP TRIGGER IF EXISTS ch_trg_exp_integridad ON public.experiencia_promocional;
+DROP TRIGGER IF EXISTS ch_trg_exp_hito_integridad ON public.experiencia_incluye_hito;
+DROP TRIGGER IF EXISTS ch_trg_exp_paso_integridad ON public.paso_itinerario;
+DROP TRIGGER IF EXISTS ch_trg_ra_registrar_cambio ON public.punto_anclaje_ra;
+DROP TRIGGER IF EXISTS ch_trg_controlar_parada_activa ON public.parada_transporte;
+DROP TRIGGER IF EXISTS ch_trg_desactivar_paradas_por_cierre ON public.via;
+DROP TRIGGER IF EXISTS ch_trg_serializar_paso_ruta ON public.paso_itinerario;
+DROP TRIGGER IF EXISTS ch_trg_serializar_subtipo_fijo ON public.ruta_fija;
+DROP TRIGGER IF EXISTS ch_trg_serializar_subtipo_dinamico ON public.ruta_dinamica;
+DROP TRIGGER IF EXISTS ch_trg_control_ruta ON public.ruta_turistica;
+DROP TRIGGER IF EXISTS ch_trg_control_ruta_fija ON public.ruta_fija;
+DROP TRIGGER IF EXISTS ch_trg_control_ruta_dinamica ON public.ruta_dinamica;
+DROP TRIGGER IF EXISTS ch_trg_control_paso_itinerario ON public.paso_itinerario;
+DROP TRIGGER IF EXISTS ch_trg_normalizar_via ON public.via;
+DROP TRIGGER IF EXISTS trg_exp_paso_bloquear ON public.paso_itinerario;
+DROP TRIGGER IF EXISTS trg_exp_estado_hito_bloquear ON public.hito;
+DROP TRIGGER IF EXISTS trg_incidencias_hu29_emision ON public.reporte_incidencia;
+DROP TRIGGER IF EXISTS trg_credencial_acceso_hu33_rm25 ON public.credencial_acceso;
+
+-- 1. Procedimientos almacenados y funciones de HU-29 a HU-42 (Caroline)
+DROP PROCEDURE IF EXISTS sp_marcar_credenciales_vencidas(TIMESTAMP, INTEGER);
+DROP FUNCTION IF EXISTS fn_metricas_experiencias_credenciales();
+DROP FUNCTION IF EXISTS fn_incidencias_activas_criticas(BOOLEAN);
+DROP FUNCTION IF EXISTS fn_resumen_credenciales_por_estado();
+DROP FUNCTION IF EXISTS fn_resumen_incidencias_por_estado();
+DROP PROCEDURE IF EXISTS sp_moderar_evaluacion(VARCHAR, VARCHAR, DATE, VARCHAR, TEXT);
+DROP FUNCTION IF EXISTS fn_promedio_evaluacion_experiencia(VARCHAR, DATE);
+DROP PROCEDURE IF EXISTS sp_registrar_evaluacion_verificada(VARCHAR, VARCHAR, DATE, INTEGER, TEXT);
+DROP PROCEDURE IF EXISTS sp_validar_y_canjear_credencial(VARCHAR, TIMESTAMP);
+DROP PROCEDURE IF EXISTS sp_adquirir_credencial_acceso(VARCHAR, TIMESTAMP, INTEGER, NUMERIC, VARCHAR, DATE, VARCHAR, VARCHAR, NUMERIC);
+DROP PROCEDURE IF EXISTS sp_prorrogar_o_cerrar_incidencia(INTEGER, VARCHAR, VARCHAR, TIMESTAMP, TEXT);
+DROP PROCEDURE IF EXISTS sp_verificar_incidencia_ente(INTEGER, VARCHAR, VARCHAR, BOOLEAN, TIMESTAMP);
+DROP FUNCTION IF EXISTS trg_fn_preparar_y_validar_credencial() CASCADE;
+DROP FUNCTION IF EXISTS trg_fn_gestionar_emision_incidencia() CASCADE;
+
+-- 2. Procedimientos y funciones de HU-15 a HU-28 (Christian)
+DROP PROCEDURE IF EXISTS public.ch_sp_registrar_incidencia;
+DROP PROCEDURE IF EXISTS public.ch_sp_eliminar_experiencia;
+DROP PROCEDURE IF EXISTS public.ch_sp_guardar_experiencia;
+DROP PROCEDURE IF EXISTS public.ch_sp_eliminar_anclaje_ra;
+DROP PROCEDURE IF EXISTS public.ch_sp_guardar_anclaje_ra;
+DROP PROCEDURE IF EXISTS public.ch_sp_eliminar_parada;
+DROP PROCEDURE IF EXISTS public.ch_sp_guardar_parada;
+DROP PROCEDURE IF EXISTS public.ch_sp_eliminar_ruta;
+DROP PROCEDURE IF EXISTS public.ch_sp_guardar_ruta_dinamica;
+DROP PROCEDURE IF EXISTS public.ch_sp_guardar_ruta_fija;
+DROP PROCEDURE IF EXISTS public.ch_sp_guardar_cabecera_ruta;
+DROP PROCEDURE IF EXISTS public.ch_sp_reemplazar_pasos_ruta;
+DROP PROCEDURE IF EXISTS public.ch_sp_eliminar_via;
+DROP PROCEDURE IF EXISTS public.ch_sp_guardar_via;
+DROP FUNCTION IF EXISTS public.ch_fn_ubicaciones_incidencia;
+DROP FUNCTION IF EXISTS public.ch_fn_listar_incidencias_propias;
+DROP FUNCTION IF EXISTS public.ch_fn_detalle_incidencia_propia;
+DROP FUNCTION IF EXISTS public.ch_fn_json_incidencia;
+DROP FUNCTION IF EXISTS public.ch_fn_actor_incidencia_activo;
+DROP FUNCTION IF EXISTS public.ch_fn_opciones_experiencia;
+DROP FUNCTION IF EXISTS public.ch_fn_cotizar_experiencia;
+DROP FUNCTION IF EXISTS public.ch_fn_normalizar_codigo_promocional;
+DROP FUNCTION IF EXISTS public.ch_fn_listar_experiencias;
+DROP FUNCTION IF EXISTS public.ch_fn_detalle_experiencia;
+DROP FUNCTION IF EXISTS public.ch_fn_json_experiencia;
+DROP FUNCTION IF EXISTS public.ch_fn_ofertable_experiencia;
+DROP FUNCTION IF EXISTS public.ch_fn_puede_gestionar_experiencia;
+DROP FUNCTION IF EXISTS public.ch_fn_validar_experiencia;
+DROP FUNCTION IF EXISTS public.ch_fn_bloquear_promociones;
+DROP FUNCTION IF EXISTS public.ch_fn_buscar_anclajes_cercanos_3d;
+DROP FUNCTION IF EXISTS public.ch_fn_ra_detalle;
+DROP FUNCTION IF EXISTS public.ch_fn_ra_listar;
+DROP FUNCTION IF EXISTS public.ch_fn_listar_paradas;
+DROP FUNCTION IF EXISTS public.ch_fn_detalle_parada;
+DROP FUNCTION IF EXISTS public.ch_fn_resumen_paradas;
+DROP FUNCTION IF EXISTS public.ch_fn_listar_origenes_ruta;
+DROP FUNCTION IF EXISTS public.ch_fn_historial_ruta;
+DROP FUNCTION IF EXISTS public.ch_fn_detalle_ruta;
+DROP FUNCTION IF EXISTS public.ch_fn_listar_rutas;
+DROP FUNCTION IF EXISTS public.ch_fn_resumen_rutas;
+DROP FUNCTION IF EXISTS public.ch_fn_ruta_operativa;
+DROP FUNCTION IF EXISTS public.ch_fn_bloquear_ruta_promocional;
+DROP FUNCTION IF EXISTS public.ch_fn_ruta_autorizar;
+DROP FUNCTION IF EXISTS public.ch_fn_validar_estructura_ruta;
+DROP FUNCTION IF EXISTS public.ch_fn_validar_paso_ruta;
+DROP FUNCTION IF EXISTS public.ch_fn_estado_paso_ruta;
+DROP FUNCTION IF EXISTS public.ch_fn_listar_puntos_estimacion;
+DROP FUNCTION IF EXISTS public.ch_fn_estimar_trayecto_3d;
+DROP FUNCTION IF EXISTS public.ch_fn_listar_vias;
+DROP FUNCTION IF EXISTS public.ch_fn_detalle_via;
+DROP FUNCTION IF EXISTS public.ch_fn_parada_disponible_transbordo;
+DROP FUNCTION IF EXISTS public.ch_fn_trg_normalizar_promocion;
+DROP FUNCTION IF EXISTS public.ch_fn_trg_validar_promocion;
+DROP FUNCTION IF EXISTS public.ch_fn_trg_bloquear_promociones;
+DROP FUNCTION IF EXISTS public.ch_fn_ra_registrar_cambio;
+DROP FUNCTION IF EXISTS public.ch_fn_desactivar_paradas_por_cierre;
+DROP FUNCTION IF EXISTS public.ch_fn_controlar_parada_activa;
+DROP FUNCTION IF EXISTS public.ch_fn_controlar_agregado_ruta;
+DROP FUNCTION IF EXISTS public.ch_fn_serializar_hijo_ruta;
+DROP FUNCTION IF EXISTS public.ch_fn_normalizar_via;
+DROP FUNCTION IF EXISTS public.ch_fn_trg_recortar_nombre();
+DROP FUNCTION IF EXISTS public.ch_fn_iniciar_sesion_web(VARCHAR, TEXT, VARCHAR);
+DROP FUNCTION IF EXISTS public.ch_fn_sesion_web_activa(VARCHAR, VARCHAR, VARCHAR);
+
+DROP VIEW IF EXISTS public.ch_v_ra_anclajes, public.ch_v_ra_hitos, public.ch_v_ra_recursos;
+DROP TABLE IF EXISTS public.autorizacion_guia_promocion, public.control_integridad_promocion CASCADE;
+
+-- 3. Procedimientos almacenados (HU-01 a HU-14, Gabriel)
 DROP PROCEDURE IF EXISTS ga_sp_actualizar_estado_operativo_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT, TEXT[]);
 DROP PROCEDURE IF EXISTS ga_sp_registrar_hito_completo(VARCHAR, VARCHAR, VARCHAR, VARCHAR, NUMERIC, NUMERIC, NUMERIC, VARCHAR, BOOLEAN, TEXT, TEXT[], TEXT[], TEXT[]);
 DROP PROCEDURE IF EXISTS ga_sp_registrar_jerarquia_territorial(VARCHAR, VARCHAR, VARCHAR);
@@ -22,7 +141,7 @@ DROP PROCEDURE IF EXISTS ga_sp_parametrizar_idiomas_zona_guia(VARCHAR, VARCHAR, 
 DROP PROCEDURE IF EXISTS ga_sp_registrar_guia_turistico(VARCHAR, VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, INTEGER, NUMERIC, VARCHAR, VARCHAR, TEXT[], TEXT[], VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR);
 DROP PROCEDURE IF EXISTS ga_sp_registrar_visitante(VARCHAR, TEXT, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR, TEXT[]);
 
--- 2. Funciones de consulta, cálculo y triggers (HU-01 a HU-14)
+-- 4. Funciones de consulta, cálculo y triggers (HU-01 a HU-14, Gabriel)
 DROP FUNCTION IF EXISTS ga_fn_catalogo_hitos(VARCHAR, VARCHAR, VARCHAR, VARCHAR, VARCHAR);
 DROP FUNCTION IF EXISTS ga_fn_consultar_ficha_integral_hito(VARCHAR, VARCHAR, VARCHAR, VARCHAR);
 DROP FUNCTION IF EXISTS ga_fn_buscar_hitos_cercanos_3d(NUMERIC, NUMERIC, NUMERIC, NUMERIC);
@@ -41,7 +160,7 @@ DROP FUNCTION IF EXISTS ga_trg_fn_validar_rm01_estado_municipio() CASCADE;
 DROP FUNCTION IF EXISTS ga_trg_fn_validar_disyuncion_usuarios() CASCADE;
 DROP FUNCTION IF EXISTS ga_trg_fn_preparar_registro_usuario() CASCADE;
 
--- 3. Tablas en orden inverso de dependencias (31 tablas del modelo relacional)
+-- 5. Tablas en orden inverso de dependencias
 DROP TABLE IF EXISTS reporte_incidencia CASCADE;
 DROP TABLE IF EXISTS credencial_acceso CASCADE;
 DROP TABLE IF EXISTS evaluacion_experiencia CASCADE;
@@ -63,6 +182,7 @@ DROP TABLE IF EXISTS parada_transporte CASCADE;
 DROP TABLE IF EXISTS modo_recorrido_via CASCADE;
 DROP TABLE IF EXISTS via CASCADE;
 DROP TABLE IF EXISTS punto_anclaje_ra CASCADE;
+DROP TABLE IF EXISTS public.recurso_3d_ra CASCADE;
 DROP TABLE IF EXISTS cronograma_evento_hito CASCADE;
 DROP TABLE IF EXISTS horario_hito CASCADE;
 DROP TABLE IF EXISTS categoria_hito CASCADE;
@@ -75,6 +195,13 @@ DROP TABLE IF EXISTS ente_publico CASCADE;
 DROP TABLE IF EXISTS comercio_aliado CASCADE;
 DROP TABLE IF EXISTS visitante CASCADE;
 
+DROP FUNCTION IF EXISTS public.ch_fn_clave_de_ruta_http(text);
+DROP FUNCTION IF EXISTS public.ch_fn_clave_visible(text);
+DROP FUNCTION IF EXISTS public.ch_fn_recortar_clave(text);
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/01_schema/01_territorial_hitos_ra.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/01_schema/01_territorial_hitos_ra.sql
@@ -160,6 +287,9 @@ CREATE TABLE punto_anclaje_ra (
     PRIMARY KEY (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, codigo_recurso_3d)
 );
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/01_schema/02_vias_transporte_rutas.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/01_schema/02_vias_transporte_rutas.sql
@@ -260,6 +390,9 @@ CREATE TABLE paso_itinerario (
     PRIMARY KEY (nombre_estado_origen, nombre_municipio_origen, nombre_ruta, nro_orden_secuencia)
 );
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/01_schema/03_usuarios_operacion.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/01_schema/03_usuarios_operacion.sql
@@ -464,6 +597,88 @@ CREATE TABLE reporte_incidencia (
     nombre_hito_afectado     VARCHAR(150) NULL
 );
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/01_schema/ch_20_ra.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE TABLE public.recurso_3d_ra (
+    codigo_recurso_3d varchar(80) CONSTRAINT ch_pk_recurso_3d_ra PRIMARY KEY,
+    nombre varchar(150) NOT NULL,
+    tipo_medio text NOT NULL DEFAULT 'model/obj',
+    url text NOT NULL CONSTRAINT ch_uq_recurso_3d_ra_url UNIQUE,
+    CONSTRAINT ch_chk_ra_recurso_codigo CHECK (codigo_recurso_3d ~ '^[A-Za-z0-9][A-Za-z0-9_-]*$'),
+    CONSTRAINT ch_chk_ra_recurso_nombre CHECK (btrim(nombre) <> ''),
+    CONSTRAINT ch_chk_ra_recurso_archivo CHECK (
+        tipo_medio = 'model/obj' AND url ~ '^/ra/[a-z0-9][a-z0-9-]*[.]obj$'
+    )
+);
+
+ALTER TABLE public.punto_anclaje_ra
+    ADD COLUMN actualizado_en timestamptz NOT NULL DEFAULT statement_timestamp();
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/01_schema/ch_catalogo_recursos_ra.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+-- Cargar el catálogo antes de instalar su FK, también sobre una base existente.
+INSERT INTO public.recurso_3d_ra (codigo_recurso_3d, nombre, url) VALUES
+    ('AR-CASA-NATAL-PATIO-01', 'Patio de la Casa Natal', '/ra/casa-natal.obj'),
+    ('AR-BOLIVAR-EC-1874', 'Estatua ecuestre de Bolívar', '/ra/estatua-ecuestre.obj'),
+    ('AR-CASTILLO-CUMANA-3D', 'Castillo de la Eminencia', '/ra/castillo-cumana.obj')
+ON CONFLICT (codigo_recurso_3d) DO NOTHING;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/01_schema/ch_30_promocionesincidencias.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+-- Delegación explícita del comercio al guía. Solo se administra con el rol instalador.
+CREATE TABLE public.autorizacion_guia_promocion (
+    rif_comercio varchar(20) CONSTRAINT ch_fk_autorizacion_promocion_comercio REFERENCES public.comercio_aliado(rif) ON UPDATE CASCADE ON DELETE CASCADE,
+    nro_rtn varchar(30),
+    cod_licencia varchar(30),
+    CONSTRAINT ch_pk_autorizacion_guia_promocion PRIMARY KEY (rif_comercio, nro_rtn, cod_licencia),
+    CONSTRAINT ch_fk_autorizacion_promocion_guia FOREIGN KEY (nro_rtn, cod_licencia)
+        REFERENCES public.guia_turistico(nro_rtn, cod_licencia) ON UPDATE CASCADE ON DELETE CASCADE
+);
+
+-- Una fila bloquea escrituras cruzadas incluso con snapshots de REPEATABLE READ.
+CREATE TABLE public.control_integridad_promocion (
+    id boolean CONSTRAINT ch_pk_control_integridad_promocion PRIMARY KEY
+        CONSTRAINT ch_chk_control_integridad_promocion_id CHECK (id),
+    turno boolean NOT NULL
+);
+INSERT INTO public.control_integridad_promocion VALUES (true, false);
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ch_09_claves_textuales.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+-- White_Space de Unicode. No modifica los espacios interiores ni la capitalización.
+CREATE OR REPLACE FUNCTION public.ch_fn_recortar_clave(p_valor text)
+RETURNS text LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog AS $$
+    SELECT btrim(p_valor,
+        U&'\0009\000A\000B\000C\000D\0020\0085\00A0\1680\2000\2001\2002\2003\2004\2005\2006\2007\2008\2009\200A\2028\2029\202F\205F\3000')
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_clave_visible(p_valor text)
+RETURNS boolean LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog AS $$
+    SELECT p_valor <> '' AND p_valor COLLATE "C" !~ U&'[\0001-\001F\007F-\009F]'
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_clave_de_ruta_http(p_valor text)
+RETURNS boolean LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog AS $$
+    SELECT public.ch_fn_clave_visible(p_valor)
+        AND p_valor NOT IN ('.','..')
+        AND strpos(p_valor, '/') = 0 AND strpos(p_valor, chr(92)) = 0
+$$;
+
+-- Funciones puras, usadas también durante la verificación de CHECK en DML directo.
+GRANT EXECUTE ON FUNCTION public.ch_fn_recortar_clave(text), public.ch_fn_clave_visible(text),
+    public.ch_fn_clave_de_ruta_http(text) TO PUBLIC;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/02_constraints/01_fk_estructurales_base.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/02_constraints/01_fk_estructurales_base.sql
@@ -710,6 +925,9 @@ ALTER TABLE reporte_incidencia
     REFERENCES hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
     MATCH FULL ON DELETE SET NULL ON UPDATE CASCADE;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/02_constraints/ga_02_chk_dominio_usuarios_perfiles.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/02_constraints/ga_02_chk_dominio_usuarios_perfiles.sql
@@ -836,6 +1054,9 @@ ALTER TABLE administrador
     ADD CONSTRAINT ga_uq_administrador_correo_contacto
         UNIQUE (correo_contacto);
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/02_constraints/ga_03_chk_dominio_hitos_territorial.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/02_constraints/ga_03_chk_dominio_hitos_territorial.sql
@@ -907,6 +1128,9 @@ ALTER TABLE cronograma_evento_hito
     ADD CONSTRAINT ga_chk_cronograma_evento_no_vacio
         CHECK (BTRIM(cronograma_eventos) <> '');
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/02_constraints/04_chk_dominio_resto_esquema.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/02_constraints/04_chk_dominio_resto_esquema.sql
@@ -1037,6 +1261,177 @@ ALTER TABLE credencial_acceso
             cantidad_beneficiarios >= 1
         );
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/02_constraints/ch_09_claves_textuales.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+-- La validación es deliberadamente inmediata: una migración con claves legadas
+-- incompatibles se revierte completa para permitir conciliarlas sin fusionar filas.
+ALTER TABLE public.ruta_turistica DROP CONSTRAINT IF EXISTS ch_chk_ruta_nombre_canonico;
+ALTER TABLE public.ruta_turistica ADD CONSTRAINT ch_chk_ruta_nombre_canonico CHECK (
+    nombre_ruta = public.ch_fn_recortar_clave(nombre_ruta)
+    AND public.ch_fn_clave_de_ruta_http(nombre_ruta)
+);
+ALTER TABLE public.experiencia_promocional DROP CONSTRAINT IF EXISTS ch_chk_exp_titulo_canonico;
+ALTER TABLE public.experiencia_promocional ADD CONSTRAINT ch_chk_exp_titulo_canonico CHECK (
+    titulo_experiencia = public.ch_fn_recortar_clave(titulo_experiencia)
+    AND public.ch_fn_clave_de_ruta_http(titulo_experiencia)
+);
+ALTER TABLE public.experiencia_promocional DROP CONSTRAINT IF EXISTS ch_chk_exp_codigo_visible;
+ALTER TABLE public.experiencia_promocional ADD CONSTRAINT ch_chk_exp_codigo_visible CHECK (
+    codigo_promocional = public.ch_fn_recortar_clave(codigo_promocional)
+    AND public.ch_fn_clave_visible(codigo_promocional)
+);
+ALTER TABLE public.via DROP CONSTRAINT IF EXISTS ch_chk_via_codigo_api;
+ALTER TABLE public.via ADD CONSTRAINT ch_chk_via_codigo_api CHECK (
+    codigo_via COLLATE "C" ~ '^[A-Za-z0-9_.-]{1,50}$' AND codigo_via NOT IN ('.','..')
+);
+ALTER TABLE public.parada_transporte DROP CONSTRAINT IF EXISTS ch_chk_parada_codigo_api;
+ALTER TABLE public.parada_transporte ADD CONSTRAINT ch_chk_parada_codigo_api CHECK (
+    codigo_terminal COLLATE "C" ~ '^[A-Za-z0-9][A-Za-z0-9_.-]{0,49}$'
+);
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/02_constraints/ch_10_rutas.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+ALTER TABLE public.via
+    ADD CONSTRAINT ch_chk_via_datos_tramo CHECK (
+        codigo_via ~ '[^[:space:]]' AND nombre_via ~ '[^[:space:]]'
+        AND condicion_terreno ~ '[^[:space:]]'
+        AND desnivel_pendiente_3d BETWEEN -9999.99 AND 9999.99
+    );
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/02_constraints/ch_11_itinerarios.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+ALTER TABLE public.ruta_turistica ADD CONSTRAINT ch_chk_ruta_datos_itinerario CHECK (
+    nombre_ruta ~ '[^[:space:]]' AND categoria_tematica ~ '[^[:space:]]'
+    AND duracion_estimada <= 999999.99
+);
+ALTER TABLE public.ruta_fija ADD CONSTRAINT ch_chk_ruta_resena_curaduria CHECK (
+    resena_experto ~ '[^[:space:]]' AND isfinite(fecha_curaduria)
+);
+ALTER TABLE public.ruta_dinamica ADD CONSTRAINT ch_chk_ruta_preferencia_catalogo CHECK (
+    pref_transporte IN ('a pie', 'bicicleta', 'transporte publico', 'vehiculo adaptado')
+);
+ALTER TABLE public.paso_itinerario ADD CONSTRAINT ch_chk_paso_estancia_finita CHECK (
+    tiempo_estancia_min <= 9999.99
+);
+CREATE INDEX ch_ix_ruta_dinamica_creador ON public.ruta_dinamica (cedula_pasaporte_creador);
+CREATE INDEX ch_ix_recorrido_ruta_inicio ON public.recorrido_realizado
+    (nombre_estado_origen, nombre_municipio_origen, nombre_ruta, fecha_hora_inicio, cedula_pasaporte);
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/02_constraints/ch_12_transporte.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+ALTER TABLE public.parada_transporte ADD CONSTRAINT ch_chk_parada_datos_finitos CHECK (
+    codigo_terminal ~ '[^[:space:]]' AND nombre_descriptivo ~ '[^[:space:]]'
+    AND nivel_accesibilidad ~ '[^[:space:]]' AND tarifa_basica_bs <= 9999999999.99
+    AND frecuencia_paso_min <= 9999.99 AND altitud_parada BETWEEN -999999.99 AND 999999.99
+);
+
+ALTER TABLE public.parada_cercana_hito ADD CONSTRAINT ch_chk_parada_cercania_finita
+    CHECK (distancia_metros <= 999999.99);
+
+CREATE INDEX ch_ix_parada_via ON public.parada_transporte (codigo_via);
+CREATE INDEX ch_ix_parada_cercana_hito_clave ON public.parada_cercana_hito
+    (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito);
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/02_constraints/ch_20_ra.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+ALTER TABLE public.punto_anclaje_ra
+    ADD CONSTRAINT ch_fk_ra_recurso FOREIGN KEY (codigo_recurso_3d)
+        REFERENCES public.recurso_3d_ra (codigo_recurso_3d),
+    ADD CONSTRAINT ch_chk_ra_parametros_finitos CHECK (
+        altitud_suelo < 'Infinity'::numeric AND altitud_suelo > '-Infinity'::numeric
+        AND inclinacion < 'Infinity'::numeric AND inclinacion > '-Infinity'::numeric
+        AND rotacion < 'Infinity'::numeric AND rotacion > '-Infinity'::numeric
+        AND radio_activacion_m < 'Infinity'::numeric
+        AND escala_visual < 'Infinity'::numeric
+    );
+
+CREATE INDEX ch_ix_ra_anclaje_recurso ON public.punto_anclaje_ra (codigo_recurso_3d);
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/02_constraints/ch_30_promocionesincidencias.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+UPDATE public.experiencia_promocional
+SET codigo_promocional = upper(btrim(codigo_promocional))
+WHERE codigo_promocional IS DISTINCT FROM upper(btrim(codigo_promocional));
+
+ALTER TABLE public.experiencia_promocional
+    ADD CONSTRAINT ch_chk_exp_valores_finitos CHECK (
+        isfinite(fecha_activacion) AND isfinite(fecha_vencimiento)
+        AND precio_total < 'Infinity'::numeric AND porcentaje_descuento < 'Infinity'::numeric
+    ),
+    ADD CONSTRAINT ch_chk_exp_texto CHECK (btrim(titulo_experiencia) <> '' AND btrim(descripcion_detallada) <> ''),
+    ADD CONSTRAINT ch_chk_exp_codigo_normalizado CHECK (
+        codigo_promocional <> '' AND codigo_promocional = upper(btrim(codigo_promocional))
+    );
+
+CREATE INDEX ch_ix_exp_ruta ON public.experiencia_promocional (nombre_estado_origen, nombre_municipio_origen, nombre_ruta);
+CREATE INDEX ch_ix_exp_hito ON public.experiencia_incluye_hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito);
+CREATE INDEX ch_ix_paso_ruta_hito_promocion ON public.paso_itinerario (
+    nombre_estado_origen, nombre_municipio_origen, nombre_ruta,
+    nombre_estado_hito, nombre_municipio_hito, nombre_parroquia_hito, nombre_hito
+);
+CREATE INDEX ch_ix_exp_comercio ON public.experiencia_promocional (rif_comercio);
+CREATE INDEX ch_ix_exp_guia ON public.experiencia_promocional (nro_rtn_guia, cod_licencia_guia);
+CREATE INDEX ch_ix_autorizacion_promocion_guia ON public.autorizacion_guia_promocion (nro_rtn, cod_licencia);
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/02_constraints/ch_32_incidencias.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+ALTER TABLE public.reporte_incidencia
+    ADD CONSTRAINT ch_chk_incidencia_narrativa CHECK (narrativa_evento ~ '[^[:space:]]'),
+    ADD CONSTRAINT ch_chk_incidencia_fechas_finitas CHECK (
+        isfinite(fecha_hora_deteccion) AND isfinite(fecha_est_resolucion)
+    ),
+    ADD CONSTRAINT ch_chk_incidencia_preliminar_sin_validador CHECK (
+        estado_reporte <> 'preliminar' OR rif_gub_validador IS NULL
+    ),
+    DROP CONSTRAINT fk_incidencia_visitante,
+    DROP CONSTRAINT fk_incidencia_guia,
+    DROP CONSTRAINT fk_incidencia_ente_reporta,
+    DROP CONSTRAINT fk_incidencia_ente_validador,
+    DROP CONSTRAINT fk_incidencia_via,
+    DROP CONSTRAINT fk_incidencia_hito,
+    ADD CONSTRAINT fk_incidencia_visitante FOREIGN KEY (cedula_pasaporte_reporta)
+        REFERENCES public.visitante (cedula_pasaporte) ON DELETE RESTRICT ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_incidencia_guia FOREIGN KEY (nro_rtn_reporta, cod_licencia_reporta)
+        REFERENCES public.guia_turistico (nro_rtn, cod_licencia) MATCH FULL ON DELETE RESTRICT ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_incidencia_ente_reporta FOREIGN KEY (rif_gub_reporta)
+        REFERENCES public.ente_publico (rif_gubernamental) ON DELETE RESTRICT ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_incidencia_ente_validador FOREIGN KEY (rif_gub_validador)
+        REFERENCES public.ente_publico (rif_gubernamental) ON DELETE RESTRICT ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_incidencia_via FOREIGN KEY (codigo_via_afectada)
+        REFERENCES public.via (codigo_via) ON DELETE RESTRICT ON UPDATE CASCADE,
+    ADD CONSTRAINT fk_incidencia_hito FOREIGN KEY (nombre_estado_hito, nombre_municipio_hito,
+        nombre_parroquia_hito, nombre_hito_afectado)
+        REFERENCES public.hito (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+        MATCH FULL ON DELETE RESTRICT ON UPDATE CASCADE;
+
+CREATE INDEX ch_ix_incidencia_visitante ON public.reporte_incidencia (cedula_pasaporte_reporta, fecha_hora_deteccion, nro_reporte)
+    WHERE cedula_pasaporte_reporta IS NOT NULL;
+CREATE INDEX ch_ix_incidencia_guia ON public.reporte_incidencia (nro_rtn_reporta, cod_licencia_reporta, fecha_hora_deteccion, nro_reporte)
+    WHERE nro_rtn_reporta IS NOT NULL;
+CREATE INDEX ch_ix_incidencia_ente_reporta ON public.reporte_incidencia (rif_gub_reporta) WHERE rif_gub_reporta IS NOT NULL;
+CREATE INDEX ch_ix_incidencia_ente_validador ON public.reporte_incidencia (rif_gub_validador) WHERE rif_gub_validador IS NOT NULL;
+CREATE INDEX ch_ix_incidencia_via ON public.reporte_incidencia (codigo_via_afectada) WHERE codigo_via_afectada IS NOT NULL;
+CREATE INDEX ch_ix_incidencia_hito ON public.reporte_incidencia
+    (nombre_estado_hito, nombre_municipio_hito, nombre_parroquia_hito, nombre_hito_afectado)
+    WHERE nombre_estado_hito IS NOT NULL;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ga_01_fn_hash_y_autenticacion.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/03_functions/ga_01_fn_hash_y_autenticacion.sql
@@ -1220,6 +1615,9 @@ BEGIN
 END;
 $$;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ga_02_fn_consultar_perfil_usuario.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/03_functions/ga_02_fn_consultar_perfil_usuario.sql
@@ -1366,6 +1764,9 @@ AS $$
     ORDER BY g.anos_trayectoria DESC, g.tarifa_horaria ASC, g.apellidos ASC;
 $$;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ga_03_fn_jerarquia_territorial.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/03_functions/ga_03_fn_jerarquia_territorial.sql
@@ -1416,6 +1817,9 @@ AS $$
     ORDER BY e.nombre_estado, m.nombre_municipio, p.nombre_parroquia;
 $$;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ga_04_fn_distancia_3d_hitos.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/03_functions/ga_04_fn_distancia_3d_hitos.sql
@@ -1507,6 +1911,9 @@ AS $$
     ORDER BY distancia_3d_m ASC, h.nombre_hito ASC;
 $$;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ga_05_fn_ficha_integral_hito.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/03_functions/ga_05_fn_ficha_integral_hito.sql
@@ -1675,6 +2082,1112 @@ AS $$
     ORDER BY h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito;
 $$;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ch_06_fn_sesion_web.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+-- Adaptadores de autenticación del login técnico web.
+CREATE OR REPLACE FUNCTION public.ch_fn_iniciar_sesion_web(
+    p_id varchar, p_contrasena text, p_licencia varchar
+) RETURNS TABLE (tipo_actor varchar, nombre_mostrar varchar)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+    SELECT a.tipo_actor, a.nombre_mostrar
+    FROM public.ga_fn_autenticar_usuario(p_id, p_contrasena, p_licencia) a
+    WHERE a.autenticado
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_sesion_web_activa(p_tipo varchar, p_id varchar, p_licencia varchar)
+RETURNS boolean
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, public, pg_temp
+AS $$
+BEGIN
+    CASE p_tipo
+        WHEN 'VISITANTE' THEN
+            PERFORM FROM public.visitante WHERE cedula_pasaporte = p_id AND estado_cuenta = 'activa';
+        WHEN 'GUIA_TURISTICO' THEN
+            PERFORM FROM public.guia_turistico WHERE nro_rtn = p_id AND cod_licencia = p_licencia
+                AND estado_cuenta = 'activa';
+        WHEN 'COMERCIO_ALIADO' THEN
+            PERFORM FROM public.comercio_aliado WHERE rif = p_id AND estado_cuenta = 'activa';
+        WHEN 'ENTE_PUBLICO' THEN
+            PERFORM FROM public.ente_publico WHERE rif_gubernamental = p_id AND estado_cuenta = 'activa';
+        ELSE RETURN false;
+    END CASE;
+    RETURN FOUND;
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ch_10_rutas.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+-- RE-08: una parada se ofrece si está activa y su vía adyacente habilitada.
+CREATE OR REPLACE FUNCTION public.ch_fn_parada_disponible_transbordo(p_codigo text)
+RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
+    SELECT count(*) > 0 FROM public.parada_transporte p
+        JOIN public.via v ON v.codigo_via = p.codigo_via
+        WHERE p.codigo_terminal = p_codigo AND p.estado_disponib = 'activa' AND v.estado_via = 'habilitada';
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_detalle_via(p_codigo text)
+RETURNS TABLE (
+    "codigoVia" varchar, "nombreVia" varchar, "tipoVia" varchar,
+    "condicionTerreno" varchar, "desnivelPendiente3d" numeric, "estadoVia" varchar, modos text[]
+)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog
+AS $$
+    SELECT v.codigo_via, v.nombre_via, v.tipo_via, v.condicion_terreno,
+           v.desnivel_pendiente_3d, v.estado_via,
+           coalesce(array_agg(m.modos_recorrido::text ORDER BY m.modos_recorrido)
+               FILTER (WHERE m.codigo_via IS NOT NULL), ARRAY[]::text[])
+    FROM public.via v LEFT JOIN public.modo_recorrido_via m USING (codigo_via)
+    WHERE p_codigo IS NULL OR v.codigo_via = p_codigo
+    GROUP BY v.codigo_via;
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_listar_vias(
+    p_page integer, p_size integer, p_q text, p_columna text, p_sentido text,
+    p_tipo text, p_estado text, p_modo text
+)
+RETURNS TABLE (resultado jsonb)
+LANGUAGE plpgsql STABLE
+SET search_path = pg_catalog
+AS $$
+DECLARE
+    consulta text := $filtro$
+        FROM public.ch_fn_detalle_via(NULL) v
+        WHERE ($1 IS NULL OR strpos(lower(concat_ws(' ', "codigoVia", "nombreVia",
+            "tipoVia", "condicionTerreno", "estadoVia", modos::text)), lower($1)) > 0)
+            AND ($4 IS NULL OR "tipoVia" = $4) AND ($5 IS NULL OR "estadoVia" = $5)
+            AND ($6 IS NULL OR $6 = ANY(modos))
+    $filtro$;
+    total bigint;
+    fila jsonb;
+    items jsonb := '[]';
+BEGIN
+    IF p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100
+        OR p_columna IS NULL OR p_columna NOT IN ('codigoVia','nombreVia','tipoVia',
+            'condicionTerreno','desnivelPendiente3d','estadoVia','modos')
+        OR p_sentido IS NULL OR p_sentido NOT IN ('asc','desc') THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Paginación u orden inválido';
+    END IF;
+    EXECUTE 'SELECT count(*) ' || consulta
+        INTO total USING p_q, p_size, p_page, p_tipo, p_estado, p_modo;
+    FOR fila IN EXECUTE format(
+        $pagina$SELECT to_jsonb(v) $pagina$ || consulta ||
+        ' ORDER BY %I %s, "codigoVia" LIMIT $2 OFFSET ($3::bigint * $2)',
+        p_columna, p_sentido) USING p_q, p_size, p_page, p_tipo, p_estado, p_modo
+    LOOP
+        items := items || jsonb_build_array(fila);
+    END LOOP;
+    RETURN QUERY SELECT jsonb_build_object('page', p_page, 'size', p_size,
+        'totalElements', total, 'items', items);
+END;
+$$;
+
+-- La vía del paso de destino se declara en el itinerario. El esquema no puede
+-- certificar que sus extremos correspondan a los dos puntos seleccionados.
+CREATE OR REPLACE FUNCTION public.ch_fn_estimar_trayecto_3d(p_pasos jsonb, p_modo text)
+RETURNS TABLE (resultado jsonb)
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = pg_catalog
+AS $$
+DECLARE
+    velocidad_m_min numeric;
+    paso record;
+    punto record;
+    anterior_lat numeric;
+    anterior_lon numeric;
+    anterior_alt numeric;
+    anterior_problema text;
+    horizontal numeric;
+    diferencia numeric;
+    distancia numeric;
+    minutos numeric;
+    marcha numeric := 0;
+    estancia numeric := 0;
+    esperado integer := 1;
+    segmentos jsonb := '[]';
+BEGIN
+    velocidad_m_min := CASE p_modo WHEN 'a pie' THEN 75 WHEN 'bicicleta' THEN 250
+        WHEN 'transporte publico' THEN 400 WHEN 'vehiculo adaptado' THEN 300 END;
+    IF velocidad_m_min IS NULL OR jsonb_typeof(p_pasos) IS DISTINCT FROM 'array' THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Modo o lista de pasos inválidos';
+    END IF;
+    IF jsonb_array_length(p_pasos) NOT BETWEEN 2 AND 100 THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Se requieren de 2 a 100 pasos';
+    END IF;
+
+    FOR paso IN SELECT * FROM jsonb_to_recordset(p_pasos) AS entrada(
+        orden integer, "codigoVia" text, "codigoTerminal" text, hito jsonb, "tiempoEstanciaMin" numeric
+    ) ORDER BY orden LOOP
+        IF paso.orden IS DISTINCT FROM esperado OR paso."codigoVia" IS NULL
+            OR paso."tiempoEstanciaMin" IS NULL OR paso."tiempoEstanciaMin" NOT BETWEEN 0 AND 9999.99
+            OR (paso.hito IS NULL AND paso."codigoTerminal" IS NULL)
+            OR (paso.hito IS NOT NULL AND (jsonb_typeof(paso.hito) <> 'object'
+                OR nullif(btrim(paso.hito->>'estado'), '') IS NULL
+                OR nullif(btrim(paso.hito->>'municipio'), '') IS NULL
+                OR nullif(btrim(paso.hito->>'parroquia'), '') IS NULL
+                OR nullif(btrim(paso.hito->>'nombreHito'), '') IS NULL)) THEN
+            RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Paso inválido o secuencia incompleta';
+        END IF;
+
+        SELECT coalesce(h.latitud, t.latitud_parada) AS lat,
+               coalesce(h.longitud, t.longitud_parada) AS lon,
+               coalesce(h.altitud_msnm, t.altitud_parada) AS alt,
+               CASE
+                   WHEN v.codigo_via IS NULL THEN 'VIA_INEXISTENTE'
+                   WHEN v.estado_via <> 'habilitada' THEN 'VIA_CERRADA'
+                   WHEN m.codigo_via IS NULL THEN 'MODO_INCOMPATIBLE'
+                   WHEN paso.hito IS NOT NULL AND h.nombre_hito IS NULL THEN 'HITO_INEXISTENTE'
+                   WHEN paso."codigoTerminal" IS NOT NULL AND t.codigo_terminal IS NULL THEN 'PARADA_INEXISTENTE'
+                   WHEN h.estado_operativo <> 'disponible' THEN 'HITO_INDISPONIBLE'
+                   WHEN t.codigo_terminal IS NOT NULL AND NOT public.ch_fn_parada_disponible_transbordo(t.codigo_terminal)
+                       THEN 'PARADA_INDISPONIBLE'
+               END AS problema
+        INTO punto
+        FROM (VALUES (1)) AS origen
+        LEFT JOIN public.via v ON v.codigo_via = paso."codigoVia"
+        LEFT JOIN public.modo_recorrido_via m ON m.codigo_via = v.codigo_via AND m.modos_recorrido = p_modo
+        LEFT JOIN public.hito h ON (h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito)
+            = (paso.hito->>'estado',paso.hito->>'municipio',paso.hito->>'parroquia',paso.hito->>'nombreHito')
+        LEFT JOIN public.parada_transporte t ON t.codigo_terminal = paso."codigoTerminal";
+
+        estancia := estancia + paso."tiempoEstanciaMin";
+        IF esperado > 1 THEN
+            horizontal := public.ga_fn_calcular_distancia_3d_m(anterior_lat, anterior_lon, 0, punto.lat, punto.lon, 0);
+            diferencia := punto.alt - anterior_alt;
+            distancia := public.ga_fn_calcular_distancia_3d_m(anterior_lat, anterior_lon, anterior_alt,
+                punto.lat, punto.lon, punto.alt);
+            minutos := CASE WHEN anterior_problema IS NULL AND punto.problema IS NULL
+                THEN round(distancia / velocidad_m_min, 2) END;
+            marcha := marcha + minutos;
+            segmentos := segmentos || jsonb_build_array(jsonb_build_object(
+                'desdeOrden', esperado - 1, 'hastaOrden', esperado, 'codigoVia', paso."codigoVia",
+                'distanciaHorizontalM', horizontal, 'diferenciaAltitudM', diferencia,
+                'distancia3dM', distancia, 'minutosMarcha', minutos,
+                'conexionVerificada', false, 'estadoOrigen', anterior_problema,
+                'estadoDestino', punto.problema));
+        END IF;
+        anterior_lat := punto.lat;
+        anterior_lon := punto.lon;
+        anterior_alt := punto.alt;
+        anterior_problema := punto.problema;
+        esperado := esperado + 1;
+    END LOOP;
+
+    RETURN QUERY SELECT jsonb_build_object('segmentos', segmentos, 'minutosMarcha', marcha,
+        'minutosEstancia', estancia, 'minutosTotal', marcha + estancia);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_listar_puntos_estimacion(p_page integer, p_size integer, p_q text, p_desc boolean)
+RETURNS TABLE (resultado jsonb)
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog
+AS $$
+    WITH puntos AS (
+        SELECT h.nombre_hito AS nombre, concat_ws(' / ', h.nombre_estado, h.nombre_municipio,
+            h.nombre_parroquia, h.nombre_hito) AS clave,
+            jsonb_build_object('estado', h.nombre_estado, 'municipio', h.nombre_municipio,
+                'parroquia', h.nombre_parroquia, 'nombreHito', h.nombre_hito) AS hito,
+            NULL::varchar AS "codigoTerminal"
+        FROM public.hito h
+        UNION ALL
+        SELECT t.nombre_descriptivo, t.codigo_terminal, NULL, t.codigo_terminal
+        FROM public.parada_transporte t
+        WHERE public.ch_fn_parada_disponible_transbordo(t.codigo_terminal)
+    ), filtrados AS (
+        SELECT *, row_number() OVER (ORDER BY
+            CASE WHEN p_desc THEN nombre END DESC, CASE WHEN NOT p_desc THEN nombre END,
+            "codigoTerminal" NULLS FIRST, clave, hito) AS posicion
+        FROM puntos
+        WHERE p_q IS NULL OR strpos(lower(nombre || ' ' || clave), lower(p_q)) > 0
+    )
+    SELECT jsonb_build_object('items', coalesce(
+        jsonb_agg(to_jsonb(f) - 'posicion' ORDER BY posicion) FILTER (
+            WHERE posicion > p_page::bigint * p_size AND posicion <= (p_page::bigint + 1) * p_size),
+        '[]'::jsonb), 'page', p_page, 'size', p_size, 'totalElements', count(*))
+    FROM filtrados f
+    HAVING p_page >= 0 AND p_size BETWEEN 1 AND 100 AND p_desc IS NOT NULL;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ch_11_itinerarios.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+-- Disponibilidad operativa actual. El esquema carece de topología vial.
+CREATE OR REPLACE FUNCTION public.ch_fn_estado_paso_ruta(p public.paso_itinerario, p_modo text)
+RETURNS text LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
+    SELECT CASE
+        WHEN v.estado_via <> 'habilitada' THEN 'VIA_CERRADA'
+        WHEN p_modo IS NOT NULL AND m.codigo_via IS NULL THEN 'MODO_INCOMPATIBLE'
+        WHEN p.codigo_terminal IS NOT NULL AND NOT public.ch_fn_parada_disponible_transbordo(p.codigo_terminal) THEN 'PARADA_INDISPONIBLE'
+        WHEN h.estado_operativo <> 'disponible' THEN 'HITO_INDISPONIBLE'
+    END
+    FROM public.via v
+    LEFT JOIN public.modo_recorrido_via m ON m.codigo_via = v.codigo_via AND m.modos_recorrido = p_modo
+    LEFT JOIN public.hito h ON (h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito)
+        = (p.nombre_estado_hito,p.nombre_municipio_hito,p.nombre_parroquia_hito,p.nombre_hito)
+    WHERE v.codigo_via = p.codigo_via;
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_validar_paso_ruta(p public.paso_itinerario, p_modo text)
+RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+DECLARE
+    v_estado text;
+    v_adyacente varchar;
+    v_adyacente_bloqueada varchar;
+BEGIN
+    -- Primero las vías en orden, después la parada. Detectar un traslado
+    -- concurrente para no validar sobre una vía adyacente sin bloqueo.
+    SELECT codigo_via INTO v_adyacente FROM public.parada_transporte WHERE codigo_terminal = p.codigo_terminal;
+    PERFORM FROM public.via v WHERE v.codigo_via IN (p.codigo_via, v_adyacente)
+        ORDER BY v.codigo_via FOR SHARE;
+    SELECT codigo_via INTO v_adyacente_bloqueada
+        FROM public.parada_transporte WHERE codigo_terminal = p.codigo_terminal FOR SHARE;
+    IF v_adyacente IS DISTINCT FROM v_adyacente_bloqueada THEN
+        RAISE EXCEPTION USING ERRCODE = '40001', MESSAGE = 'Cambió la vía adyacente de la parada';
+    END IF;
+    PERFORM FROM public.modo_recorrido_via WHERE codigo_via = p.codigo_via
+        AND modos_recorrido = p_modo FOR SHARE;
+    PERFORM FROM public.hito h WHERE (h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito)
+        = (p.nombre_estado_hito,p.nombre_municipio_hito,p.nombre_parroquia_hito,p.nombre_hito) FOR SHARE;
+    v_estado := public.ch_fn_estado_paso_ruta(p,p_modo);
+    -- RE-11 obliga a que los objetivos operativos de una dinámica estén disponibles.
+    IF v_estado IS NOT NULL AND (p_modo IS NOT NULL OR v_estado IN ('VIA_CERRADA', 'PARADA_INDISPONIBLE')) THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = v_estado,
+            CONSTRAINT = 'ch_chk_paso_ruta_operativo';
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_validar_estructura_ruta(p_estado text,p_municipio text,p_nombre text)
+RETURNS void LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+DECLARE
+    v_fija boolean;
+    v_count bigint;
+    v_max integer;
+BEGIN
+    PERFORM FROM public.ruta_turistica
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    IF NOT FOUND THEN RETURN; END IF;
+    PERFORM FROM public.ruta_fija
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    v_fija := FOUND;
+    PERFORM FROM public.ruta_dinamica
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    IF v_fija = FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = '23514', CONSTRAINT = 'ch_chk_ruta_especializacion',
+            MESSAGE = 'La ruta requiere exactamente un subtipo';
+    END IF;
+    SELECT count(*),max(nro_orden_secuencia) INTO v_count,v_max FROM public.paso_itinerario
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    IF v_count = 0 OR v_count <> v_max THEN
+        RAISE EXCEPTION USING ERRCODE = '23514', CONSTRAINT = 'ch_chk_ruta_secuencia',
+            MESSAGE = 'La ruta requiere pasos consecutivos desde 1';
+    END IF;
+END;
+$$;
+
+-- Llamada privada. Las dinámicas siempre requieren la identidad de su titular.
+CREATE OR REPLACE FUNCTION public.ch_fn_ruta_autorizar(p_estado text,p_municipio text,p_nombre text,
+    p_tipo text,p_actor text,p_bloquear boolean)
+RETURNS boolean LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+DECLARE v_creador text;
+BEGIN
+    IF p_bloquear THEN
+        PERFORM FROM public.ruta_turistica WHERE
+            (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+        FOR NO KEY UPDATE;
+        IF NOT FOUND THEN RETURN false; END IF;
+    END IF;
+    IF p_tipo = 'fijas' THEN
+        PERFORM FROM public.ruta_fija WHERE
+            (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+        RETURN FOUND;
+    END IF;
+    SELECT cedula_pasaporte_creador INTO v_creador FROM public.ruta_dinamica WHERE
+        (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    IF NOT FOUND THEN RETURN false; END IF;
+    IF p_actor IS DISTINCT FROM v_creador THEN
+        RAISE EXCEPTION USING ERRCODE = '42501', MESSAGE = 'Ruta dinámica de otro visitante';
+    END IF;
+    RETURN true;
+END;
+$$;
+
+-- Coordina la validación promocional con el escritor del itinerario.
+-- El UPDATE crea una versión visible también para detectar snapshots antiguos.
+CREATE OR REPLACE FUNCTION public.ch_fn_bloquear_ruta_promocional(p_estado text,p_municipio text,p_nombre text)
+RETURNS void
+LANGUAGE plpgsql VOLATILE SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+    -- La escritura promocional puede poseer ya sus filas. No esperar en ese orden.
+    PERFORM FROM public.ruta_turistica
+    WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+    FOR NO KEY UPDATE NOWAIT;
+    UPDATE public.ruta_turistica SET duracion_estimada = duracion_estimada
+    WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_ruta_operativa(p_estado text,p_municipio text,p_nombre text)
+RETURNS boolean
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+    SELECT count(*) > 0
+       AND coalesce(bool_and(public.ch_fn_estado_paso_ruta(p,d.pref_transporte) IS NULL),false)
+    FROM public.paso_itinerario p
+    LEFT JOIN public.ruta_dinamica d USING (nombre_estado_origen,nombre_municipio_origen,nombre_ruta)
+    WHERE (p.nombre_estado_origen,p.nombre_municipio_origen,p.nombre_ruta) = (p_estado,p_municipio,p_nombre);
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_resumen_rutas(p_tipo text, p_actor text)
+RETURNS TABLE ("estadoOrigen" varchar,"municipioOrigen" varchar,"nombreRuta" varchar,
+    "duracionEstimada" numeric,"mejorHoraInicio" time,"nivelDificultad" varchar,
+    "categoriaTematica" varchar, disponible boolean)
+LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
+    SELECT r.nombre_estado_origen,r.nombre_municipio_origen,r.nombre_ruta,r.duracion_estimada,
+        r.mejor_hora_inicio,r.nivel_dificultad,r.categoria_tematica,
+        public.ch_fn_ruta_operativa(r.nombre_estado_origen,r.nombre_municipio_origen,r.nombre_ruta)
+    FROM public.ruta_turistica r
+    LEFT JOIN public.ruta_fija f USING (nombre_estado_origen,nombre_municipio_origen,nombre_ruta)
+    LEFT JOIN public.ruta_dinamica d USING (nombre_estado_origen,nombre_municipio_origen,nombre_ruta)
+    WHERE (p_tipo = 'fijas' AND f.nombre_ruta IS NOT NULL)
+       OR (p_tipo = 'dinamicas' AND d.cedula_pasaporte_creador = p_actor);
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_listar_rutas(p_tipo text,p_actor text,p_page integer,p_size integer,
+    p_q text,p_campo text,p_sentido text,p_estado text,p_municipio text,p_categoria text)
+RETURNS TABLE (resultado jsonb)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    consulta text := $filtro$
+        FROM public.ch_fn_resumen_rutas($1,$2) r
+        WHERE ($3 IS NULL OR strpos(lower(concat_ws(' ', "estadoOrigen","municipioOrigen",
+            "nombreRuta","categoriaTematica","nivelDificultad")), lower($3)) > 0)
+            AND ($6 IS NULL OR "estadoOrigen" = $6) AND ($7 IS NULL OR "municipioOrigen" = $7)
+            AND ($8 IS NULL OR "categoriaTematica" = $8)
+    $filtro$;
+    total bigint;
+    fila jsonb;
+    items jsonb := '[]';
+BEGIN
+    IF p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100
+        OR p_campo IS NULL OR p_campo NOT IN ('estadoOrigen','municipioOrigen','nombreRuta','duracionEstimada',
+            'mejorHoraInicio','nivelDificultad','categoriaTematica','disponible')
+        OR p_sentido IS NULL OR p_sentido NOT IN ('asc','desc') THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Paginación u orden inválido';
+    END IF;
+    EXECUTE 'SELECT count(*) ' || consulta
+        INTO total USING p_tipo,p_actor,p_q,p_page,p_size,p_estado,p_municipio,p_categoria;
+    FOR fila IN EXECUTE format(
+        $pagina$SELECT to_jsonb(r) $pagina$ || consulta ||
+        ' ORDER BY %I %s, "estadoOrigen","municipioOrigen","nombreRuta" LIMIT $5 OFFSET ($4::bigint * $5)',
+        p_campo, p_sentido) USING p_tipo,p_actor,p_q,p_page,p_size,p_estado,p_municipio,p_categoria
+    LOOP
+        items := items || jsonb_build_array(fila);
+    END LOOP;
+    RETURN QUERY SELECT jsonb_build_object('page', p_page, 'size', p_size,
+        'totalElements', total, 'items', items);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_detalle_ruta(p_tipo text,p_actor text,p_estado text,p_municipio text,p_nombre text)
+RETURNS TABLE (resultado jsonb)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+    IF NOT public.ch_fn_ruta_autorizar(p_estado,p_municipio,p_nombre,p_tipo,p_actor,false) THEN
+        RETURN;
+    END IF;
+    RETURN QUERY SELECT to_jsonb(r) || jsonb_build_object(
+        'fechaCuraduria',f.fecha_curaduria,'resenaExperto',f.resena_experto,
+        'preferenciaTransporte',d.pref_transporte,
+        'fechaGeneracion',to_char((d.fecha_generacion AT TIME ZONE 'America/Caracas')
+            AT TIME ZONE 'UTC','YYYY-MM-DD"T"HH24:MI:SS.US') || 'Z',
+        'pasos', jsonb_agg(jsonb_build_object(
+            'orden',p.nro_orden_secuencia,'codigoVia',p.codigo_via,'codigoTerminal',p.codigo_terminal,
+            'tiempoEstanciaMin',p.tiempo_estancia_min,'estado',public.ch_fn_estado_paso_ruta(p,d.pref_transporte),
+            'hito',CASE WHEN p.nombre_hito IS NOT NULL THEN jsonb_build_object(
+                'estado',p.nombre_estado_hito,'municipio',p.nombre_municipio_hito,
+                'parroquia',p.nombre_parroquia_hito,'nombreHito',p.nombre_hito) END
+        ) ORDER BY p.nro_orden_secuencia) FILTER (WHERE p.nro_orden_secuencia IS NOT NULL)
+    )
+    FROM public.ch_fn_resumen_rutas(p_tipo,p_actor) r
+    LEFT JOIN public.ruta_fija f ON (f.nombre_estado_origen,f.nombre_municipio_origen,f.nombre_ruta) =
+        (r."estadoOrigen",r."municipioOrigen",r."nombreRuta")
+    LEFT JOIN public.ruta_dinamica d ON (d.nombre_estado_origen,d.nombre_municipio_origen,d.nombre_ruta) =
+        (r."estadoOrigen",r."municipioOrigen",r."nombreRuta")
+    LEFT JOIN public.paso_itinerario p ON (p.nombre_estado_origen,p.nombre_municipio_origen,p.nombre_ruta) =
+        (r."estadoOrigen",r."municipioOrigen",r."nombreRuta")
+    WHERE (r."estadoOrigen",r."municipioOrigen",r."nombreRuta") = (p_estado,p_municipio,p_nombre)
+    GROUP BY to_jsonb(r), f.fecha_curaduria, f.resena_experto, d.pref_transporte, d.fecha_generacion;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_historial_ruta(p_estado text,p_municipio text,p_nombre text,p_actor text,
+    p_page integer,p_size integer,p_q text,p_campo text,p_sentido text)
+RETURNS TABLE (resultado jsonb)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    consulta text := $filtro$
+        FROM public.recorrido_realizado
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = ($1,$2,$3)
+            AND ($6 IS NULL OR strpos(concat_ws(' ',fecha_hora_inicio,fecha_hora_fin,
+                CASE WHEN completado THEN 'completado' ELSE 'pendiente' END),lower($6)) > 0)
+    $filtro$;
+    total bigint;
+    fila jsonb;
+    items jsonb := '[]';
+    completados bigint;
+BEGIN
+    IF p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100
+        OR p_campo IS NULL OR p_campo NOT IN ('fechaInicio','fechaFin','completado')
+        OR p_sentido IS NULL OR p_sentido NOT IN ('asc','desc') THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Paginación u orden inválido';
+    END IF;
+    IF NOT public.ch_fn_ruta_autorizar(p_estado,p_municipio,p_nombre,'fijas',NULL,false)
+        AND NOT public.ch_fn_ruta_autorizar(p_estado,p_municipio,p_nombre,'dinamicas',p_actor,false) THEN
+        RETURN;
+    END IF;
+    EXECUTE 'SELECT count(*), count(*) FILTER (WHERE completado) ' || consulta
+        INTO total, completados USING p_estado,p_municipio,p_nombre,p_page,p_size,p_q;
+    FOR fila IN EXECUTE format(
+        $pagina$SELECT jsonb_build_object(
+            'fechaInicio',to_char((fecha_hora_inicio AT TIME ZONE 'America/Caracas') AT TIME ZONE 'UTC',
+                'YYYY-MM-DD"T"HH24:MI:SS.US') || 'Z',
+            'fechaFin',to_char((fecha_hora_fin AT TIME ZONE 'America/Caracas') AT TIME ZONE 'UTC',
+                'YYYY-MM-DD"T"HH24:MI:SS.US') || 'Z',
+            'completado',completado) $pagina$ || consulta ||
+        ' ORDER BY %I %s, fecha_hora_inicio,cedula_pasaporte LIMIT $5 OFFSET ($4::bigint * $5)',
+        CASE p_campo WHEN 'fechaInicio' THEN 'fecha_hora_inicio' WHEN 'fechaFin' THEN 'fecha_hora_fin' ELSE 'completado' END, p_sentido) USING p_estado,p_municipio,p_nombre,p_page,p_size,p_q
+    LOOP
+        items := items || jsonb_build_array(fila);
+    END LOOP;
+    RETURN QUERY SELECT jsonb_build_object('page', p_page, 'size', p_size,
+        'totalElements', total, 'items', items, 'totalCompletados', completados);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_listar_origenes_ruta(p_page integer,p_size integer,p_q text,p_desc boolean)
+RETURNS TABLE (resultado jsonb)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    total bigint;
+    fila record;
+    items jsonb := '[]';
+BEGIN
+    IF (p_page >= 0 AND p_size BETWEEN 1 AND 100 AND p_desc IS NOT NULL) IS NOT TRUE THEN RETURN; END IF;
+    SELECT count(*) INTO total FROM public.municipio
+    WHERE p_q IS NULL OR strpos(lower(concat_ws(' ', nombre_municipio, nombre_estado)), lower(p_q)) > 0;
+    FOR fila IN
+        SELECT nombre_estado AS "estadoOrigen", nombre_municipio AS "municipioOrigen"
+        FROM public.municipio
+        WHERE p_q IS NULL OR strpos(lower(concat_ws(' ', nombre_municipio, nombre_estado)), lower(p_q)) > 0
+        ORDER BY CASE WHEN p_desc THEN nombre_municipio END DESC,
+            CASE WHEN NOT p_desc THEN nombre_municipio END, nombre_estado, nombre_municipio
+        LIMIT p_size OFFSET (p_page::bigint * p_size)
+    LOOP
+        items := items || jsonb_build_array(to_jsonb(fila));
+    END LOOP;
+    RETURN QUERY SELECT jsonb_build_object('page', p_page, 'size', p_size,
+        'totalElements', total, 'items', items);
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ch_12_transporte.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE OR REPLACE FUNCTION public.ch_fn_resumen_paradas(p_codigo text)
+RETURNS TABLE ("codigoTerminal" varchar, "nombreDescriptivo" varchar, "modalidadTransporte" varchar,
+    "tarifaBasicaBs" numeric, "nivelAccesibilidad" varchar, "latitud" numeric, "longitud" numeric,
+    "altitudMsnm" numeric, "horaApertura" time, "horaCierre" time, "estadoDisponibilidad" varchar,
+    "frecuenciaPasoMin" numeric, "capacidadMaxEspera" integer, "tieneTecho" boolean,
+    "iluminacionNocturna" boolean, "tieneTaquilla" boolean, "vigilanciaPermanente" boolean,
+    "estacionamientoTransferencia" boolean, "codigoVia" varchar, "disponibleTransbordo" boolean)
+LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
+    SELECT p.codigo_terminal, p.nombre_descriptivo, p.modalidad_transp, p.tarifa_basica_bs,
+        p.nivel_accesibilidad, p.latitud_parada, p.longitud_parada, p.altitud_parada, p.hora_apertura,
+        p.hora_cierre, p.estado_disponib, p.frecuencia_paso_min, p.capacidad_max_espera,
+        p.tiene_techo, p.iluminacion_nocturna, p.tiene_taquilla, p.vigilancia_permanente,
+        p.estacionamiento_transferencia, p.codigo_via, public.ch_fn_parada_disponible_transbordo(p.codigo_terminal)
+    FROM public.parada_transporte p
+    WHERE p_codigo IS NULL OR p.codigo_terminal = p_codigo;
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_detalle_parada(p_codigo text)
+RETURNS TABLE (resultado jsonb)
+LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+    SELECT to_jsonb(p) || jsonb_build_object('tarifaBasicaBs', p."tarifaBasicaBs"::text,
+        'cercanias', coalesce(jsonb_agg(jsonb_build_object(
+            'hito', jsonb_build_object('estado', c.nombre_estado, 'municipio', c.nombre_municipio,
+                'parroquia', c.nombre_parroquia, 'nombreHito', c.nombre_hito),
+            'distanciaMetros', c.distancia_metros
+        ) ORDER BY c.nombre_estado, c.nombre_municipio, c.nombre_parroquia, c.nombre_hito)
+        FILTER (WHERE c.codigo_terminal IS NOT NULL), '[]'::jsonb))
+    FROM public.ch_fn_resumen_paradas(p_codigo) p
+    LEFT JOIN public.parada_cercana_hito c ON c.codigo_terminal = p."codigoTerminal"
+    GROUP BY to_jsonb(p), p."tarifaBasicaBs";
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_listar_paradas(p_page integer, p_size integer, p_q text,
+    p_columna text, p_sentido text, p_modalidad text, p_accesibilidad text,
+    p_equipamiento text, p_disponible boolean)
+RETURNS TABLE (resultado jsonb)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    consulta text := $filtro$
+        FROM public.ch_fn_resumen_paradas(NULL) p
+        WHERE ($1 IS NULL OR strpos(lower(concat_ws(' ', "codigoTerminal","nombreDescriptivo",
+            "modalidadTransporte","nivelAccesibilidad","codigoVia","estadoDisponibilidad")), lower($1)) > 0)
+            AND ($4 IS NULL OR "modalidadTransporte" = $4)
+            AND ($5 IS NULL OR strpos(lower("nivelAccesibilidad"), lower($5)) > 0)
+            AND ($6 IS NULL OR (to_jsonb(p)->>$6)::boolean)
+            AND ($7 IS NULL OR "disponibleTransbordo" = $7)
+    $filtro$;
+    total bigint;
+    fila jsonb;
+    items jsonb := '[]';
+BEGIN
+    IF p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100
+        OR p_columna IS NULL OR p_columna NOT IN ('codigoTerminal','nombreDescriptivo','modalidadTransporte',
+            'tarifaBasicaBs','nivelAccesibilidad','latitud','longitud','altitudMsnm','horaApertura','horaCierre',
+            'estadoDisponibilidad','frecuenciaPasoMin','capacidadMaxEspera','tieneTecho','iluminacionNocturna',
+            'tieneTaquilla','vigilanciaPermanente','estacionamientoTransferencia','codigoVia','disponibleTransbordo')
+        OR p_sentido IS NULL OR p_sentido NOT IN ('asc','desc')
+        OR (p_equipamiento IS NOT NULL AND p_equipamiento NOT IN ('tieneTecho','iluminacionNocturna',
+            'tieneTaquilla','vigilanciaPermanente','estacionamientoTransferencia')) THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Paginación, orden o equipamiento inválido';
+    END IF;
+    EXECUTE 'SELECT count(*) ' || consulta
+        INTO total USING p_q,p_size,p_page,p_modalidad,p_accesibilidad,p_equipamiento,p_disponible;
+    FOR fila IN EXECUTE format(
+        $pagina$SELECT to_jsonb(p) || jsonb_build_object('tarifaBasicaBs', p."tarifaBasicaBs"::text) $pagina$ || consulta ||
+        ' ORDER BY %I %s, "codigoTerminal" LIMIT $2 OFFSET ($3::bigint * $2)',
+        p_columna, p_sentido) USING p_q,p_size,p_page,p_modalidad,p_accesibilidad,p_equipamiento,p_disponible
+    LOOP
+        items := items || jsonb_build_array(fila);
+    END LOOP;
+    RETURN QUERY SELECT jsonb_build_object('page', p_page, 'size', p_size,
+        'totalElements', total, 'items', items);
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ch_20_ra.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE OR REPLACE VIEW public.ch_v_ra_anclajes AS
+SELECT a.nombre_estado AS estado, a.nombre_municipio AS municipio,
+       a.nombre_parroquia AS parroquia, a.nombre_hito AS "nombreHito",
+       a.codigo_recurso_3d AS "codigoRecurso3d",
+       a.latitud_ra AS latitud, a.longitud_ra AS longitud, a.altitud_suelo AS "altitudSueloM",
+       a.azimut, a.inclinacion, a.rotacion, a.radio_activacion_m AS "radioActivacionM",
+       a.escala_visual AS "escalaVisual", a.actualizado_en AS "actualizadoEn",
+       r.nombre AS "nombreRecurso", r.tipo_medio AS "tipoMedio", r.url
+FROM public.punto_anclaje_ra a
+JOIN public.recurso_3d_ra r USING (codigo_recurso_3d);
+
+CREATE OR REPLACE VIEW public.ch_v_ra_hitos AS
+SELECT nombre_estado AS estado, nombre_municipio AS municipio, nombre_parroquia AS parroquia,
+       nombre_hito AS "nombreHito"
+FROM public.hito;
+
+CREATE OR REPLACE VIEW public.ch_v_ra_recursos AS
+SELECT codigo_recurso_3d AS "codigoRecurso3d", nombre AS "nombreRecurso", tipo_medio AS "tipoMedio", url
+FROM public.recurso_3d_ra;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_ra_listar(
+    p_lista text, p_page integer, p_size integer, p_q text, p_campo text, p_sentido text,
+    p_estado text, p_municipio text, p_parroquia text, p_hito text
+) RETURNS jsonb
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+DECLARE
+    v_clave text;
+    v_campos text[];
+    v_busqueda text;
+    v_filtro text := '';
+    v_consulta text;
+    v_total bigint;
+    v_fila jsonb;
+    v_items jsonb := '[]';
+BEGIN
+    CASE p_lista
+        WHEN 'anclajes' THEN
+            v_clave := 'estado, municipio, parroquia, "nombreHito", "codigoRecurso3d"';
+            v_campos := ARRAY['estado','municipio','parroquia','nombreHito','codigoRecurso3d',
+                'nombreRecurso','latitud','longitud','altitudSueloM','azimut','inclinacion',
+                'rotacion','radioActivacionM','escalaVisual','actualizadoEn'];
+            v_busqueda := v_clave || ', "nombreRecurso"';
+            v_filtro := 'AND ($4 IS NULL OR (estado, municipio, parroquia, "nombreHito") = ($4,$5,$6,$7))';
+        WHEN 'hitos' THEN
+            v_clave := 'estado, municipio, parroquia, "nombreHito"';
+            v_campos := ARRAY['estado','municipio','parroquia','nombreHito'];
+            v_busqueda := v_clave;
+        WHEN 'recursos' THEN
+            v_clave := '"codigoRecurso3d"';
+            v_campos := ARRAY['codigoRecurso3d','nombreRecurso','tipoMedio','url'];
+            v_busqueda := v_clave || ', "nombreRecurso"';
+        ELSE RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Listado desconocido';
+    END CASE;
+    IF p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100
+        OR p_campo IS NULL OR NOT (p_campo = ANY(v_campos))
+        OR p_sentido IS NULL OR p_sentido NOT IN ('asc', 'desc')
+        OR num_nonnulls(p_estado, p_municipio, p_parroquia, p_hito) NOT IN (0, 4) THEN
+        RAISE EXCEPTION USING ERRCODE = '22023', MESSAGE = 'Parámetros de listado inválidos';
+    END IF;
+
+    v_consulta := format(
+        $filtro$ FROM public.%I a WHERE strpos(lower(concat_ws(' ', %s)), lower(coalesce($1, ''))) > 0 %s$filtro$,
+        'ch_v_ra_' || p_lista, v_busqueda, v_filtro);
+    EXECUTE 'SELECT count(*)' || v_consulta
+        INTO v_total USING p_q, p_size, p_page::bigint * p_size, p_estado, p_municipio, p_parroquia, p_hito;
+    FOR v_fila IN EXECUTE format('SELECT to_jsonb(a)%s ORDER BY %I %s, %s LIMIT $2 OFFSET $3',
+        v_consulta, p_campo, p_sentido, v_clave)
+        USING p_q, p_size, p_page::bigint * p_size, p_estado, p_municipio, p_parroquia, p_hito
+    LOOP
+        v_items := v_items || jsonb_build_array(v_fila);
+    END LOOP;
+    RETURN jsonb_build_object('items', v_items, 'totalElements', v_total, 'page', p_page, 'size', p_size);
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_ra_detalle(text, text, text, text, text)
+RETURNS SETOF public.ch_v_ra_anclajes
+LANGUAGE sql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+    SELECT * FROM public.ch_v_ra_anclajes
+    WHERE (estado, municipio, parroquia, "nombreHito", "codigoRecurso3d") = ($1,$2,$3,$4,$5);
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ch_21_ra_cercanos.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE OR REPLACE FUNCTION public.ch_fn_buscar_anclajes_cercanos_3d(
+    p_latitud numeric, p_longitud numeric, p_altitud_msnm numeric, p_radio_max_m numeric
+)
+RETURNS TABLE (
+    estado varchar, municipio varchar, parroquia varchar, nombre_hito varchar,
+    codigo_recurso_3d varchar, nombre_recurso varchar, tipo_medio text, url text,
+    latitud numeric, longitud numeric, altitud_suelo_m numeric, altitud_msnm numeric,
+    azimut numeric, inclinacion numeric, rotacion numeric, escala_visual numeric,
+    radio_activacion_m numeric, distancia_3d_m numeric
+)
+LANGUAGE plpgsql STABLE SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+DECLARE
+    m record;
+BEGIN
+    -- La envolvente vertical cubre el rango representable del hito más la altura relativa.
+    IF (p_latitud BETWEEN -90 AND 90 AND p_longitud BETWEEN -180 AND 180
+        AND p_altitud_msnm BETWEEN -1010000 AND 1010000
+        AND p_radio_max_m > 0 AND p_radio_max_m < 'Infinity'::numeric) IS NOT TRUE THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Posición o radio de consulta inválidos';
+    END IF;
+
+    FOR m IN
+        SELECT a.*, h.altitud_msnm + a."altitudSueloM" AS altura_absoluta,
+               public.ga_fn_calcular_distancia_3d_m(
+                   p_latitud, p_longitud, p_altitud_msnm,
+                   a.latitud, a.longitud, h.altitud_msnm + a."altitudSueloM"
+               ) AS distancia
+        FROM public.ch_v_ra_anclajes a
+        JOIN public.hito h
+          ON (h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito)
+           = (a.estado, a.municipio, a.parroquia, a."nombreHito")
+        -- La separación vertical es una cota inferior de la distancia 3D.
+        WHERE round(abs(p_altitud_msnm - (h.altitud_msnm + a."altitudSueloM")), 2)
+             <= least(p_radio_max_m, a."radioActivacionM")
+        ORDER BY distancia, a.estado, a.municipio, a.parroquia, a."nombreHito", a."codigoRecurso3d"
+    LOOP
+        IF m.distancia <= least(p_radio_max_m, m."radioActivacionM") THEN
+            RETURN QUERY SELECT m.estado, m.municipio, m.parroquia, m."nombreHito", m."codigoRecurso3d",
+           m."nombreRecurso", m."tipoMedio", m.url,
+           m.latitud, m.longitud, m."altitudSueloM", m.altura_absoluta,
+           m.azimut, m.inclinacion, m.rotacion, m."escalaVisual", m."radioActivacionM", m.distancia;
+        END IF;
+    END LOOP;
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ch_30_promocionesincidencias.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE OR REPLACE FUNCTION public.ch_fn_bloquear_promociones() RETURNS void
+LANGUAGE sql VOLATILE SET search_path = pg_catalog AS $$
+    UPDATE public.control_integridad_promocion SET turno = NOT turno WHERE id;
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_validar_experiencia(
+    p_titulo text, p_fecha date, p_disponibilidad boolean
+) RETURNS void
+LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+DECLARE
+    exp public.experiencia_promocional%ROWTYPE;
+BEGIN
+    SELECT * INTO exp FROM public.experiencia_promocional
+    WHERE (titulo_experiencia, fecha_activacion) = (p_titulo, p_fecha);
+    IF NOT FOUND THEN RETURN; END IF;
+
+    PERFORM FROM public.experiencia_incluye_hito i
+        WHERE (i.titulo_experiencia, i.fecha_activacion) = (p_titulo, p_fecha);
+    IF NOT FOUND THEN
+        RAISE check_violation USING CONSTRAINT = 'ch_chk_exp_minimo_hitos', MESSAGE = 'Incluye al menos un hito.';
+    END IF;
+
+    PERFORM FROM public.experiencia_incluye_hito i
+    LEFT JOIN public.paso_itinerario p
+        ON (p.nombre_estado_origen, p.nombre_municipio_origen, p.nombre_ruta) =
+           (exp.nombre_estado_origen, exp.nombre_municipio_origen, exp.nombre_ruta)
+        AND (p.nombre_estado_hito, p.nombre_municipio_hito, p.nombre_parroquia_hito, p.nombre_hito) =
+            (i.nombre_estado, i.nombre_municipio, i.nombre_parroquia, i.nombre_hito)
+    WHERE (i.titulo_experiencia, i.fecha_activacion) = (p_titulo, p_fecha)
+        AND p.nro_orden_secuencia IS NULL;
+    IF FOUND THEN
+        RAISE check_violation USING CONSTRAINT = 'ch_chk_exp_hito_itinerario', MESSAGE = 'Los hitos deben pertenecer al itinerario.';
+    END IF;
+
+    IF p_disponibilidad THEN
+        -- Comparte el bloqueo de los hitos con el guardado del itinerario.
+        -- Un cambio concurrente del hito nunca espera por el cerrojo promocional.
+        PERFORM FROM public.experiencia_incluye_hito i
+        JOIN public.hito h USING (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+        WHERE (i.titulo_experiencia, i.fecha_activacion) = (p_titulo, p_fecha)
+        ORDER BY h.nombre_estado,h.nombre_municipio,h.nombre_parroquia,h.nombre_hito
+        FOR SHARE OF h NOWAIT;
+    END IF;
+
+    IF p_disponibilidad THEN
+        PERFORM FROM public.experiencia_incluye_hito i
+        JOIN public.hito h USING (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito)
+        WHERE (i.titulo_experiencia, i.fecha_activacion) = (p_titulo, p_fecha)
+        AND h.estado_operativo <> 'disponible';
+        IF FOUND THEN
+            RAISE check_violation USING CONSTRAINT = 'ch_chk_exp_hito_disponible', MESSAGE = 'Los hitos deben estar disponibles al guardar.';
+        END IF;
+    END IF;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_puede_gestionar_experiencia(
+    p_tipo text, p_id text, p_licencia text, p_rif text, p_rtn text, p_cod text
+) RETURNS boolean
+LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
+    SELECT public.ch_fn_sesion_web_activa(p_tipo::varchar, p_id::varchar, p_licencia::varchar)
+        AND COALESCE(CASE p_tipo
+            WHEN 'COMERCIO_ALIADO' THEN p_id = p_rif
+            WHEN 'GUIA_TURISTICO' THEN (p_id, p_licencia) = (p_rtn, p_cod) AND a.rif_comercio IS NOT NULL
+            ELSE false END, false)
+    FROM (VALUES (1)) origen
+    LEFT JOIN public.autorizacion_guia_promocion a
+        ON (a.rif_comercio, a.nro_rtn, a.cod_licencia) = (p_rif, p_rtn, p_cod);
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_ofertable_experiencia(p_titulo text, p_fecha date, p_fin date)
+RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
+    SELECT (statement_timestamp() AT TIME ZONE 'America/Caracas')::date BETWEEN p_fecha AND p_fin
+        AND count(*) > 0
+    FROM public.experiencia_promocional e
+        WHERE (e.titulo_experiencia,e.fecha_activacion) = (p_titulo,p_fecha)
+          AND public.ch_fn_ruta_operativa(e.nombre_estado_origen,e.nombre_municipio_origen,e.nombre_ruta);
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_json_experiencia(e public.experiencia_promocional, p_gestionable boolean)
+RETURNS jsonb LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
+    SELECT jsonb_build_object(
+        'clave', jsonb_build_object('titulo', e.titulo_experiencia, 'fechaActivacion', e.fecha_activacion),
+        'fechaVencimiento', e.fecha_vencimiento, 'descripcion', e.descripcion_detallada,
+        'precioBase', e.precio_total::text, 'porcentaje', e.porcentaje_descuento::text,
+        'cupo', e.cupo_max_grupo, 'codigo', CASE WHEN p_gestionable THEN e.codigo_promocional END,
+        'rifComercio', e.rif_comercio,
+        'guia', jsonb_build_object('nroRtn', e.nro_rtn_guia, 'codLicencia', e.cod_licencia_guia),
+        'ruta', jsonb_build_object('estadoOrigen', e.nombre_estado_origen,
+            'municipioOrigen', e.nombre_municipio_origen, 'nombreRuta', e.nombre_ruta),
+        'ofertable', public.ch_fn_ofertable_experiencia(e.titulo_experiencia, e.fecha_activacion, e.fecha_vencimiento),
+        'gestionable', p_gestionable
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_detalle_experiencia(p_tipo text, p_id text, p_licencia text, p_titulo text, p_fecha date)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+    SELECT public.ch_fn_json_experiencia(e, acceso.gestionable) || jsonb_build_object('hitos',
+        coalesce(jsonb_agg(jsonb_build_object('estado', i.nombre_estado, 'municipio', i.nombre_municipio,
+            'parroquia', i.nombre_parroquia, 'nombreHito', i.nombre_hito)
+            ORDER BY i.nombre_estado, i.nombre_municipio, i.nombre_parroquia, i.nombre_hito)
+            FILTER (WHERE i.nombre_hito IS NOT NULL), '[]'::jsonb))
+    FROM public.experiencia_promocional e
+    CROSS JOIN LATERAL public.ch_fn_puede_gestionar_experiencia(
+        p_tipo, p_id, p_licencia, e.rif_comercio, e.nro_rtn_guia, e.cod_licencia_guia) acceso(gestionable)
+    LEFT JOIN public.experiencia_incluye_hito i USING (titulo_experiencia, fecha_activacion)
+    WHERE (e.titulo_experiencia, e.fecha_activacion) = (p_titulo, p_fecha)
+    AND (acceso.gestionable OR public.ch_fn_ofertable_experiencia(e.titulo_experiencia, e.fecha_activacion, e.fecha_vencimiento))
+    GROUP BY e.titulo_experiencia, e.fecha_activacion, acceso.gestionable;
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_listar_experiencias(
+    p_tipo text, p_id text, p_licencia text, p_page integer, p_size integer, p_q text,
+    p_sort text, p_desc boolean, p_mias boolean
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    columna text := CASE p_sort
+        WHEN 'titulo' THEN 'titulo_experiencia'
+        WHEN 'fechaActivacion' THEN 'fecha_activacion'
+        WHEN 'fechaVencimiento' THEN 'fecha_vencimiento'
+        WHEN 'precioBase' THEN 'precio_total'
+        WHEN 'porcentaje' THEN 'porcentaje_descuento'
+        WHEN 'cupo' THEN 'cupo_max_grupo'
+        WHEN 'ruta' THEN 'nombre_ruta'
+    END;
+    consulta text := $filtro$
+        FROM public.experiencia_promocional e
+        CROSS JOIN LATERAL public.ch_fn_puede_gestionar_experiencia(
+            $1, $2, $3, e.rif_comercio, e.nro_rtn_guia, e.cod_licencia_guia) acceso(gestionable)
+        WHERE (acceso.gestionable OR (NOT $7 AND public.ch_fn_ofertable_experiencia(
+            e.titulo_experiencia, e.fecha_activacion, e.fecha_vencimiento)))
+        AND strpos(lower(concat_ws(' ', e.titulo_experiencia, e.descripcion_detallada, e.nombre_ruta)),
+            lower(coalesce($6, ''))) > 0
+    $filtro$;
+    total bigint;
+    fila jsonb;
+    items jsonb := '[]';
+BEGIN
+    IF columna IS NULL OR p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100 THEN
+        RAISE invalid_parameter_value USING MESSAGE = 'Paginación u orden inválidos.';
+    END IF;
+    EXECUTE 'SELECT count(*) ' || consulta INTO total
+        USING p_tipo, p_id, p_licencia, p_page, p_size, p_q, p_mias;
+    FOR fila IN EXECUTE format('SELECT public.ch_fn_json_experiencia(e, acceso.gestionable) ' ||
+        consulta || ' ORDER BY %I %s, titulo_experiencia, fecha_activacion LIMIT $5 OFFSET ($4::bigint * $5)',
+        columna, CASE WHEN p_desc THEN 'DESC' ELSE 'ASC' END)
+        USING p_tipo, p_id, p_licencia, p_page, p_size, p_q, p_mias
+    LOOP
+        items := items || jsonb_build_array(fila);
+    END LOOP;
+    RETURN jsonb_build_object('page', p_page, 'size', p_size, 'totalElements', total, 'items', items);
+END $$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ch_31_cotizacion_promocional.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE OR REPLACE FUNCTION public.ch_fn_normalizar_codigo_promocional(p_codigo text)
+RETURNS text LANGUAGE sql IMMUTABLE STRICT SET search_path = pg_catalog AS $$
+    SELECT upper(public.ch_fn_recortar_clave(p_codigo));
+$$;
+
+-- La cotización es una lectura de la disponibilidad actual.
+-- La futura reserva debe revalidar también los cambios de operación del itinerario.
+CREATE OR REPLACE FUNCTION public.ch_fn_cotizar_experiencia(
+    p_titulo text, p_activacion date, p_beneficiarios integer,
+    p_programada date, p_codigo text DEFAULT NULL
+) RETURNS TABLE (
+    titulo_experiencia text, fecha_activacion date, fecha_programada date, beneficiarios integer,
+    precio_base numeric, porcentaje_aplicado numeric, descuento numeric, total numeric
+)
+LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    exp public.experiencia_promocional%ROWTYPE;
+    hoy date := (statement_timestamp() AT TIME ZONE 'America/Caracas')::date;
+    codigo text := public.ch_fn_normalizar_codigo_promocional(p_codigo);
+    porcentaje numeric := 0.00;
+    importe numeric;
+BEGIN
+    SELECT e.* INTO exp FROM public.experiencia_promocional e
+    WHERE (e.titulo_experiencia, e.fecha_activacion) = (p_titulo, p_activacion);
+
+    IF NOT FOUND THEN
+        RAISE SQLSTATE 'RV025' USING MESSAGE = 'La experiencia no existe.';
+    END IF;
+    IF hoy NOT BETWEEN exp.fecha_activacion AND exp.fecha_vencimiento
+        OR p_programada IS NULL OR NOT isfinite(p_programada)
+        OR p_programada NOT BETWEEN hoy AND exp.fecha_vencimiento THEN
+        RAISE SQLSTATE 'RV027' USING MESSAGE = 'La fecha programada o la operación quedan fuera de vigencia.';
+    END IF;
+    IF NOT public.ch_fn_ofertable_experiencia(p_titulo, p_activacion, exp.fecha_vencimiento) THEN
+        RAISE SQLSTATE 'RV028' USING MESSAGE = 'La experiencia no está disponible.';
+    END IF;
+    IF p_beneficiarios IS NULL OR p_beneficiarios NOT BETWEEN 1 AND exp.cupo_max_grupo THEN
+        RAISE SQLSTATE 'RV029' USING MESSAGE = 'La cantidad de beneficiarios queda fuera del cupo.';
+    END IF;
+    IF p_codigo IS NOT NULL AND (NOT public.ch_fn_clave_visible(codigo) OR codigo IS DISTINCT FROM exp.codigo_promocional) THEN
+        RAISE SQLSTATE 'RV030' USING MESSAGE = 'El código no corresponde a la experiencia.';
+    END IF;
+
+    IF exp.codigo_promocional IS NULL OR codigo IS NOT NULL THEN
+        porcentaje := exp.porcentaje_descuento;
+    END IF;
+    importe := round(exp.precio_total * (1 - porcentaje / 100), 2);
+    RETURN QUERY SELECT p_titulo, p_activacion, p_programada, p_beneficiarios,
+        exp.precio_total, porcentaje, exp.precio_total - importe, importe;
+END $$;
+
+-- Catálogo auxiliar de rutas fijas, guía adscrito e hitos utilizables.
+CREATE OR REPLACE FUNCTION public.ch_fn_opciones_experiencia(
+    p_tipo text, p_id text, p_licencia text,
+    p_estado text, p_municipio text, p_ruta text,
+    p_q text, p_page integer, p_size integer, p_desc boolean
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    desplazamiento bigint := coalesce(p_page::bigint * p_size, 0);
+    respuesta jsonb;
+BEGIN
+    IF p_size < 0 THEN RAISE SQLSTATE '2201W' USING MESSAGE = 'LIMIT no puede ser negativo'; END IF;
+    IF desplazamiento < 0 THEN RAISE SQLSTATE '2201X' USING MESSAGE = 'OFFSET no puede ser negativo'; END IF;
+
+    WITH opciones AS (
+        SELECT concat_ws(' · ', a.nombre_ruta, a.nombre_municipio_origen, a.nombre_estado_origen,
+            a.nro_rtn, a.cod_licencia) AS etiqueta,
+            jsonb_build_object('ruta', jsonb_build_object('estadoOrigen', a.nombre_estado_origen,
+                'municipioOrigen', a.nombre_municipio_origen, 'nombreRuta', a.nombre_ruta),
+                'guia', jsonb_build_object('nroRtn', a.nro_rtn, 'codLicencia', a.cod_licencia)) AS claves
+        FROM public.acompana_ruta a
+        JOIN public.ruta_fija f USING (nombre_estado_origen, nombre_municipio_origen, nombre_ruta)
+        WHERE p_ruta IS NULL
+        AND public.ch_fn_ruta_operativa(a.nombre_estado_origen,a.nombre_municipio_origen,a.nombre_ruta)
+        AND (p_tipo = 'COMERCIO_ALIADO'
+            OR (p_tipo = 'GUIA_TURISTICO' AND (a.nro_rtn, a.cod_licencia) = (p_id, p_licencia)))
+        UNION ALL
+        SELECT DISTINCT concat_ws(' · ', h.nombre_hito, h.nombre_parroquia, h.nombre_municipio, h.nombre_estado),
+            jsonb_build_object('hito', jsonb_build_object('estado', h.nombre_estado,
+                'municipio', h.nombre_municipio, 'parroquia', h.nombre_parroquia, 'nombreHito', h.nombre_hito))
+        FROM public.paso_itinerario p
+        JOIN public.ruta_fija f USING (nombre_estado_origen, nombre_municipio_origen, nombre_ruta)
+        JOIN public.hito h ON (h.nombre_estado, h.nombre_municipio, h.nombre_parroquia, h.nombre_hito) =
+            (p.nombre_estado_hito, p.nombre_municipio_hito, p.nombre_parroquia_hito, p.nombre_hito)
+        LEFT JOIN public.acompana_ruta a
+          ON (a.nombre_estado_origen, a.nombre_municipio_origen, a.nombre_ruta) =
+             (p.nombre_estado_origen, p.nombre_municipio_origen, p.nombre_ruta)
+          AND (a.nro_rtn, a.cod_licencia) = (p_id, p_licencia)
+        WHERE (p.nombre_estado_origen, p.nombre_municipio_origen, p.nombre_ruta) = (p_estado, p_municipio, p_ruta)
+        AND public.ch_fn_ruta_operativa(p_estado,p_municipio,p_ruta)
+        AND (p_tipo = 'COMERCIO_ALIADO' OR (p_tipo = 'GUIA_TURISTICO' AND a.nro_rtn IS NOT NULL))
+    ), filtradas AS (
+        SELECT o.*, row_number() OVER (ORDER BY CASE WHEN p_desc THEN etiqueta END DESC,
+            etiqueta, claves) AS posicion
+        FROM opciones o WHERE strpos(lower(o.etiqueta), lower(coalesce(p_q, ''))) > 0
+        AND public.ch_fn_sesion_web_activa(p_tipo::varchar, p_id::varchar, p_licencia::varchar)
+    )
+    SELECT jsonb_build_object('page', p_page, 'size', p_size, 'totalElements', count(*),
+        'items', coalesce(jsonb_agg(jsonb_build_object('etiqueta', etiqueta) || claves ORDER BY posicion)
+            FILTER (WHERE posicion > desplazamiento
+                AND (p_size IS NULL OR posicion <= desplazamiento + p_size)), '[]'::jsonb))
+    INTO respuesta FROM filtradas;
+    RETURN respuesta;
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/03_functions/ch_32_incidencias.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE OR REPLACE FUNCTION public.ch_fn_actor_incidencia_activo(p_tipo text, p_id text, p_licencia text)
+RETURNS boolean LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
+    SELECT COALESCE(p_tipo IN ('VISITANTE', 'GUIA_TURISTICO')
+        AND public.ch_fn_sesion_web_activa(p_tipo::varchar, p_id::varchar, p_licencia::varchar), false);
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_json_incidencia(r public.reporte_incidencia)
+RETURNS jsonb LANGUAGE sql STABLE SET search_path = pg_catalog AS $$
+    SELECT jsonb_build_object(
+        'nroReporte', r.nro_reporte, 'descripcion', r.narrativa_evento,
+        'deteccion', to_char((r.fecha_hora_deteccion AT TIME ZONE 'America/Caracas') AT TIME ZONE 'UTC',
+            'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+        'resolucionEstimada', to_char((r.fecha_est_resolucion AT TIME ZONE 'America/Caracas') AT TIME ZONE 'UTC',
+            'YYYY-MM-DD"T"HH24:MI:SS.US"Z"'),
+        'severidad', r.nivel_severidad, 'estado', r.estado_reporte, 'codigoVia', r.codigo_via_afectada,
+        'hito', CASE WHEN r.nombre_hito_afectado IS NOT NULL THEN jsonb_build_object(
+            'estado', r.nombre_estado_hito, 'municipio', r.nombre_municipio_hito,
+            'parroquia', r.nombre_parroquia_hito, 'nombreHito', r.nombre_hito_afectado) END
+    );
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_detalle_incidencia_propia(p_tipo text, p_id text, p_licencia text, p_folio integer)
+RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+    SELECT public.ch_fn_json_incidencia(r) FROM public.reporte_incidencia r
+    WHERE r.nro_reporte = p_folio AND public.ch_fn_actor_incidencia_activo(p_tipo, p_id, p_licencia)
+    AND ((p_tipo = 'VISITANTE' AND r.cedula_pasaporte_reporta = p_id)
+        OR (p_tipo = 'GUIA_TURISTICO' AND (r.nro_rtn_reporta, r.cod_licencia_reporta) = (p_id, p_licencia)));
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_listar_incidencias_propias(
+    p_tipo text, p_id text, p_licencia text, p_page integer, p_size integer, p_q text, p_sort text, p_desc boolean
+) RETURNS jsonb LANGUAGE plpgsql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    columna text := CASE p_sort WHEN 'nroReporte' THEN 'nro_reporte'
+        WHEN 'deteccion' THEN 'fecha_hora_deteccion' WHEN 'resolucionEstimada' THEN 'fecha_est_resolucion'
+        WHEN 'descripcion' THEN 'narrativa_evento' WHEN 'severidad' THEN 'orden_severidad'
+        WHEN 'estado' THEN 'estado_reporte' WHEN 'ubicacion' THEN 'ubicacion' END;
+    ubicacion text := $exp$concat_ws(' · ', r.codigo_via_afectada, r.nombre_hito_afectado,
+        r.nombre_parroquia_hito, r.nombre_municipio_hito, r.nombre_estado_hito)$exp$;
+    consulta text;
+    total bigint;
+    fila jsonb;
+    items jsonb := '[]';
+BEGIN
+    IF columna IS NULL OR p_page IS NULL OR p_page < 0 OR p_size IS NULL OR p_size NOT BETWEEN 1 AND 100 THEN
+        RAISE invalid_parameter_value USING MESSAGE = 'Paginación u orden inválidos.';
+    END IF;
+    consulta := format($filtro$
+        FROM public.reporte_incidencia r
+        WHERE public.ch_fn_actor_incidencia_activo($1, $2, $3)
+            AND (($1 = 'VISITANTE' AND r.cedula_pasaporte_reporta = $2)
+                OR ($1 = 'GUIA_TURISTICO' AND (r.nro_rtn_reporta, r.cod_licencia_reporta) = ($2, $3)))
+            AND strpos(lower(concat_ws(' ', nro_reporte, narrativa_evento, nivel_severidad, estado_reporte,
+                CASE WHEN estado_reporte = 'preliminar' THEN 'Por verificar' END, %s)),
+                lower(coalesce($6, ''))) > 0
+    $filtro$, ubicacion);
+    columna := CASE columna
+        WHEN 'ubicacion' THEN ubicacion
+        WHEN 'orden_severidad' THEN 'CASE nivel_severidad WHEN ''bajo'' THEN 1 WHEN ''medio'' THEN 2 ELSE 3 END'
+        ELSE quote_ident(columna) END;
+    EXECUTE 'SELECT count(*) ' || consulta INTO total USING p_tipo, p_id, p_licencia, p_page, p_size, p_q;
+    FOR fila IN EXECUTE format('SELECT public.ch_fn_json_incidencia(r) ' || consulta ||
+        ' ORDER BY %s %s, nro_reporte LIMIT $5 OFFSET ($4::bigint * $5)',
+        columna, CASE WHEN p_desc THEN 'DESC' ELSE 'ASC' END)
+        USING p_tipo, p_id, p_licencia, p_page, p_size, p_q
+    LOOP
+        items := items || jsonb_build_array(fila);
+    END LOOP;
+    RETURN jsonb_build_object('page', p_page, 'size', p_size, 'totalElements', total, 'items', items);
+END $$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_ubicaciones_incidencia(
+    p_tipo text, p_id text, p_licencia text, p_ubicacion text, p_page integer, p_size integer, p_q text, p_desc boolean
+) RETURNS jsonb LANGUAGE sql STABLE SECURITY DEFINER SET search_path = pg_catalog AS $$
+    WITH ubicaciones AS (
+        SELECT concat_ws(' · ', v.nombre_via, v.codigo_via) AS etiqueta,
+            jsonb_build_object('codigoVia', v.codigo_via) AS clave
+        FROM public.via v WHERE p_ubicacion = 'via'
+        UNION ALL
+        SELECT concat_ws(' · ', h.nombre_hito, h.nombre_parroquia, h.nombre_municipio, h.nombre_estado),
+            jsonb_build_object('hito', jsonb_build_object('estado', h.nombre_estado, 'municipio', h.nombre_municipio,
+                'parroquia', h.nombre_parroquia, 'nombreHito', h.nombre_hito))
+        FROM public.hito h WHERE p_ubicacion = 'hito'
+    ), filtradas AS (
+        SELECT u.*, row_number() OVER (ORDER BY CASE WHEN p_desc THEN etiqueta END DESC, etiqueta, clave) AS posicion
+        FROM ubicaciones u WHERE public.ch_fn_actor_incidencia_activo(p_tipo, p_id, p_licencia)
+            AND strpos(lower(etiqueta), lower(coalesce(p_q, ''))) > 0
+    )
+    SELECT jsonb_build_object('page', p_page, 'size', p_size, 'totalElements', count(*),
+        'items', coalesce(jsonb_agg(jsonb_build_object('etiqueta', etiqueta) || clave ORDER BY posicion)
+            FILTER (WHERE posicion > greatest(p_page, 0)::bigint * least(greatest(p_size, 1), 100)
+                AND posicion <= (greatest(p_page, 0)::bigint + 1) * least(greatest(p_size, 1), 100)), '[]'::jsonb))
+    FROM filtradas;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/04_triggers/ga_01_trg_normalizar_y_hash_usuarios.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/04_triggers/ga_01_trg_normalizar_y_hash_usuarios.sql
@@ -1785,6 +3298,9 @@ CREATE TRIGGER ga_trg_administrador_preparar
     FOR EACH ROW
     EXECUTE FUNCTION ga_trg_fn_preparar_registro_usuario();
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/04_triggers/ga_02_trg_disyuncion_usuarios_rm12.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/04_triggers/ga_02_trg_disyuncion_usuarios_rm12.sql
@@ -1883,6 +3399,9 @@ CREATE TRIGGER ga_trg_rm12_disyuncion_administrador
     FOR EACH ROW
     EXECUTE FUNCTION ga_trg_fn_validar_disyuncion_usuarios();
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/04_triggers/ga_03_trg_completitud_territorial_rm01_rm02.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/04_triggers/ga_03_trg_completitud_territorial_rm01_rm02.sql
@@ -1974,6 +3493,9 @@ CREATE CONSTRAINT TRIGGER ga_trg_rm02_parroquia_minima
     FOR EACH ROW
     EXECUTE FUNCTION ga_trg_fn_validar_rm02_municipio_parroquia();
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/04_triggers/ga_04_trg_guia_acompana_ruta_rm13.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/04_triggers/ga_04_trg_guia_acompana_ruta_rm13.sql
@@ -2027,6 +3549,9 @@ CREATE CONSTRAINT TRIGGER ga_trg_rm13_acompana_ruta_minimo
     FOR EACH ROW
     EXECUTE FUNCTION ga_trg_fn_validar_rm13_guia_ruta();
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/04_triggers/ga_05_trg_coherencia_hito_acceso_estado.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/04_triggers/ga_05_trg_coherencia_hito_acceso_estado.sql
@@ -2164,6 +3689,485 @@ CREATE CONSTRAINT TRIGGER ga_trg_horario_hito_coherencia
     FOR EACH ROW
     EXECUTE FUNCTION ga_trg_fn_validar_hito_horario_y_categoria();
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/04_triggers/ch_09_claves_textuales.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE OR REPLACE FUNCTION public.ch_fn_trg_recortar_nombre()
+RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+BEGIN
+    IF TG_TABLE_NAME = 'ruta_turistica' THEN
+        NEW.nombre_ruta := public.ch_fn_recortar_clave(NEW.nombre_ruta);
+    ELSE
+        NEW.titulo_experiencia := public.ch_fn_recortar_clave(NEW.titulo_experiencia);
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER ch_trg_recortar_nombre_ruta
+BEFORE INSERT OR UPDATE OF nombre_ruta ON public.ruta_turistica
+FOR EACH ROW EXECUTE FUNCTION public.ch_fn_trg_recortar_nombre();
+CREATE OR REPLACE TRIGGER ch_trg_recortar_titulo_experiencia
+BEFORE INSERT OR UPDATE OF titulo_experiencia ON public.experiencia_promocional
+FOR EACH ROW EXECUTE FUNCTION public.ch_fn_trg_recortar_nombre();
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/04_triggers/ch_10_rutas.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE FUNCTION public.ch_fn_normalizar_via()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog
+AS $$
+BEGIN
+    NEW.nombre_via := btrim(NEW.nombre_via);
+    NEW.condicion_terreno := btrim(NEW.condicion_terreno);
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER ch_trg_normalizar_via
+BEFORE INSERT OR UPDATE ON public.via
+FOR EACH ROW EXECUTE FUNCTION public.ch_fn_normalizar_via();
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/04_triggers/ch_11_itinerarios.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+-- Escribir una nueva versión del padre antes de cambiar cualquiera de sus hijos.
+-- En READ COMMITTED los cambios se serializan; en REPEATABLE READ, un escritor
+-- con una versión anterior recibe 40001. El orden de claves cubre traslados.
+CREATE FUNCTION public.ch_fn_serializar_hijo_ruta()
+RETURNS trigger LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+DECLARE k record;
+BEGIN
+    FOR k IN
+        SELECT DISTINCT *
+        FROM (VALUES
+            (OLD.nombre_estado_origen,OLD.nombre_municipio_origen,OLD.nombre_ruta),
+            (NEW.nombre_estado_origen,NEW.nombre_municipio_origen,NEW.nombre_ruta)
+        ) AS claves(estado,municipio,nombre)
+        WHERE estado IS NOT NULL
+        ORDER BY estado,municipio,nombre
+    LOOP
+        UPDATE public.ruta_turistica SET duracion_estimada = duracion_estimada
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (k.estado,k.municipio,k.nombre);
+    END LOOP;
+    IF TG_OP = 'DELETE' THEN RETURN OLD; END IF;
+    RETURN NEW;
+END;
+$$;
+
+CREATE FUNCTION public.ch_fn_controlar_agregado_ruta()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE v_paso public.paso_itinerario;
+        v_modo text;
+BEGIN
+    IF TG_OP <> 'INSERT' THEN
+        PERFORM public.ch_fn_validar_estructura_ruta(OLD.nombre_estado_origen,OLD.nombre_municipio_origen,OLD.nombre_ruta);
+    END IF;
+    IF TG_OP = 'DELETE' THEN RETURN NULL; END IF;
+
+    PERFORM public.ch_fn_validar_estructura_ruta(NEW.nombre_estado_origen,NEW.nombre_municipio_origen,NEW.nombre_ruta);
+    IF TG_TABLE_NAME = 'paso_itinerario' THEN
+        SELECT p.* INTO v_paso FROM public.paso_itinerario p WHERE
+            (p.nombre_estado_origen,p.nombre_municipio_origen,p.nombre_ruta,p.nro_orden_secuencia) =
+            (NEW.nombre_estado_origen,NEW.nombre_municipio_origen,NEW.nombre_ruta,NEW.nro_orden_secuencia);
+        IF FOUND THEN
+            SELECT pref_transporte INTO v_modo FROM public.ruta_dinamica WHERE
+                (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) =
+                (v_paso.nombre_estado_origen,v_paso.nombre_municipio_origen,v_paso.nombre_ruta);
+            PERFORM public.ch_fn_validar_paso_ruta(v_paso,v_modo);
+        END IF;
+    ELSIF TG_TABLE_NAME = 'ruta_dinamica' THEN
+        SELECT pref_transporte INTO v_modo FROM public.ruta_dinamica WHERE
+            (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) =
+            (NEW.nombre_estado_origen,NEW.nombre_municipio_origen,NEW.nombre_ruta);
+        IF FOUND THEN
+            FOR v_paso IN SELECT p.* FROM public.paso_itinerario p WHERE
+                (p.nombre_estado_origen,p.nombre_municipio_origen,p.nombre_ruta) =
+                (NEW.nombre_estado_origen,NEW.nombre_municipio_origen,NEW.nombre_ruta)
+                ORDER BY p.nro_orden_secuencia
+            LOOP
+                PERFORM public.ch_fn_validar_paso_ruta(v_paso,v_modo);
+            END LOOP;
+        END IF;
+    END IF;
+    RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER ch_trg_serializar_paso_ruta BEFORE INSERT OR UPDATE OR DELETE ON public.paso_itinerario
+FOR EACH ROW EXECUTE FUNCTION public.ch_fn_serializar_hijo_ruta();
+CREATE TRIGGER ch_trg_serializar_subtipo_fijo BEFORE INSERT OR UPDATE OR DELETE ON public.ruta_fija
+FOR EACH ROW EXECUTE FUNCTION public.ch_fn_serializar_hijo_ruta();
+CREATE TRIGGER ch_trg_serializar_subtipo_dinamico BEFORE INSERT OR UPDATE OR DELETE ON public.ruta_dinamica
+FOR EACH ROW EXECUTE FUNCTION public.ch_fn_serializar_hijo_ruta();
+
+CREATE CONSTRAINT TRIGGER ch_trg_control_ruta AFTER INSERT OR UPDATE OF
+    nombre_estado_origen,nombre_municipio_origen,nombre_ruta OR DELETE ON public.ruta_turistica
+DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.ch_fn_controlar_agregado_ruta();
+CREATE CONSTRAINT TRIGGER ch_trg_control_ruta_fija AFTER INSERT OR UPDATE OR DELETE ON public.ruta_fija
+DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.ch_fn_controlar_agregado_ruta();
+CREATE CONSTRAINT TRIGGER ch_trg_control_ruta_dinamica AFTER INSERT OR UPDATE OR DELETE ON public.ruta_dinamica
+DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.ch_fn_controlar_agregado_ruta();
+CREATE CONSTRAINT TRIGGER ch_trg_control_paso_itinerario AFTER INSERT OR UPDATE OR DELETE ON public.paso_itinerario
+DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION public.ch_fn_controlar_agregado_ruta();
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/04_triggers/ch_12_transporte.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE OR REPLACE FUNCTION public.ch_fn_controlar_parada_activa()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE v_estado text;
+BEGIN
+    IF NEW.estado_disponib <> 'activa' THEN RETURN NEW; END IF;
+    -- El DML directo de UPDATE ya puede tener la parada bloqueada. NOWAIT
+    -- evita invertir el orden mientras otra transacción cierra su vía.
+    SELECT estado_via INTO v_estado FROM public.via
+    WHERE codigo_via = NEW.codigo_via FOR NO KEY UPDATE NOWAIT;
+    IF NOT FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = '23503', CONSTRAINT = 'fk_parada_transporte_via',
+            MESSAGE = 'VIA_INEXISTENTE';
+    END IF;
+    IF v_estado <> 'habilitada' THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', CONSTRAINT = 'ch_chk_parada_via_habilitada',
+            MESSAGE = 'VIA_CERRADA';
+    END IF;
+    -- Una nueva versión de la vía también protege a un cierre que opere con
+    -- una instantánea REPEATABLE READ anterior al alta o reactivación.
+    UPDATE public.via SET estado_via = estado_via WHERE codigo_via = NEW.codigo_via;
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_desactivar_paradas_por_cierre()
+RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+    UPDATE public.parada_transporte SET estado_disponib = 'fuera de servicio'
+    WHERE codigo_via = OLD.codigo_via AND estado_disponib = 'activa';
+    RETURN NEW;
+END;
+$$;
+
+CREATE OR REPLACE TRIGGER ch_trg_controlar_parada_activa
+BEFORE INSERT OR UPDATE ON public.parada_transporte
+FOR EACH ROW EXECUTE FUNCTION public.ch_fn_controlar_parada_activa();
+
+CREATE OR REPLACE TRIGGER ch_trg_desactivar_paradas_por_cierre
+BEFORE UPDATE OF estado_via ON public.via FOR EACH ROW
+WHEN (OLD.estado_via IS DISTINCT FROM NEW.estado_via AND NEW.estado_via = 'cierre total por mantenimiento')
+EXECUTE FUNCTION public.ch_fn_desactivar_paradas_por_cierre();
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/04_triggers/ch_20_ra.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE FUNCTION public.ch_fn_ra_registrar_cambio()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, pg_temp
+AS $$
+BEGIN
+    -- Conserva la fecha en escrituras sin cambios y protege la fecha en DML directo.
+    IF TG_OP = 'UPDATE' THEN
+        IF (to_jsonb(OLD) - 'actualizado_en') = (to_jsonb(NEW) - 'actualizado_en') THEN
+            NEW.actualizado_en := OLD.actualizado_en;
+            RETURN NEW;
+        END IF;
+    END IF;
+    NEW.actualizado_en := statement_timestamp();
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER ch_trg_ra_registrar_cambio
+    BEFORE INSERT OR UPDATE ON public.punto_anclaje_ra
+    FOR EACH ROW EXECUTE FUNCTION public.ch_fn_ra_registrar_cambio();
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/04_triggers/ch_30_promocionesincidencias.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE OR REPLACE FUNCTION public.ch_fn_trg_bloquear_promociones() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    ruta record;
+BEGIN
+    IF TG_LEVEL = 'STATEMENT' THEN
+        PERFORM public.ch_fn_bloquear_promociones();
+        RETURN NULL;
+    END IF;
+
+    -- Antes de las FK: un cambio de clave de la ruta puede estar en cascada
+    -- y esperar el control promocional. El bloqueo por ruta no debe esperar.
+    FOR ruta IN
+        SELECT DISTINCT * FROM (VALUES
+            (OLD.nombre_estado_origen,OLD.nombre_municipio_origen,OLD.nombre_ruta),
+            (NEW.nombre_estado_origen,NEW.nombre_municipio_origen,NEW.nombre_ruta)
+        ) AS claves(estado,municipio,nombre)
+        WHERE estado IS NOT NULL
+        ORDER BY 1,2,3
+    LOOP
+        PERFORM public.ch_fn_bloquear_ruta_promocional(ruta.estado,ruta.municipio,ruta.nombre);
+    END LOOP;
+    RETURN NEW;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_trg_normalizar_promocion() RETURNS trigger
+LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+BEGIN
+    NEW.codigo_promocional := upper(btrim(NEW.codigo_promocional));
+    RETURN NEW;
+END $$;
+
+CREATE OR REPLACE FUNCTION public.ch_fn_trg_validar_promocion() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE
+    exp record;
+    ruta record;
+    titulo_anterior text;
+    fecha_anterior date;
+    titulo_nuevo text;
+    fecha_nueva date;
+BEGIN
+    IF TG_TABLE_NAME = 'paso_itinerario' THEN
+        -- La pérdida de pertenencia solo puede afectar la ruta del paso anterior.
+        FOR exp IN SELECT e.titulo_experiencia, e.fecha_activacion FROM public.experiencia_promocional e
+            WHERE (e.nombre_estado_origen, e.nombre_municipio_origen, e.nombre_ruta) =
+                  (OLD.nombre_estado_origen, OLD.nombre_municipio_origen, OLD.nombre_ruta)
+        LOOP
+            PERFORM public.ch_fn_validar_experiencia(exp.titulo_experiencia, exp.fecha_activacion, false);
+        END LOOP;
+        RETURN NULL;
+    END IF;
+
+    IF TG_OP <> 'INSERT' THEN
+        titulo_anterior := OLD.titulo_experiencia;
+        fecha_anterior := OLD.fecha_activacion;
+    END IF;
+    IF TG_OP <> 'DELETE' THEN
+        titulo_nuevo := NEW.titulo_experiencia;
+        fecha_nueva := NEW.fecha_activacion;
+    END IF;
+
+    -- El paso ya toma la fila de su ruta. Solo la escritura promocional
+    -- necesita coordinar su validación con esa misma fila.
+    IF TG_TABLE_NAME = 'experiencia_incluye_hito' THEN
+        FOR ruta IN
+            SELECT DISTINCT e.nombre_estado_origen,e.nombre_municipio_origen,e.nombre_ruta
+            FROM public.experiencia_promocional e
+            WHERE (e.titulo_experiencia,e.fecha_activacion) IN
+                ((titulo_anterior,fecha_anterior),(titulo_nuevo,fecha_nueva))
+            ORDER BY 1,2,3
+        LOOP
+            PERFORM public.ch_fn_bloquear_ruta_promocional(
+                ruta.nombre_estado_origen,ruta.nombre_municipio_origen,ruta.nombre_ruta);
+        END LOOP;
+    END IF;
+
+    IF TG_OP <> 'INSERT' THEN
+        PERFORM public.ch_fn_validar_experiencia(titulo_anterior, fecha_anterior, false);
+    END IF;
+    IF TG_OP <> 'DELETE' THEN
+        PERFORM public.ch_fn_validar_experiencia(titulo_nuevo, fecha_nueva, true);
+    END IF;
+    RETURN NULL;
+END $$;
+
+CREATE TRIGGER ch_trg_exp_normalizar BEFORE INSERT OR UPDATE OF codigo_promocional
+ON public.experiencia_promocional FOR EACH ROW EXECUTE FUNCTION public.ch_fn_trg_normalizar_promocion();
+
+CREATE TRIGGER ch_trg_exp_bloquear BEFORE INSERT OR UPDATE OR DELETE ON public.experiencia_promocional
+FOR EACH STATEMENT EXECUTE FUNCTION public.ch_fn_trg_bloquear_promociones();
+CREATE TRIGGER ch_trg_exp_guardar_ruta BEFORE INSERT OR UPDATE ON public.experiencia_promocional
+FOR EACH ROW EXECUTE FUNCTION public.ch_fn_trg_bloquear_promociones();
+CREATE TRIGGER ch_trg_exp_hito_bloquear BEFORE INSERT OR UPDATE OR DELETE ON public.experiencia_incluye_hito
+FOR EACH STATEMENT EXECUTE FUNCTION public.ch_fn_trg_bloquear_promociones();
+CREATE TRIGGER ch_trg_exp_delegacion_bloquear BEFORE INSERT OR UPDATE OR DELETE ON public.autorizacion_guia_promocion
+FOR EACH STATEMENT EXECUTE FUNCTION public.ch_fn_trg_bloquear_promociones();
+
+CREATE CONSTRAINT TRIGGER ch_trg_exp_integridad
+AFTER INSERT OR UPDATE OR DELETE ON public.experiencia_promocional DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION public.ch_fn_trg_validar_promocion();
+
+CREATE CONSTRAINT TRIGGER ch_trg_exp_hito_integridad
+AFTER INSERT OR UPDATE OR DELETE ON public.experiencia_incluye_hito DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION public.ch_fn_trg_validar_promocion();
+
+CREATE CONSTRAINT TRIGGER ch_trg_exp_paso_integridad
+AFTER UPDATE OR DELETE ON public.paso_itinerario DEFERRABLE INITIALLY DEFERRED
+FOR EACH ROW EXECUTE FUNCTION public.ch_fn_trg_validar_promocion();
+
+-- Verificar pertenencia y participación de filas preexistentes. Los cierres previos se conservan.
+DO $$
+DECLARE exp record;
+BEGIN
+    FOR exp IN SELECT titulo_experiencia, fecha_activacion FROM public.experiencia_promocional LOOP
+        PERFORM public.ch_fn_validar_experiencia(exp.titulo_experiencia, exp.fecha_activacion, false);
+    END LOOP;
+END $$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/04_triggers/ch_31_cotizacion_promocional.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE OR REPLACE FUNCTION public.ch_fn_trg_normalizar_promocion() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+    NEW.codigo_promocional := public.ch_fn_normalizar_codigo_promocional(NEW.codigo_promocional);
+    RETURN NEW;
+END $$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/04_triggers/06_trg_incidencias_hu29.sql
+-- ----------------------------------------------------------------------------
+-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/04_triggers/06_trg_incidencias_hu29.sql
+-- Autor:    Caroline Corniells (C.I. 31.229.670)
+-- Alcance:  Reglas de emisión, estado inicial preliminar y validación por ente
+--           público en reporte_incidencia (HU-28, HU-29, RE-20, RE-22, RM-23).
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION trg_fn_gestionar_emision_incidencia()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+    v_es_comercio BOOLEAN;
+    v_es_ente     BOOLEAN;
+BEGIN
+    IF NEW.codigo_via_afectada IS NOT NULL THEN
+        NEW.codigo_via_afectada := BTRIM(NEW.codigo_via_afectada);
+        IF NEW.codigo_via_afectada = '' THEN
+            NEW.codigo_via_afectada := NULL;
+        END IF;
+    END IF;
+
+    IF NEW.nombre_hito_afectado IS NOT NULL THEN
+        NEW.nombre_hito_afectado := BTRIM(NEW.nombre_hito_afectado);
+        IF NEW.nombre_hito_afectado = '' THEN
+            NEW.nombre_hito_afectado := NULL;
+        END IF;
+    END IF;
+
+    IF NEW.rif_gub_validador IS NOT NULL THEN
+        NEW.rif_gub_validador := BTRIM(NEW.rif_gub_validador);
+        IF NEW.rif_gub_validador = '' THEN
+            NEW.rif_gub_validador := NULL;
+        END IF;
+    END IF;
+
+    IF NEW.cedula_pasaporte_reporta IS NOT NULL THEN
+        SELECT EXISTS (
+            SELECT 1 FROM public.comercio_aliado WHERE rif = BTRIM(NEW.cedula_pasaporte_reporta)
+        ) INTO v_es_comercio;
+        IF v_es_comercio THEN
+            RAISE EXCEPTION 'RE-20 violada: un comercio aliado no puede emitir reportes de incidencia.';
+        END IF;
+    END IF;
+
+    v_es_ente := (NEW.rif_gub_reporta IS NOT NULL);
+
+    IF TG_OP = 'INSERT' THEN
+        IF v_es_ente THEN
+            NEW.estado_reporte := 'activo';
+        ELSE
+            IF NEW.rif_gub_validador IS NULL THEN
+                NEW.estado_reporte := 'preliminar';
+            ELSIF NEW.estado_reporte NOT IN ('preliminar', 'activo', 'resuelto') THEN
+                RAISE EXCEPTION 'Estado de incidencia no válido: %', NEW.estado_reporte;
+            END IF;
+        END IF;
+    END IF;
+
+    IF (NEW.cedula_pasaporte_reporta IS NOT NULL OR NEW.nro_rtn_reporta IS NOT NULL)
+       AND NEW.estado_reporte IN ('activo', 'resuelto')
+       AND NEW.rif_gub_validador IS NULL THEN
+        RAISE EXCEPTION 'RE-22 / RM-23 violada: un reporte de usuario regular en estado % requiere rif_gub_validador.', NEW.estado_reporte;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_incidencias_hu29_emision ON reporte_incidencia;
+CREATE TRIGGER trg_incidencias_hu29_emision
+    BEFORE INSERT OR UPDATE ON reporte_incidencia
+    FOR EACH ROW
+    EXECUTE FUNCTION trg_fn_gestionar_emision_incidencia();
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/04_triggers/07_trg_credenciales_hu33_rm25.sql
+-- ----------------------------------------------------------------------------
+-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/04_triggers/07_trg_credenciales_hu33_rm25.sql
+-- Autor:    Caroline Corniells (C.I. 31.229.670)
+-- Alcance:  Generación automática de código alfanumérico único de verificación
+--           (HU-33) y validación de cupo máximo de grupo (RE-25, RM-25).
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION trg_fn_preparar_y_validar_credencial()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $$
+DECLARE
+    v_cupo_max INTEGER;
+    v_codigo   VARCHAR(50);
+    v_existe   BOOLEAN;
+BEGIN
+    IF NEW.codigo_verificacion IS NULL OR BTRIM(NEW.codigo_verificacion) = '' THEN
+        LOOP
+            v_codigo := 'RV-' || UPPER(SUBSTRING(MD5(RANDOM()::TEXT || CLOCK_TIMESTAMP()::TEXT) FROM 1 FOR 10));
+            SELECT EXISTS (
+                SELECT 1 FROM credencial_acceso WHERE codigo_verificacion = v_codigo
+            ) INTO v_existe;
+            EXIT WHEN NOT v_existe;
+        END LOOP;
+        NEW.codigo_verificacion := v_codigo;
+    ELSE
+        NEW.codigo_verificacion := UPPER(BTRIM(NEW.codigo_verificacion));
+    END IF;
+
+    IF NEW.estado_pase IS NULL OR BTRIM(NEW.estado_pase) = '' THEN
+        NEW.estado_pase := 'emitido';
+    ELSE
+        NEW.estado_pase := LOWER(BTRIM(NEW.estado_pase));
+    END IF;
+
+    IF NEW.titulo_experiencia IS NOT NULL AND NEW.fecha_activacion IS NOT NULL THEN
+        SELECT cupo_max_grupo
+        INTO v_cupo_max
+        FROM experiencia_promocional
+        WHERE titulo_experiencia = NEW.titulo_experiencia
+          AND fecha_activacion = NEW.fecha_activacion;
+
+        IF FOUND AND NEW.cantidad_beneficiarios > v_cupo_max THEN
+            RAISE EXCEPTION 'RE-25 / RM-25 violada: cantidad_beneficiarios (%) excede cupo_max_grupo (%) de la experiencia.',
+                NEW.cantidad_beneficiarios, v_cupo_max;
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_credencial_acceso_hu33_rm25 ON credencial_acceso;
+CREATE TRIGGER trg_credencial_acceso_hu33_rm25
+    BEFORE INSERT OR UPDATE ON credencial_acceso
+    FOR EACH ROW
+    EXECUTE FUNCTION trg_fn_preparar_y_validar_credencial();
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/ga_01_sp_registrar_visitante.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/ga_01_sp_registrar_visitante.sql
@@ -2231,6 +4235,9 @@ BEGIN
 END;
 $$;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/ga_02_sp_registrar_guia_turistico.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/ga_02_sp_registrar_guia_turistico.sql
@@ -2393,6 +4400,9 @@ BEGIN
 END;
 $$;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/ga_03_sp_registrar_comercio_aliado.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/ga_03_sp_registrar_comercio_aliado.sql
@@ -2447,6 +4457,9 @@ BEGIN
 END;
 $$;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/ga_04_sp_registrar_ente_publico.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/ga_04_sp_registrar_ente_publico.sql
@@ -2495,6 +4508,9 @@ BEGIN
 END;
 $$;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/ga_05_sp_gestionar_estado_cuenta.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/ga_05_sp_gestionar_estado_cuenta.sql
@@ -2564,6 +4580,9 @@ BEGIN
 END;
 $$;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/ga_06_sp_actualizar_perfil_usuario.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/ga_06_sp_actualizar_perfil_usuario.sql
@@ -2673,6 +4692,9 @@ BEGIN
 END;
 $$;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/ga_07_sp_registrar_territorio.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/ga_07_sp_registrar_territorio.sql
@@ -2707,6 +4729,9 @@ BEGIN
 END;
 $$;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/ga_08_sp_registrar_y_actualizar_hito.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/05_procedures/ga_08_sp_registrar_y_actualizar_hito.sql
@@ -2856,6 +4881,1051 @@ BEGIN
 END;
 $$;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/ch_10_rutas.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE OR REPLACE PROCEDURE public.ch_sp_guardar_via(
+    IN p_codigo text, IN p_nombre text, IN p_tipo text, IN p_terreno text,
+    IN p_desnivel numeric, IN p_estado text, IN p_modos jsonb, IN p_crear boolean,
+    OUT codigo_via_guardado text
+)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog
+AS $$
+BEGIN
+    IF p_crear IS NULL OR p_desnivel IS NULL OR p_desnivel NOT BETWEEN -9999.99 AND 9999.99
+        OR jsonb_typeof(p_modos) IS DISTINCT FROM 'array' THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Datos de vía inválidos';
+    END IF;
+    PERFORM FROM jsonb_array_elements(p_modos) AS m(valor) WHERE jsonb_typeof(valor) <> 'string';
+    IF jsonb_array_length(p_modos) > 4 OR FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Lista de modos inválida';
+    END IF;
+
+    IF p_crear THEN
+        INSERT INTO public.via VALUES (p_codigo, p_nombre, p_tipo, p_terreno, p_desnivel, p_estado);
+    ELSE
+        UPDATE public.via SET nombre_via = p_nombre, tipo_via = p_tipo,
+            condicion_terreno = p_terreno, desnivel_pendiente_3d = p_desnivel, estado_via = p_estado
+        WHERE codigo_via = p_codigo;
+        IF NOT FOUND THEN
+            RETURN;
+        END IF;
+        DELETE FROM public.modo_recorrido_via WHERE codigo_via = p_codigo;
+    END IF;
+
+    INSERT INTO public.modo_recorrido_via (codigo_via, modos_recorrido)
+    SELECT p_codigo, modo FROM jsonb_array_elements_text(p_modos) AS m(modo) ORDER BY modo;
+    codigo_via_guardado := p_codigo;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE public.ch_sp_eliminar_via(IN p_codigo text, OUT eliminada boolean)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog
+AS $$
+DECLARE
+    restriccion text;
+BEGIN
+    DELETE FROM public.via WHERE codigo_via = p_codigo;
+    eliminada := FOUND;
+EXCEPTION WHEN restrict_violation OR check_violation THEN
+    GET STACKED DIAGNOSTICS restriccion = CONSTRAINT_NAME;
+    -- PostgreSQL 19 distingue RESTRICT (23001) de otras violaciones de FK.
+    -- El contrato web representa ambos como un conflicto de referencia.
+    IF SQLSTATE = '23001' OR restriccion = 'chk_incidencia_afecta_al_menos_uno_rm22' THEN
+        RAISE EXCEPTION USING ERRCODE = '23503', CONSTRAINT = restriccion,
+            MESSAGE = 'La vía tiene referencias que impiden eliminarla';
+    END IF;
+    RAISE;
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/ch_11_itinerarios.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE OR REPLACE PROCEDURE public.ch_sp_reemplazar_pasos_ruta(p_estado text,p_municipio text,p_nombre text,p_pasos jsonb)
+LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+DECLARE v_total integer;
+BEGIN
+    IF jsonb_typeof(p_pasos) IS DISTINCT FROM 'array' THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'El itinerario debe ser una lista';
+    END IF;
+    v_total := jsonb_array_length(p_pasos);
+    IF v_total NOT BETWEEN 1 AND 100 THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'El itinerario requiere de 1 a 100 pasos';
+    END IF;
+
+    PERFORM FROM jsonb_array_elements(p_pasos) AS e(paso)
+        WHERE jsonb_typeof(paso) <> 'object'
+            OR (paso->'hito' IS NOT NULL AND paso->'hito' <> 'null'::jsonb AND (
+                jsonb_typeof(paso->'hito') <> 'object'
+                OR nullif(btrim(paso #>> '{hito,estado}'), '') IS NULL
+                OR nullif(btrim(paso #>> '{hito,municipio}'), '') IS NULL
+                OR nullif(btrim(paso #>> '{hito,parroquia}'), '') IS NULL
+                OR nullif(btrim(paso #>> '{hito,nombreHito}'), '') IS NULL));
+    IF FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Objetivo de paso inválido';
+    END IF;
+
+    -- Una escritura SQL directa puede tener un paso bloqueado antes del padre.
+    -- La sustitución ya posee el padre y debe resolver ese conflicto sin esperar.
+    PERFORM FROM public.paso_itinerario WHERE
+        (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+    ORDER BY nro_orden_secuencia FOR UPDATE NOWAIT;
+    DELETE FROM public.paso_itinerario WHERE
+        (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    INSERT INTO public.paso_itinerario (nombre_estado_origen,nombre_municipio_origen,nombre_ruta,
+        nro_orden_secuencia,tiempo_estancia_min,codigo_via,codigo_terminal,
+        nombre_estado_hito,nombre_municipio_hito,nombre_parroquia_hito,nombre_hito)
+    SELECT p_estado,p_municipio,p_nombre,p.orden,p."tiempoEstanciaMin",p."codigoVia",p."codigoTerminal",
+           p.hito->>'estado',p.hito->>'municipio',p.hito->>'parroquia',p.hito->>'nombreHito'
+    FROM jsonb_to_recordset(p_pasos) p(orden integer,"tiempoEstanciaMin" numeric,
+        "codigoVia" text,"codigoTerminal" text,hito jsonb)
+    ORDER BY p.orden;
+EXCEPTION WHEN data_exception THEN
+    RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Datos de pasos inválidos';
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE public.ch_sp_guardar_cabecera_ruta(p_estado text,p_municipio text,p_nombre text,
+    p_duracion numeric,p_hora time,p_dificultad text,p_categoria text,p_crear boolean)
+LANGUAGE plpgsql SET search_path = pg_catalog AS $$
+BEGIN
+    IF p_duracion IS NULL OR p_duracion NOT BETWEEN 0.01 AND 999999.99 OR p_crear IS NULL THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Duración o tipo de escritura inválido';
+    END IF;
+    IF p_crear THEN
+        INSERT INTO public.ruta_turistica (nombre_estado_origen,nombre_municipio_origen,nombre_ruta,
+            duracion_estimada,mejor_hora_inicio,nivel_dificultad,categoria_tematica)
+        VALUES (p_estado,p_municipio,p_nombre,p_duracion,p_hora,p_dificultad,p_categoria);
+    ELSE
+        UPDATE public.ruta_turistica SET duracion_estimada = p_duracion, mejor_hora_inicio = p_hora,
+            nivel_dificultad = p_dificultad,categoria_tematica = p_categoria
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE public.ch_sp_guardar_ruta_fija(
+    IN p_estado text,IN p_municipio text,IN p_nombre text,IN p_duracion numeric,IN p_hora time,
+    IN p_dificultad text,IN p_categoria text,IN p_fecha date,IN p_resena text,
+    IN p_pasos jsonb,IN p_crear boolean,OUT guardada boolean
+)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+    p_nombre := public.ch_fn_recortar_clave(p_nombre);
+    guardada := false;
+    IF NOT p_crear AND NOT public.ch_fn_ruta_autorizar(p_estado,p_municipio,p_nombre,'fijas',NULL,true) THEN
+        RETURN;
+    END IF;
+    CALL public.ch_sp_guardar_cabecera_ruta(p_estado,p_municipio,p_nombre,p_duracion,p_hora,p_dificultad,p_categoria,p_crear);
+    IF p_crear THEN
+        INSERT INTO public.ruta_fija (nombre_estado_origen,nombre_municipio_origen,nombre_ruta,fecha_curaduria,resena_experto)
+        VALUES (p_estado,p_municipio,p_nombre,p_fecha,p_resena);
+    ELSE
+        PERFORM FROM public.ruta_fija WHERE
+            (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+        FOR UPDATE NOWAIT;
+        UPDATE public.ruta_fija SET fecha_curaduria = p_fecha,resena_experto = p_resena
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    END IF;
+    CALL public.ch_sp_reemplazar_pasos_ruta(p_estado,p_municipio,p_nombre,p_pasos);
+    guardada := true;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE public.ch_sp_guardar_ruta_dinamica(
+    IN p_estado text,IN p_municipio text,IN p_nombre text,IN p_duracion numeric,IN p_hora time,
+    IN p_dificultad text,IN p_categoria text,IN p_modo text,IN p_actor text,
+    IN p_pasos jsonb,IN p_crear boolean,OUT guardada boolean
+)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+    p_nombre := public.ch_fn_recortar_clave(p_nombre);
+    guardada := false;
+    IF NOT p_crear AND NOT public.ch_fn_ruta_autorizar(p_estado,p_municipio,p_nombre,'dinamicas',p_actor,true) THEN
+        RETURN;
+    END IF;
+    CALL public.ch_sp_guardar_cabecera_ruta(p_estado,p_municipio,p_nombre,p_duracion,p_hora,p_dificultad,p_categoria,p_crear);
+    IF p_crear THEN
+        INSERT INTO public.ruta_dinamica (nombre_estado_origen,nombre_municipio_origen,nombre_ruta,
+            pref_transporte,fecha_generacion,cedula_pasaporte_creador)
+        VALUES (p_estado,p_municipio,p_nombre,p_modo,CURRENT_TIMESTAMP AT TIME ZONE 'America/Caracas',p_actor);
+    ELSE
+        PERFORM FROM public.ruta_dinamica WHERE
+            (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+        FOR UPDATE NOWAIT;
+        UPDATE public.ruta_dinamica SET pref_transporte = p_modo
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    END IF;
+    CALL public.ch_sp_reemplazar_pasos_ruta(p_estado,p_municipio,p_nombre,p_pasos);
+    guardada := true;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE public.ch_sp_eliminar_ruta(IN p_estado text,IN p_municipio text,IN p_nombre text,
+    IN p_tipo text,IN p_actor text,OUT eliminada boolean)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE v_constraint text;
+BEGIN
+    p_nombre := public.ch_fn_recortar_clave(p_nombre);
+    eliminada := false;
+    IF p_tipo IS NULL OR p_tipo NOT IN ('fijas','dinamicas') THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Tipo de ruta inválido';
+    END IF;
+    -- FOR UPDATE también excluye nuevas referencias FK mientras se verifica la baja.
+    PERFORM FROM public.ruta_turistica WHERE
+        (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+    FOR UPDATE;
+    IF NOT FOUND OR NOT public.ch_fn_ruta_autorizar(p_estado,p_municipio,p_nombre,p_tipo,p_actor,false) THEN
+        RETURN;
+    END IF;
+
+    PERFORM FROM public.acompana_ruta
+        WHERE (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    IF FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = '23503', CONSTRAINT = 'fk_acompana_ruta_ruta',
+            MESSAGE = 'La ruta tiene guías asignados';
+    END IF;
+    PERFORM FROM public.paso_itinerario WHERE
+        (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+    ORDER BY nro_orden_secuencia FOR UPDATE NOWAIT;
+    PERFORM FROM public.ruta_fija WHERE
+        (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+    FOR UPDATE NOWAIT;
+    PERFORM FROM public.ruta_dinamica WHERE
+        (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre)
+    FOR UPDATE NOWAIT;
+    DELETE FROM public.ruta_turistica WHERE
+        (nombre_estado_origen,nombre_municipio_origen,nombre_ruta) = (p_estado,p_municipio,p_nombre);
+    eliminada := FOUND;
+EXCEPTION WHEN restrict_violation THEN
+    GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+    RAISE EXCEPTION USING ERRCODE = '23503', CONSTRAINT = v_constraint,
+        MESSAGE = 'La ruta tiene referencias que impiden eliminarla';
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/ch_12_transporte.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE OR REPLACE PROCEDURE public.ch_sp_guardar_parada(IN p public.parada_transporte, IN p_cercanias jsonb,
+    IN p_crear boolean, OUT guardada text)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+    IF p_crear IS NULL OR jsonb_typeof(p_cercanias) IS DISTINCT FROM 'array' THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Datos de parada o cercanías inválidos';
+    END IF;
+    PERFORM FROM jsonb_array_elements(p_cercanias) AS e(valor)
+        WHERE jsonb_typeof(valor) <> 'object' OR jsonb_typeof(valor->'hito') IS DISTINCT FROM 'object';
+    IF jsonb_array_length(p_cercanias) > 100 OR FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Cercanías inválidas';
+    END IF;
+
+    -- Orden para escrituras por API: vía de destino y luego parada. Tomar
+    -- directamente NO KEY UPDATE evita escalar dos bloqueos SHARE concurrentes.
+    IF p.estado_disponib = 'activa' THEN
+        PERFORM FROM public.via WHERE codigo_via = p.codigo_via FOR NO KEY UPDATE;
+    END IF;
+    IF p_crear THEN
+        INSERT INTO public.parada_transporte SELECT (p).*;
+    ELSE
+        UPDATE public.parada_transporte SET
+            nombre_descriptivo = p.nombre_descriptivo, modalidad_transp = p.modalidad_transp,
+            tarifa_basica_bs = p.tarifa_basica_bs, nivel_accesibilidad = p.nivel_accesibilidad,
+            latitud_parada = p.latitud_parada, longitud_parada = p.longitud_parada, altitud_parada = p.altitud_parada,
+            hora_apertura = p.hora_apertura, hora_cierre = p.hora_cierre, estado_disponib = p.estado_disponib,
+            frecuencia_paso_min = p.frecuencia_paso_min, capacidad_max_espera = p.capacidad_max_espera,
+            tiene_techo = p.tiene_techo, iluminacion_nocturna = p.iluminacion_nocturna,
+            tiene_taquilla = p.tiene_taquilla, vigilancia_permanente = p.vigilancia_permanente,
+            estacionamiento_transferencia = p.estacionamiento_transferencia, codigo_via = p.codigo_via
+        WHERE codigo_terminal = p.codigo_terminal;
+        IF NOT FOUND THEN RETURN; END IF;
+        DELETE FROM public.parada_cercana_hito WHERE codigo_terminal = p.codigo_terminal;
+    END IF;
+    INSERT INTO public.parada_cercana_hito (codigo_terminal,nombre_estado,nombre_municipio,nombre_parroquia,nombre_hito,distancia_metros)
+    SELECT p.codigo_terminal, c.hito->>'estado', c.hito->>'municipio', c.hito->>'parroquia',
+        c.hito->>'nombreHito', c."distanciaMetros"
+    FROM jsonb_to_recordset(p_cercanias) c(hito jsonb, "distanciaMetros" numeric)
+    ORDER BY c.hito->>'estado',c.hito->>'municipio',c.hito->>'parroquia',c.hito->>'nombreHito';
+    guardada := p.codigo_terminal;
+EXCEPTION WHEN data_exception THEN
+    RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Datos de parada o cercanías inválidos';
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE public.ch_sp_eliminar_parada(IN p_codigo text, OUT eliminada boolean)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE v_constraint text;
+BEGIN
+    DELETE FROM public.parada_transporte WHERE codigo_terminal = p_codigo;
+    eliminada := FOUND;
+EXCEPTION WHEN restrict_violation THEN
+    GET STACKED DIAGNOSTICS v_constraint = CONSTRAINT_NAME;
+    RAISE EXCEPTION USING ERRCODE = '23503', CONSTRAINT = v_constraint,
+        MESSAGE = 'La parada tiene itinerarios asociados';
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/ch_20_ra.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE PROCEDURE public.ch_sp_guardar_anclaje_ra(
+    p_estado text, p_municipio text, p_parroquia text, p_hito text, p_codigo text,
+    p_latitud numeric, p_longitud numeric, p_altitud numeric, p_azimut numeric,
+    p_inclinacion numeric, p_rotacion numeric, p_radio numeric, p_escala numeric,
+    p_crear boolean, p_codigo_nuevo text
+)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+BEGIN
+    -- Verifica los límites antes de que NUMERIC(p,s) redondee la entrada.
+    IF NOT (p_latitud BETWEEN -90 AND 90 AND p_longitud BETWEEN -180 AND 180
+            AND p_azimut BETWEEN 0 AND 360) THEN
+        RAISE EXCEPTION USING ERRCODE = 'RV001', MESSAGE = 'Coordenadas u orientación fuera de rango';
+    END IF;
+    IF p_crear THEN
+        INSERT INTO public.punto_anclaje_ra (
+            nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, codigo_recurso_3d,
+            latitud_ra, longitud_ra, altitud_suelo, azimut, inclinacion, rotacion,
+            radio_activacion_m, escala_visual
+        ) VALUES (
+            p_estado, p_municipio, p_parroquia, p_hito, p_codigo,
+            p_latitud, p_longitud, p_altitud, p_azimut, p_inclinacion, p_rotacion, p_radio, p_escala
+        );
+    ELSE
+        UPDATE public.punto_anclaje_ra
+        SET latitud_ra = p_latitud, longitud_ra = p_longitud, altitud_suelo = p_altitud,
+            azimut = p_azimut, inclinacion = p_inclinacion, rotacion = p_rotacion,
+            radio_activacion_m = p_radio, escala_visual = p_escala,
+            codigo_recurso_3d = coalesce(p_codigo_nuevo, p_codigo)
+        WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, codigo_recurso_3d)
+            = (p_estado, p_municipio, p_parroquia, p_hito, p_codigo);
+        IF NOT FOUND THEN
+            RAISE EXCEPTION USING ERRCODE = 'P0002', MESSAGE = 'Anclaje inexistente';
+        END IF;
+    END IF;
+END;
+$$;
+
+CREATE PROCEDURE public.ch_sp_eliminar_anclaje_ra(text, text, text, text, text)
+LANGUAGE plpgsql SECURITY DEFINER
+SET search_path = pg_catalog, pg_temp
+AS $$
+BEGIN
+    DELETE FROM public.punto_anclaje_ra
+    WHERE (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, codigo_recurso_3d)
+        = ($1,$2,$3,$4,$5);
+    IF NOT FOUND THEN
+        RAISE EXCEPTION USING ERRCODE = 'P0002', MESSAGE = 'Anclaje inexistente';
+    END IF;
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/ch_30_promocionesincidencias.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE OR REPLACE PROCEDURE public.ch_sp_guardar_experiencia(
+    p_tipo text, p_id text, p_licencia text, p_crear boolean,
+    p_titulo text, p_fecha date, p_fin date, p_descripcion text, p_precio numeric,
+    p_porcentaje numeric, p_cupo integer, p_codigo text, p_rif text,
+    p_rtn text, p_cod text, p_estado text, p_municipio text, p_ruta text, p_hitos jsonb
+)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE anterior public.experiencia_promocional%ROWTYPE;
+BEGIN
+    p_titulo := public.ch_fn_recortar_clave(p_titulo);
+    PERFORM public.ch_fn_bloquear_promociones();
+    IF NOT p_crear THEN
+        SELECT * INTO anterior FROM public.experiencia_promocional
+        WHERE (titulo_experiencia, fecha_activacion) = (p_titulo, p_fecha) FOR UPDATE;
+        IF NOT FOUND THEN
+            RAISE SQLSTATE 'RV025' USING MESSAGE = 'La experiencia no existe.';
+        END IF;
+        IF anterior.rif_comercio IS DISTINCT FROM p_rif OR NOT public.ch_fn_puede_gestionar_experiencia(
+            p_tipo, p_id, p_licencia, anterior.rif_comercio, anterior.nro_rtn_guia, anterior.cod_licencia_guia
+        ) THEN
+            RAISE SQLSTATE 'RV026' USING MESSAGE = 'El actor no puede editar la experiencia.';
+        END IF;
+    END IF;
+
+    IF NOT public.ch_fn_puede_gestionar_experiencia(p_tipo, p_id, p_licencia, p_rif, p_rtn, p_cod) THEN
+        RAISE SQLSTATE 'RV026' USING MESSAGE = 'El actor no tiene autorización del comercio.';
+    END IF;
+    IF jsonb_typeof(p_hitos) IS DISTINCT FROM 'array' THEN
+        RAISE SQLSTATE 'RV001' USING MESSAGE = 'Envía una lista de hitos.';
+    END IF;
+    PERFORM FROM jsonb_array_elements(p_hitos) x WHERE jsonb_typeof(x) <> 'object';
+    IF FOUND THEN
+        RAISE SQLSTATE 'RV001' USING MESSAGE = 'Cada hito debe tener su clave territorial.';
+    END IF;
+    IF p_porcentaje NOT BETWEEN 0 AND 100 OR p_precio < 0 OR p_precio >= 10000000000
+        OR p_precio <> round(p_precio, 2) OR p_porcentaje <> round(p_porcentaje, 2) THEN
+        RAISE check_violation USING CONSTRAINT = 'chk_exp_reglas_comerciales',
+            MESSAGE = 'Precio o porcentaje fuera de rango o con más de dos decimales.';
+    END IF;
+
+    IF p_crear THEN
+        INSERT INTO public.experiencia_promocional (
+            titulo_experiencia, fecha_activacion, fecha_vencimiento, descripcion_detallada, precio_total,
+            porcentaje_descuento, cupo_max_grupo, codigo_promocional, rif_comercio, nro_rtn_guia,
+            cod_licencia_guia, nombre_estado_origen, nombre_municipio_origen, nombre_ruta
+        ) VALUES (p_titulo, p_fecha, p_fin, p_descripcion, p_precio, p_porcentaje, p_cupo, p_codigo,
+            p_rif, p_rtn, p_cod, p_estado, p_municipio, p_ruta);
+    ELSE
+        UPDATE public.experiencia_promocional SET
+            fecha_vencimiento = p_fin, descripcion_detallada = p_descripcion, precio_total = p_precio,
+            porcentaje_descuento = p_porcentaje, cupo_max_grupo = p_cupo, codigo_promocional = p_codigo,
+            nro_rtn_guia = p_rtn, cod_licencia_guia = p_cod, nombre_estado_origen = p_estado,
+            nombre_municipio_origen = p_municipio, nombre_ruta = p_ruta
+        WHERE (titulo_experiencia, fecha_activacion) = (p_titulo, p_fecha);
+        DELETE FROM public.experiencia_incluye_hito
+        WHERE (titulo_experiencia, fecha_activacion) = (p_titulo, p_fecha);
+    END IF;
+
+    INSERT INTO public.experiencia_incluye_hito (
+        titulo_experiencia, fecha_activacion, nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito
+    )
+    SELECT p_titulo, p_fecha, h.estado, h.municipio, h.parroquia, h."nombreHito"
+    FROM jsonb_to_recordset(p_hitos) AS h(estado text, municipio text, parroquia text, "nombreHito" text);
+END $$;
+
+CREATE OR REPLACE PROCEDURE public.ch_sp_eliminar_experiencia(
+    p_tipo text, p_id text, p_licencia text, p_titulo text, p_fecha date
+)
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+DECLARE exp public.experiencia_promocional%ROWTYPE;
+BEGIN
+    p_titulo := public.ch_fn_recortar_clave(p_titulo);
+    PERFORM public.ch_fn_bloquear_promociones();
+    SELECT * INTO exp FROM public.experiencia_promocional
+    WHERE (titulo_experiencia, fecha_activacion) = (p_titulo, p_fecha) FOR UPDATE;
+    IF NOT FOUND THEN
+        RAISE SQLSTATE 'RV025' USING MESSAGE = 'La experiencia no existe.';
+    END IF;
+    IF NOT public.ch_fn_puede_gestionar_experiencia(p_tipo, p_id, p_licencia, exp.rif_comercio,
+        exp.nro_rtn_guia, exp.cod_licencia_guia) THEN
+        RAISE SQLSTATE 'RV026' USING MESSAGE = 'El actor no puede eliminar la experiencia.';
+    END IF;
+    DELETE FROM public.experiencia_promocional WHERE (titulo_experiencia, fecha_activacion) = (p_titulo, p_fecha);
+END $$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/ch_32_incidencias.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CREATE PROCEDURE public.ch_sp_registrar_incidencia(
+    IN p_tipo text, IN p_id text, IN p_licencia text,
+    IN p_deteccion timestamptz, IN p_resolucion timestamptz, IN p_descripcion text, IN p_severidad text,
+    IN p_via text, IN p_estado_hito text, IN p_municipio_hito text, IN p_parroquia_hito text, IN p_nombre_hito text,
+    OUT p_folio integer
+) LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $$
+BEGIN
+    IF NOT public.ch_fn_actor_incidencia_activo(p_tipo, p_id, p_licencia) THEN
+        RAISE SQLSTATE 'RV032' USING MESSAGE = 'Se requiere un visitante o un guía con cuenta activa.';
+    END IF;
+    IF p_resolucion < p_deteccion THEN
+        RAISE check_violation USING CONSTRAINT = 'chk_incidencia_dominio',
+            MESSAGE = 'La resolución estimada debe ser igual o posterior a la detección.';
+    END IF;
+    INSERT INTO public.reporte_incidencia (
+        fecha_hora_deteccion, fecha_est_resolucion, narrativa_evento, nivel_severidad, estado_reporte,
+        cedula_pasaporte_reporta, nro_rtn_reporta, cod_licencia_reporta,
+        codigo_via_afectada, nombre_estado_hito, nombre_municipio_hito, nombre_parroquia_hito, nombre_hito_afectado
+    ) VALUES (
+        p_deteccion AT TIME ZONE 'America/Caracas', p_resolucion AT TIME ZONE 'America/Caracas',
+        btrim(p_descripcion), p_severidad, 'preliminar',
+        CASE WHEN p_tipo = 'VISITANTE' THEN p_id END,
+        CASE WHEN p_tipo = 'GUIA_TURISTICO' THEN p_id END,
+        CASE WHEN p_tipo = 'GUIA_TURISTICO' THEN p_licencia END,
+        p_via, p_estado_hito, p_municipio_hito, p_parroquia_hito, p_nombre_hito
+    ) RETURNING nro_reporte INTO p_folio;
+END $$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/09_sp_gestionar_incidencias_hu30_hu31.sql
+-- ----------------------------------------------------------------------------
+-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/05_procedures/09_sp_gestionar_incidencias_hu30_hu31.sql
+-- Autor:    Caroline Corniells (C.I. 31.229.670)
+-- Alcance:  Verificación, ratificación de severidad, prórrogas y cierre formal
+--           de reportes de incidencia por ente público (HU-30, HU-31).
+-- ============================================================================
+
+CREATE OR REPLACE PROCEDURE sp_verificar_incidencia_ente(
+    p_nro_reporte        INTEGER,
+    p_rif_ente_validador VARCHAR,
+    p_nivel_severidad    VARCHAR,
+    p_aprobar_activa     BOOLEAN DEFAULT TRUE,
+    p_nueva_fecha_est    TIMESTAMP DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_rif_val VARCHAR(20) := BTRIM(p_rif_ente_validador);
+    v_sev     VARCHAR(20) := LOWER(BTRIM(p_nivel_severidad));
+    v_actual  reporte_incidencia%ROWTYPE;
+BEGIN
+    SELECT * INTO v_actual
+    FROM reporte_incidencia
+    WHERE nro_reporte = p_nro_reporte;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No existe el reporte de incidencia Nro. %', p_nro_reporte;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM ente_publico WHERE rif_gubernamental = v_rif_val
+    ) THEN
+        RAISE EXCEPTION 'El RIF % no corresponde a un ente público registrado.', v_rif_val;
+    END IF;
+
+    IF v_sev NOT IN ('bajo', 'medio', 'critico') THEN
+        RAISE EXCEPTION 'Nivel de severidad inválido: %. Use bajo, medio o critico.', p_nivel_severidad;
+    END IF;
+
+    IF p_nueva_fecha_est IS NOT NULL AND p_nueva_fecha_est < v_actual.fecha_hora_deteccion THEN
+        RAISE EXCEPTION 'La fecha estimada de resolución no puede ser anterior a la fecha de detección.';
+    END IF;
+
+    UPDATE reporte_incidencia
+    SET rif_gub_validador    = v_rif_val,
+        nivel_severidad      = v_sev,
+        estado_reporte       = CASE WHEN COALESCE(p_aprobar_activa, TRUE) THEN 'activo' ELSE 'preliminar' END,
+        fecha_est_resolucion = COALESCE(p_nueva_fecha_est, fecha_est_resolucion)
+    WHERE nro_reporte = p_nro_reporte;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE sp_prorrogar_o_cerrar_incidencia(
+    p_nro_reporte          INTEGER,
+    p_rif_ente_validador   VARCHAR,
+    p_accion               VARCHAR,
+    p_nueva_fecha_est      TIMESTAMP DEFAULT NULL,
+    p_prorroga_justificada TEXT DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_rif_val VARCHAR(20) := BTRIM(p_rif_ente_validador);
+    v_accion  VARCHAR(20) := LOWER(BTRIM(p_accion));
+    v_actual  reporte_incidencia%ROWTYPE;
+BEGIN
+    SELECT * INTO v_actual
+    FROM reporte_incidencia
+    WHERE nro_reporte = p_nro_reporte;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'No existe el reporte de incidencia Nro. %', p_nro_reporte;
+    END IF;
+
+    IF NOT EXISTS (
+        SELECT 1 FROM ente_publico WHERE rif_gubernamental = v_rif_val
+    ) THEN
+        RAISE EXCEPTION 'El RIF % no corresponde a un ente público registrado.', v_rif_val;
+    END IF;
+
+    IF v_accion = 'prorrogar' THEN
+        IF p_nueva_fecha_est IS NULL OR p_nueva_fecha_est < v_actual.fecha_est_resolucion THEN
+            RAISE EXCEPTION 'Para prorrogar debe indicar una nueva fecha estimada mayor o igual a la actual.';
+        END IF;
+        IF p_prorroga_justificada IS NULL OR BTRIM(p_prorroga_justificada) = '' THEN
+            RAISE EXCEPTION 'Debe registrar la justificación de la prórroga.';
+        END IF;
+
+        UPDATE reporte_incidencia
+        SET rif_gub_validador    = v_rif_val,
+            fecha_est_resolucion = p_nueva_fecha_est,
+            prorroga_justificada = BTRIM(p_prorroga_justificada)
+        WHERE nro_reporte = p_nro_reporte;
+
+    ELSIF v_accion = 'cerrar' THEN
+        UPDATE reporte_incidencia
+        SET rif_gub_validador    = v_rif_val,
+            estado_reporte       = 'resuelto',
+            fecha_est_resolucion = COALESCE(p_nueva_fecha_est, GREATEST(fecha_est_resolucion, CURRENT_TIMESTAMP))
+        WHERE nro_reporte = p_nro_reporte;
+
+    ELSE
+        RAISE EXCEPTION 'Acción no válida: %. Use ''prorrogar'' o ''cerrar''.', p_accion;
+    END IF;
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/10_sp_credenciales_hu32_hu34.sql
+-- ----------------------------------------------------------------------------
+-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/05_procedures/10_sp_credenciales_hu32_hu34.sql
+-- Autor:    Caroline Corniells (C.I. 31.229.670)
+-- Alcance:  Emisión de credenciales digitales con aplicación de promociones
+--           (HU-32, HU-33) y validación/canje de uso único (HU-34).
+-- ============================================================================
+
+CREATE OR REPLACE PROCEDURE sp_adquirir_credencial_acceso(
+    p_cedula_pasaporte        VARCHAR,
+    p_fecha_hora_programada   TIMESTAMP,
+    p_cantidad_beneficiarios  INTEGER,
+    p_monto_base_unitario     NUMERIC,
+    p_titulo_experiencia      VARCHAR DEFAULT NULL,
+    p_fecha_activacion        DATE DEFAULT NULL,
+    p_codigo_promocional      VARCHAR DEFAULT NULL,
+    INOUT p_codigo_verificacion VARCHAR(50) DEFAULT NULL,
+    INOUT p_monto_abonado       NUMERIC(12,2) DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_ced           VARCHAR(30) := BTRIM(p_cedula_pasaporte);
+    v_exp           experiencia_promocional%ROWTYPE;
+    v_descuento     NUMERIC(5,2) := 0;
+    v_subtotal      NUMERIC(12,2);
+    v_cod_ingresado VARCHAR(40);
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM visitante WHERE cedula_pasaporte = v_ced) THEN
+        RAISE EXCEPTION 'El visitante con documento % no existe.', v_ced;
+    END IF;
+
+    IF p_cantidad_beneficiarios IS NULL OR p_cantidad_beneficiarios < 1 THEN
+        RAISE EXCEPTION 'La cantidad de beneficiarios debe ser mayor o igual a 1.';
+    END IF;
+
+    IF p_titulo_experiencia IS NOT NULL AND p_fecha_activacion IS NOT NULL THEN
+        SELECT *
+        INTO v_exp
+        FROM experiencia_promocional
+        WHERE titulo_experiencia = BTRIM(p_titulo_experiencia)
+          AND fecha_activacion = p_fecha_activacion;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'No existe la experiencia promocional indicada.';
+        END IF;
+
+        IF p_cantidad_beneficiarios > v_exp.cupo_max_grupo THEN
+            RAISE EXCEPTION 'El cupo máximo de grupo (%) es menor que los beneficiarios solicitados (%).',
+                v_exp.cupo_max_grupo, p_cantidad_beneficiarios;
+        END IF;
+
+        v_subtotal := ROUND((COALESCE(p_monto_base_unitario, v_exp.precio_total) * p_cantidad_beneficiarios)::NUMERIC, 2);
+
+        IF p_codigo_promocional IS NOT NULL AND BTRIM(p_codigo_promocional) <> '' THEN
+            v_cod_ingresado := UPPER(BTRIM(p_codigo_promocional));
+            IF v_exp.codigo_promocional IS NULL OR UPPER(BTRIM(v_exp.codigo_promocional)) <> v_cod_ingresado THEN
+                RAISE EXCEPTION 'El código promocional % no aplica a esta experiencia.', p_codigo_promocional;
+            END IF;
+            IF CURRENT_DATE < v_exp.fecha_activacion OR CURRENT_DATE > v_exp.fecha_vencimiento THEN
+                RAISE EXCEPTION 'El código promocional % está fuera de vigencia.', p_codigo_promocional;
+            END IF;
+            v_descuento := COALESCE(v_exp.porcentaje_descuento, 0);
+        END IF;
+    ELSE
+        IF p_monto_base_unitario IS NULL OR p_monto_base_unitario < 0 THEN
+            RAISE EXCEPTION 'Debe indicar un monto base válido mayor o igual a 0.';
+        END IF;
+        v_subtotal := ROUND((p_monto_base_unitario * p_cantidad_beneficiarios)::NUMERIC, 2);
+    END IF;
+
+    p_monto_abonado := ROUND((v_subtotal * (1 - (v_descuento / 100.0)))::NUMERIC, 2);
+
+    IF p_codigo_verificacion IS NULL OR BTRIM(p_codigo_verificacion) = '' THEN
+        p_codigo_verificacion := 'RV-' || UPPER(SUBSTRING(MD5(RANDOM()::TEXT || CLOCK_TIMESTAMP()::TEXT) FROM 1 FOR 10));
+    ELSE
+        p_codigo_verificacion := UPPER(BTRIM(p_codigo_verificacion));
+    END IF;
+
+    INSERT INTO credencial_acceso (
+        codigo_verificacion,
+        fecha_hora_programada,
+        monto_abonado,
+        cantidad_beneficiarios,
+        estado_pase,
+        cedula_pasaporte,
+        titulo_experiencia,
+        fecha_activacion
+    ) VALUES (
+        p_codigo_verificacion,
+        p_fecha_hora_programada,
+        p_monto_abonado,
+        p_cantidad_beneficiarios,
+        'emitido',
+        v_ced,
+        CASE WHEN p_titulo_experiencia IS NOT NULL THEN BTRIM(p_titulo_experiencia) ELSE NULL END,
+        p_fecha_activacion
+    );
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE sp_validar_y_canjear_credencial(
+    p_codigo_verificacion VARCHAR,
+    p_fecha_validacion    TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_cod  VARCHAR(50) := UPPER(BTRIM(p_codigo_verificacion));
+    v_cred credencial_acceso%ROWTYPE;
+BEGIN
+    SELECT *
+    INTO v_cred
+    FROM credencial_acceso
+    WHERE codigo_verificacion = v_cod;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Credencial % no encontrada.', v_cod;
+    END IF;
+
+    IF v_cred.estado_pase = 'canjeado' THEN
+        RAISE EXCEPTION 'HU-34: la credencial % ya fue canjeada anteriormente (uso único).', v_cod;
+    END IF;
+
+    IF v_cred.estado_pase = 'cancelado' THEN
+        RAISE EXCEPTION 'La credencial % se encuentra cancelada.', v_cod;
+    END IF;
+
+    IF v_cred.estado_pase = 'vencido' OR p_fecha_validacion::DATE > v_cred.fecha_hora_programada::DATE THEN
+        UPDATE credencial_acceso
+        SET estado_pase = 'vencido'
+        WHERE codigo_verificacion = v_cod;
+        RAISE EXCEPTION 'La credencial % está vencida para la fecha programada (%).', v_cod, v_cred.fecha_hora_programada;
+    END IF;
+
+    UPDATE credencial_acceso
+    SET estado_pase = 'canjeado'
+    WHERE codigo_verificacion = v_cod;
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/11_sp_evaluaciones_hu35_hu36.sql
+-- ----------------------------------------------------------------------------
+-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/05_procedures/11_sp_evaluaciones_hu35_hu36.sql
+-- Autor:    Caroline Corniells (C.I. 31.229.670)
+-- Alcance:  Registro y consulta de evaluaciones verificadas sobre experiencias
+--           promocionales / rutas (HU-35, HU-36).
+-- ============================================================================
+
+CREATE OR REPLACE PROCEDURE sp_registrar_evaluacion_verificada(
+    p_cedula_pasaporte   VARCHAR,
+    p_titulo_experiencia VARCHAR,
+    p_fecha_activacion   DATE,
+    p_puntuacion         INTEGER,
+    p_comentario         TEXT DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_ced         VARCHAR(30)  := BTRIM(p_cedula_pasaporte);
+    v_titulo      VARCHAR(200) := BTRIM(p_titulo_experiencia);
+    v_comentario  TEXT         := NULLIF(BTRIM(p_comentario), '');
+    v_tiene_pase  BOOLEAN;
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM visitante WHERE cedula_pasaporte = v_ced) THEN
+        RAISE EXCEPTION 'El visitante con documento % no existe.', v_ced;
+    END IF;
+
+    IF p_puntuacion IS NULL OR p_puntuacion < 1 OR p_puntuacion > 5 THEN
+        RAISE EXCEPTION 'La puntuación debe estar entre 1 y 5 (recibido: %).', p_puntuacion;
+    END IF;
+
+    SELECT EXISTS (
+        SELECT 1
+        FROM credencial_acceso
+        WHERE cedula_pasaporte = v_ced
+          AND titulo_experiencia = v_titulo
+          AND fecha_activacion = p_fecha_activacion
+          AND estado_pase IN ('emitido', 'canjeado')
+    ) INTO v_tiene_pase;
+
+    IF NOT v_tiene_pase THEN
+        RAISE EXCEPTION 'HU-35: el visitante % no posee una credencial válida o canjeada para esta experiencia.', v_ced;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM evaluacion
+        WHERE cedula_pasaporte = v_ced
+          AND titulo_experiencia = v_titulo
+          AND fecha_activacion = p_fecha_activacion
+    ) THEN
+        UPDATE evaluacion
+        SET puntuacion = p_puntuacion,
+            comentario = COALESCE(v_comentario, comentario),
+            fecha_evaluacion = CURRENT_TIMESTAMP
+        WHERE cedula_pasaporte = v_ced
+          AND titulo_experiencia = v_titulo
+          AND fecha_activacion = p_fecha_activacion;
+    ELSE
+        INSERT INTO evaluacion (
+            cedula_pasaporte,
+            titulo_experiencia,
+            fecha_activacion,
+            puntuacion,
+            comentario,
+            fecha_evaluacion
+        ) VALUES (
+            v_ced,
+            v_titulo,
+            p_fecha_activacion,
+            p_puntuacion,
+            v_comentario,
+            CURRENT_TIMESTAMP
+        );
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_promedio_evaluacion_experiencia(
+    p_titulo_experiencia VARCHAR,
+    p_fecha_activacion   DATE DEFAULT NULL
+)
+RETURNS NUMERIC(4,2)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_titulo   VARCHAR(200) := BTRIM(p_titulo_experiencia);
+    v_promedio NUMERIC(4,2);
+BEGIN
+    SELECT ROUND(AVG(e.puntuacion)::NUMERIC, 2)
+    INTO v_promedio
+    FROM evaluacion e
+    WHERE e.titulo_experiencia = v_titulo
+      AND (p_fecha_activacion IS NULL OR e.fecha_activacion = p_fecha_activacion);
+
+    RETURN COALESCE(v_promedio, 0.00);
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/12_sp_moderacion_auditoria_hu37_hu39.sql
+-- ----------------------------------------------------------------------------
+-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/05_procedures/12_sp_moderacion_auditoria_hu37_hu39.sql
+-- Autor:    Caroline Corniells (C.I. 31.229.670)
+-- Alcance:  Moderación de evaluaciones/reportes y consulta operativa de
+--           seguimiento y auditoría de incidencias y credenciales (HU-37–HU-39).
+-- ============================================================================
+
+CREATE OR REPLACE PROCEDURE sp_moderar_evaluacion(
+    p_cedula_pasaporte   VARCHAR,
+    p_titulo_experiencia VARCHAR,
+    p_fecha_activacion   DATE,
+    p_accion             VARCHAR, -- 'ocultar' o 'restaurar' o 'eliminar'
+    p_motivo             TEXT DEFAULT NULL
+)
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_ced    VARCHAR(30)  := BTRIM(p_cedula_pasaporte);
+    v_titulo VARCHAR(200) := BTRIM(p_titulo_experiencia);
+    v_accion VARCHAR(20)  := LOWER(BTRIM(p_accion));
+    v_motivo TEXT         := NULLIF(BTRIM(p_motivo), '');
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM evaluacion
+        WHERE cedula_pasaporte = v_ced
+          AND titulo_experiencia = v_titulo
+          AND fecha_activacion = p_fecha_activacion
+    ) THEN
+        RAISE EXCEPTION 'No existe la evaluación indicada para moderar.';
+    END IF;
+
+    IF v_accion = 'eliminar' THEN
+        DELETE FROM evaluacion
+        WHERE cedula_pasaporte = v_ced
+          AND titulo_experiencia = v_titulo
+          AND fecha_activacion = p_fecha_activacion;
+    ELSIF v_accion IN ('ocultar', 'restaurar') THEN
+        UPDATE evaluacion
+        SET comentario = CASE
+                WHEN v_accion = 'ocultar' THEN
+                    COALESCE('[OCULTO POR MODERACIÓN' || COALESCE(': ' || v_motivo, '') || '] ', '') || COALESCE(comentario, '')
+                ELSE
+                    REGEXP_REPLACE(COALESCE(comentario, ''), '^\[OCULTO POR MODERACIÓN[^\]]*\]\s*', '')
+            END
+        WHERE cedula_pasaporte = v_ced
+          AND titulo_experiencia = v_titulo
+          AND fecha_activacion = p_fecha_activacion;
+    ELSE
+        RAISE EXCEPTION 'Acción de moderación inválida: %. Use ocultar, restaurar o eliminar.', p_accion;
+    END IF;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_resumen_incidencias_por_estado()
+RETURNS TABLE (
+    estado_reporte VARCHAR,
+    total_reportes BIGINT,
+    reportes_con_validador BIGINT,
+    reportes_prorrogados BIGINT
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        COALESCE(r.estado_reporte, 'sin_estado')::VARCHAR AS estado_reporte,
+        COUNT(*)::BIGINT AS total_reportes,
+        COUNT(*) FILTER (WHERE r.rif_gub_validador IS NOT NULL)::BIGINT AS reportes_con_validador,
+        COUNT(*) FILTER (WHERE r.prorroga_justificada IS NOT NULL AND BTRIM(r.prorroga_justificada) <> '')::BIGINT AS reportes_prorrogados
+    FROM reporte_incidencia r
+    GROUP BY r.estado_reporte
+    ORDER BY r.estado_reporte;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_resumen_credenciales_por_estado()
+RETURNS TABLE (
+    estado_pase VARCHAR,
+    total_credenciales BIGINT,
+    total_beneficiarios BIGINT,
+    monto_total_recaudado NUMERIC(12,2)
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        COALESCE(c.estado_pase, 'sin_estado')::VARCHAR AS estado_pase,
+        COUNT(*)::BIGINT AS total_credenciales,
+        COALESCE(SUM(c.cantidad_beneficiarios), 0)::BIGINT AS total_beneficiarios,
+        COALESCE(SUM(c.monto_abonado), 0)::NUMERIC(12,2) AS monto_total_recaudado
+    FROM credencial_acceso c
+    GROUP BY c.estado_pase
+    ORDER BY c.estado_pase;
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/05_procedures/13_sp_reportes_gestion_hu40_hu42.sql
+-- ----------------------------------------------------------------------------
+-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/05_procedures/13_sp_reportes_gestion_hu40_hu42.sql
+-- Autor:    Caroline Corniells (C.I. 31.229.670)
+-- Alcance:  Consultas de seguimiento de incidencias críticas/activas,
+--           métricas de experiencias/credenciales y expiración de pases
+--           vencidos (HU-40, HU-41, HU-42).
+-- ============================================================================
+
+CREATE OR REPLACE FUNCTION fn_incidencias_activas_criticas(
+    p_solo_criticas BOOLEAN DEFAULT FALSE
+)
+RETURNS TABLE (
+    nro_reporte          INTEGER,
+    estado_reporte       VARCHAR,
+    nivel_severidad      VARCHAR,
+    codigo_via_afectada  VARCHAR,
+    nombre_hito_afectado VARCHAR,
+    fecha_hora_deteccion TIMESTAMP,
+    fecha_est_resolucion TIMESTAMP,
+    rif_gub_validador    VARCHAR,
+    tiene_prorroga       BOOLEAN
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        r.nro_reporte,
+        r.estado_reporte,
+        r.nivel_severidad,
+        r.codigo_via_afectada,
+        r.nombre_hito_afectado,
+        r.fecha_hora_deteccion,
+        r.fecha_est_resolucion,
+        r.rif_gub_validador,
+        (r.prorroga_justificada IS NOT NULL AND BTRIM(r.prorroga_justificada) <> '') AS tiene_prorroga
+    FROM reporte_incidencia r
+    WHERE r.estado_reporte IN ('preliminar', 'activo')
+      AND (NOT COALESCE(p_solo_criticas, FALSE) OR LOWER(COALESCE(r.nivel_severidad, '')) = 'critico')
+    ORDER BY
+        CASE LOWER(COALESCE(r.nivel_severidad, ''))
+            WHEN 'critico' THEN 1
+            WHEN 'medio'   THEN 2
+            WHEN 'bajo'    THEN 3
+            ELSE 4
+        END,
+        r.fecha_hora_deteccion ASC;
+END;
+$$;
+
+CREATE OR REPLACE FUNCTION fn_metricas_experiencias_credenciales()
+RETURNS TABLE (
+    titulo_experiencia    VARCHAR,
+    fecha_activacion      DATE,
+    cupo_max_grupo        INTEGER,
+    pases_emitidos        BIGINT,
+    pases_canjeados       BIGINT,
+    beneficiarios_totales BIGINT,
+    ingresos_totales      NUMERIC(12,2),
+    promedio_evaluacion   NUMERIC(4,2)
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT
+        ep.titulo_experiencia,
+        ep.fecha_activacion,
+        ep.cupo_max_grupo,
+        COUNT(ca.codigo_verificacion) FILTER (WHERE ca.estado_pase = 'emitido')::BIGINT AS pases_emitidos,
+        COUNT(ca.codigo_verificacion) FILTER (WHERE ca.estado_pase = 'canjeado')::BIGINT AS pases_canjeados,
+        COALESCE(SUM(ca.cantidad_beneficiarios), 0)::BIGINT AS beneficiarios_totales,
+        COALESCE(SUM(ca.monto_abonado), 0)::NUMERIC(12,2) AS ingresos_totales,
+        COALESCE((
+            SELECT ROUND(AVG(ev.puntuacion)::NUMERIC, 2)
+            FROM evaluacion ev
+            WHERE ev.titulo_experiencia = ep.titulo_experiencia
+              AND ev.fecha_activacion = ep.fecha_activacion
+        ), 0.00)::NUMERIC(4,2) AS promedio_evaluacion
+    FROM experiencia_promocional ep
+    LEFT JOIN credencial_acceso ca
+           ON ca.titulo_experiencia = ep.titulo_experiencia
+          AND ca.fecha_activacion = ep.fecha_activacion
+    GROUP BY
+        ep.titulo_experiencia,
+        ep.fecha_activacion,
+        ep.cupo_max_grupo
+    ORDER BY
+        ep.fecha_activacion DESC,
+        ep.titulo_experiencia ASC;
+END;
+$$;
+
+CREATE OR REPLACE PROCEDURE sp_marcar_credenciales_vencidas(
+    p_fecha_referencia TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INOUT p_total_vencidas INTEGER DEFAULT 0
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    WITH actualizadas AS (
+        UPDATE credencial_acceso
+        SET estado_pase = 'vencido'
+        WHERE estado_pase = 'emitido'
+          AND fecha_hora_programada < p_fecha_referencia
+        RETURNING 1
+    )
+    SELECT COUNT(*)::INTEGER INTO p_total_vencidas FROM actualizadas;
+END;
+$$;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/06_security/01_roles_y_privilegios.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/06_security/01_roles_y_privilegios.sql
@@ -3102,6 +6172,542 @@ GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO db_user;
 GRANT ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public TO db_user;
 GRANT ALL PRIVILEGES ON ALL PROCEDURES IN SCHEMA public TO db_user;
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/06_security/ch_02_sesion_web.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+DO $$
+BEGIN
+    PERFORM FROM pg_roles WHERE rolname = 'rvz_auth_owner';
+    IF NOT FOUND THEN
+        CREATE ROLE rvz_auth_owner NOLOGIN;
+    END IF;
+    PERFORM FROM pg_roles WHERE rolname = 'rvz_app';
+    IF NOT FOUND THEN
+        CREATE ROLE rvz_app LOGIN;
+    END IF;
+END
+$$;
+
+REVOKE CREATE ON SCHEMA public FROM PUBLIC;
+REVOKE EXECUTE ON ALL ROUTINES IN SCHEMA public FROM PUBLIC;
+ALTER DEFAULT PRIVILEGES REVOKE EXECUTE ON ROUTINES FROM PUBLIC;
+GRANT USAGE ON SCHEMA public TO rvz_auth_owner, rvz_app;
+
+GRANT SELECT (cedula_pasaporte, contrasena, nombres, apellidos, estado_cuenta)
+    ON visitante TO rvz_auth_owner;
+GRANT SELECT (nro_rtn, cod_licencia, contrasena, nombres, apellidos, estado_cuenta)
+    ON guia_turistico TO rvz_auth_owner;
+GRANT SELECT (rif, contrasena, razon_social, estado_cuenta)
+    ON comercio_aliado TO rvz_auth_owner;
+GRANT SELECT (rif_gubernamental, contrasena, denominacion_oficial, estado_cuenta)
+    ON ente_publico TO rvz_auth_owner;
+GRANT EXECUTE ON FUNCTION ga_fn_autenticar_usuario(varchar, text, varchar),
+    ga_fn_hash_contrasena(text) TO rvz_auth_owner;
+
+ALTER FUNCTION ch_fn_iniciar_sesion_web(varchar, text, varchar) OWNER TO rvz_auth_owner;
+ALTER FUNCTION ch_fn_sesion_web_activa(varchar, varchar, varchar) OWNER TO rvz_auth_owner;
+GRANT EXECUTE ON FUNCTION ch_fn_iniciar_sesion_web(varchar, text, varchar),
+    ch_fn_sesion_web_activa(varchar, varchar, varchar) TO rvz_app;
+
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/06_security/ch_10_rutas.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+DO $$
+BEGIN
+    PERFORM FROM pg_roles WHERE rolname = 'rvz_rutas_owner';
+    IF NOT FOUND THEN
+        CREATE ROLE rvz_rutas_owner NOLOGIN;
+    END IF;
+END
+$$;
+
+GRANT USAGE, CREATE ON SCHEMA public TO rvz_rutas_owner;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.via, public.modo_recorrido_via TO rvz_rutas_owner;
+GRANT SELECT (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, latitud, longitud,
+    altitud_msnm, estado_operativo) ON public.hito TO rvz_rutas_owner;
+GRANT SELECT (codigo_terminal, nombre_descriptivo, codigo_via, latitud_parada, longitud_parada, altitud_parada,
+    estado_disponib) ON public.parada_transporte TO rvz_rutas_owner;
+GRANT EXECUTE ON FUNCTION public.ga_fn_calcular_distancia_3d_m(numeric,numeric,numeric,numeric,numeric,numeric)
+    TO rvz_rutas_owner;
+
+ALTER FUNCTION public.ch_fn_detalle_via(text) OWNER TO rvz_rutas_owner;
+ALTER FUNCTION public.ch_fn_estimar_trayecto_3d(jsonb,text) OWNER TO rvz_rutas_owner;
+ALTER PROCEDURE public.ch_sp_guardar_via(text,text,text,text,numeric,text,jsonb,boolean) OWNER TO rvz_rutas_owner;
+ALTER PROCEDURE public.ch_sp_eliminar_via(text) OWNER TO rvz_rutas_owner;
+
+REVOKE EXECUTE ON FUNCTION public.ch_fn_normalizar_via(), public.ch_fn_detalle_via(text),
+    public.ch_fn_listar_vias(integer,integer,text,text,text,text,text,text),
+    public.ch_fn_estimar_trayecto_3d(jsonb,text) FROM PUBLIC;
+REVOKE EXECUTE ON PROCEDURE public.ch_sp_guardar_via(text,text,text,text,numeric,text,jsonb,boolean),
+    public.ch_sp_eliminar_via(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.ch_fn_detalle_via(text),
+    public.ch_fn_listar_vias(integer,integer,text,text,text,text,text,text),
+    public.ch_fn_estimar_trayecto_3d(jsonb,text) TO rvz_app;
+GRANT EXECUTE ON PROCEDURE public.ch_sp_guardar_via(text,text,text,text,numeric,text,jsonb,boolean),
+    public.ch_sp_eliminar_via(text) TO rvz_app;
+
+ALTER FUNCTION public.ch_fn_listar_puntos_estimacion(integer,integer,text,boolean) OWNER TO rvz_rutas_owner;
+REVOKE EXECUTE ON FUNCTION public.ch_fn_listar_puntos_estimacion(integer,integer,text,boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.ch_fn_listar_puntos_estimacion(integer,integer,text,boolean) TO rvz_app;
+
+REVOKE CREATE ON SCHEMA public FROM rvz_rutas_owner;
+
+REVOKE EXECUTE ON FUNCTION public.ch_fn_parada_disponible_transbordo(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.ch_fn_parada_disponible_transbordo(text) TO rvz_rutas_owner;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/06_security/ch_11_itinerarios.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+GRANT CREATE ON SCHEMA public TO rvz_rutas_owner;
+GRANT SELECT,INSERT,UPDATE,DELETE ON public.ruta_turistica, public.ruta_fija,
+    public.ruta_dinamica,public.paso_itinerario TO rvz_rutas_owner;
+GRANT SELECT ON public.municipio TO rvz_rutas_owner;
+GRANT SELECT (nombre_estado_origen,nombre_municipio_origen,nombre_ruta)
+    ON public.acompana_ruta TO rvz_rutas_owner;
+GRANT SELECT (nombre_estado_origen,nombre_municipio_origen,nombre_ruta,cedula_pasaporte,
+    fecha_hora_inicio,fecha_hora_fin,completado) ON public.recorrido_realizado TO rvz_rutas_owner;
+-- FOR SHARE requiere UPDATE sobre alguna columna de la relación.
+GRANT UPDATE (estado_operativo) ON public.hito TO rvz_rutas_owner;
+GRANT UPDATE (estado_disponib) ON public.parada_transporte TO rvz_rutas_owner;
+
+ALTER FUNCTION public.ch_fn_controlar_agregado_ruta() OWNER TO rvz_rutas_owner;
+ALTER FUNCTION public.ch_fn_listar_rutas(text,text,integer,integer,text,text,text,text,text,text) OWNER TO rvz_rutas_owner;
+ALTER FUNCTION public.ch_fn_detalle_ruta(text,text,text,text,text) OWNER TO rvz_rutas_owner;
+ALTER FUNCTION public.ch_fn_historial_ruta(text,text,text,text,integer,integer,text,text,text) OWNER TO rvz_rutas_owner;
+ALTER FUNCTION public.ch_fn_listar_origenes_ruta(integer,integer,text,boolean) OWNER TO rvz_rutas_owner;
+ALTER PROCEDURE public.ch_sp_guardar_ruta_fija(text,text,text,numeric,time,text,text,date,text,jsonb,boolean) OWNER TO rvz_rutas_owner;
+ALTER PROCEDURE public.ch_sp_guardar_ruta_dinamica(text,text,text,numeric,time,text,text,text,text,jsonb,boolean) OWNER TO rvz_rutas_owner;
+ALTER PROCEDURE public.ch_sp_eliminar_ruta(text,text,text,text,text) OWNER TO rvz_rutas_owner;
+ALTER FUNCTION public.ch_fn_bloquear_ruta_promocional(text,text,text) OWNER TO rvz_rutas_owner;
+ALTER FUNCTION public.ch_fn_ruta_operativa(text,text,text) OWNER TO rvz_rutas_owner;
+REVOKE EXECUTE ON FUNCTION public.ch_fn_bloquear_ruta_promocional(text,text,text),
+    public.ch_fn_ruta_operativa(text,text,text) FROM PUBLIC;
+REVOKE CREATE ON SCHEMA public FROM rvz_rutas_owner;
+
+REVOKE EXECUTE ON FUNCTION public.ch_fn_estado_paso_ruta(public.paso_itinerario,text),
+    public.ch_fn_validar_paso_ruta(public.paso_itinerario,text),public.ch_fn_validar_estructura_ruta(text,text,text),
+    public.ch_fn_ruta_autorizar(text,text,text,text,text,boolean),public.ch_fn_resumen_rutas(text,text),
+    public.ch_fn_serializar_hijo_ruta(),public.ch_fn_controlar_agregado_ruta(),
+    public.ch_fn_listar_rutas(text,text,integer,integer,text,text,text,text,text,text),
+    public.ch_fn_detalle_ruta(text,text,text,text,text),public.ch_fn_historial_ruta(text,text,text,text,integer,integer,text,text,text),
+    public.ch_fn_listar_origenes_ruta(integer,integer,text,boolean) FROM PUBLIC;
+REVOKE EXECUTE ON PROCEDURE public.ch_sp_reemplazar_pasos_ruta(text,text,text,jsonb),
+    public.ch_sp_guardar_cabecera_ruta(text,text,text,numeric,time,text,text,boolean),
+    public.ch_sp_guardar_ruta_fija(text,text,text,numeric,time,text,text,date,text,jsonb,boolean),
+    public.ch_sp_guardar_ruta_dinamica(text,text,text,numeric,time,text,text,text,text,jsonb,boolean),
+    public.ch_sp_eliminar_ruta(text,text,text,text,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.ch_fn_estado_paso_ruta(public.paso_itinerario,text),
+    public.ch_fn_validar_paso_ruta(public.paso_itinerario,text),public.ch_fn_validar_estructura_ruta(text,text,text),
+    public.ch_fn_ruta_autorizar(text,text,text,text,text,boolean),public.ch_fn_resumen_rutas(text,text),
+    public.ch_fn_serializar_hijo_ruta() TO rvz_rutas_owner;
+GRANT EXECUTE ON PROCEDURE public.ch_sp_reemplazar_pasos_ruta(text,text,text,jsonb),
+    public.ch_sp_guardar_cabecera_ruta(text,text,text,numeric,time,text,text,boolean) TO rvz_rutas_owner;
+GRANT EXECUTE ON FUNCTION public.ch_fn_listar_rutas(text,text,integer,integer,text,text,text,text,text,text),
+    public.ch_fn_detalle_ruta(text,text,text,text,text),public.ch_fn_historial_ruta(text,text,text,text,integer,integer,text,text,text),
+    public.ch_fn_listar_origenes_ruta(integer,integer,text,boolean) TO rvz_app;
+GRANT EXECUTE ON PROCEDURE public.ch_sp_guardar_ruta_fija(text,text,text,numeric,time,text,text,date,text,jsonb,boolean),
+    public.ch_sp_guardar_ruta_dinamica(text,text,text,numeric,time,text,text,text,text,jsonb,boolean),
+    public.ch_sp_eliminar_ruta(text,text,text,text,text) TO rvz_app;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/06_security/ch_12_transporte.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+GRANT CREATE ON SCHEMA public TO rvz_rutas_owner;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.parada_transporte, public.parada_cercana_hito TO rvz_rutas_owner;
+
+ALTER FUNCTION public.ch_fn_parada_disponible_transbordo(text) OWNER TO rvz_rutas_owner;
+ALTER FUNCTION public.ch_fn_parada_disponible_transbordo(text) SECURITY DEFINER;
+ALTER FUNCTION public.ch_fn_controlar_parada_activa() OWNER TO rvz_rutas_owner;
+ALTER FUNCTION public.ch_fn_desactivar_paradas_por_cierre() OWNER TO rvz_rutas_owner;
+ALTER FUNCTION public.ch_fn_detalle_parada(text) OWNER TO rvz_rutas_owner;
+ALTER FUNCTION public.ch_fn_listar_paradas(integer,integer,text,text,text,text,text,text,boolean) OWNER TO rvz_rutas_owner;
+ALTER PROCEDURE public.ch_sp_guardar_parada(public.parada_transporte,jsonb,boolean) OWNER TO rvz_rutas_owner;
+ALTER PROCEDURE public.ch_sp_eliminar_parada(text) OWNER TO rvz_rutas_owner;
+REVOKE CREATE ON SCHEMA public FROM rvz_rutas_owner;
+
+REVOKE EXECUTE ON FUNCTION public.ch_fn_resumen_paradas(text),public.ch_fn_detalle_parada(text),
+    public.ch_fn_listar_paradas(integer,integer,text,text,text,text,text,text,boolean),
+    public.ch_fn_controlar_parada_activa(),public.ch_fn_desactivar_paradas_por_cierre(),
+    public.ch_fn_parada_disponible_transbordo(text) FROM PUBLIC;
+REVOKE EXECUTE ON PROCEDURE public.ch_sp_guardar_parada(public.parada_transporte,jsonb,boolean),
+    public.ch_sp_eliminar_parada(text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.ch_fn_resumen_paradas(text) TO rvz_rutas_owner;
+GRANT EXECUTE ON FUNCTION public.ch_fn_detalle_parada(text),
+    public.ch_fn_listar_paradas(integer,integer,text,text,text,text,text,text,boolean) TO rvz_app;
+GRANT EXECUTE ON PROCEDURE public.ch_sp_guardar_parada(public.parada_transporte,jsonb,boolean),
+    public.ch_sp_eliminar_parada(text) TO rvz_app;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/06_security/ch_20_ra.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+DO $$
+BEGIN
+    PERFORM FROM pg_roles WHERE rolname = 'rvz_ra_owner';
+    IF NOT FOUND THEN
+        CREATE ROLE rvz_ra_owner NOLOGIN;
+    END IF;
+END;
+$$;
+
+GRANT USAGE ON SCHEMA public TO rvz_ra_owner;
+GRANT SELECT ON public.ch_v_ra_anclajes, public.ch_v_ra_hitos, public.ch_v_ra_recursos TO rvz_ra_owner;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.punto_anclaje_ra TO rvz_ra_owner;
+
+ALTER FUNCTION public.ch_fn_ra_listar(text,integer,integer,text,text,text,text,text,text,text)
+    OWNER TO rvz_ra_owner;
+ALTER FUNCTION public.ch_fn_ra_detalle(text,text,text,text,text) OWNER TO rvz_ra_owner;
+ALTER PROCEDURE public.ch_sp_guardar_anclaje_ra(text,text,text,text,text,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,boolean,text)
+    OWNER TO rvz_ra_owner;
+ALTER PROCEDURE public.ch_sp_eliminar_anclaje_ra(text,text,text,text,text) OWNER TO rvz_ra_owner;
+
+REVOKE ALL ON public.punto_anclaje_ra, public.recurso_3d_ra,
+    public.ch_v_ra_anclajes, public.ch_v_ra_hitos, public.ch_v_ra_recursos FROM PUBLIC, rvz_app;
+REVOKE EXECUTE ON FUNCTION public.ch_fn_ra_registrar_cambio() FROM PUBLIC, rvz_app;
+REVOKE EXECUTE ON FUNCTION public.ch_fn_ra_listar(text,integer,integer,text,text,text,text,text,text,text),
+    public.ch_fn_ra_detalle(text,text,text,text,text) FROM PUBLIC;
+REVOKE EXECUTE ON PROCEDURE
+    public.ch_sp_guardar_anclaje_ra(text,text,text,text,text,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,boolean,text),
+    public.ch_sp_eliminar_anclaje_ra(text,text,text,text,text) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.ch_fn_ra_listar(text,integer,integer,text,text,text,text,text,text,text),
+    public.ch_fn_ra_detalle(text,text,text,text,text) TO rvz_app;
+GRANT EXECUTE ON PROCEDURE
+    public.ch_sp_guardar_anclaje_ra(text,text,text,text,text,numeric,numeric,numeric,numeric,numeric,numeric,numeric,numeric,boolean,text),
+    public.ch_sp_eliminar_anclaje_ra(text,text,text,text,text) TO rvz_app;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/06_security/ch_21_ra_cercanos.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+GRANT SELECT (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, altitud_msnm)
+    ON public.hito TO rvz_ra_owner;
+GRANT EXECUTE ON FUNCTION public.ga_fn_calcular_distancia_3d_m(numeric,numeric,numeric,numeric,numeric,numeric)
+    TO rvz_ra_owner;
+ALTER FUNCTION public.ch_fn_buscar_anclajes_cercanos_3d(numeric,numeric,numeric,numeric) OWNER TO rvz_ra_owner;
+REVOKE EXECUTE ON FUNCTION public.ch_fn_buscar_anclajes_cercanos_3d(numeric,numeric,numeric,numeric) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.ch_fn_buscar_anclajes_cercanos_3d(numeric,numeric,numeric,numeric) TO rvz_app;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/06_security/ch_30_promocionesincidencias.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+DO $$
+BEGIN
+    PERFORM FROM pg_roles WHERE rolname = 'rvz_promociones_owner';
+    IF NOT FOUND THEN
+        CREATE ROLE rvz_promociones_owner NOLOGIN;
+    END IF;
+END $$;
+
+GRANT USAGE ON SCHEMA public TO rvz_promociones_owner;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.experiencia_promocional,
+    public.experiencia_incluye_hito TO rvz_promociones_owner;
+GRANT SELECT ON public.paso_itinerario, public.autorizacion_guia_promocion TO rvz_promociones_owner;
+GRANT SELECT (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito, estado_operativo)
+    ON public.hito TO rvz_promociones_owner;
+GRANT UPDATE (estado_operativo) ON public.hito TO rvz_promociones_owner;
+GRANT EXECUTE ON FUNCTION public.ch_fn_bloquear_ruta_promocional(text,text,text),
+    public.ch_fn_ruta_operativa(text,text,text) TO rvz_promociones_owner;
+GRANT SELECT, UPDATE (turno) ON public.control_integridad_promocion TO rvz_promociones_owner;
+GRANT EXECUTE ON FUNCTION public.ch_fn_sesion_web_activa(varchar, varchar, varchar) TO rvz_promociones_owner;
+
+REVOKE ALL ON public.autorizacion_guia_promocion, public.control_integridad_promocion FROM PUBLIC, rvz_app;
+REVOKE ALL ON public.experiencia_promocional, public.experiencia_incluye_hito FROM rvz_app;
+
+ALTER FUNCTION public.ch_fn_bloquear_promociones() OWNER TO rvz_promociones_owner;
+ALTER FUNCTION public.ch_fn_validar_experiencia(text,date,boolean) OWNER TO rvz_promociones_owner;
+ALTER FUNCTION public.ch_fn_trg_bloquear_promociones() OWNER TO rvz_promociones_owner;
+ALTER FUNCTION public.ch_fn_trg_validar_promocion() OWNER TO rvz_promociones_owner;
+ALTER FUNCTION public.ch_fn_trg_normalizar_promocion() OWNER TO rvz_promociones_owner;
+ALTER FUNCTION public.ch_fn_puede_gestionar_experiencia(text,text,text,text,text,text) OWNER TO rvz_promociones_owner;
+ALTER FUNCTION public.ch_fn_ofertable_experiencia(text,date,date) OWNER TO rvz_promociones_owner;
+ALTER FUNCTION public.ch_fn_json_experiencia(public.experiencia_promocional,boolean) OWNER TO rvz_promociones_owner;
+ALTER FUNCTION public.ch_fn_detalle_experiencia(text,text,text,text,date) OWNER TO rvz_promociones_owner;
+ALTER FUNCTION public.ch_fn_listar_experiencias(text,text,text,integer,integer,text,text,boolean,boolean)
+    OWNER TO rvz_promociones_owner;
+ALTER PROCEDURE public.ch_sp_guardar_experiencia(text,text,text,boolean,text,date,date,text,numeric,
+    numeric,integer,text,text,text,text,text,text,text,jsonb) OWNER TO rvz_promociones_owner;
+ALTER PROCEDURE public.ch_sp_eliminar_experiencia(text,text,text,text,date) OWNER TO rvz_promociones_owner;
+
+REVOKE EXECUTE ON FUNCTION public.ch_fn_bloquear_promociones(), public.ch_fn_validar_experiencia(text,date,boolean),
+    public.ch_fn_trg_bloquear_promociones(), public.ch_fn_trg_validar_promocion(), public.ch_fn_trg_normalizar_promocion(),
+    public.ch_fn_puede_gestionar_experiencia(text,text,text,text,text,text),
+    public.ch_fn_ofertable_experiencia(text,date,date), public.ch_fn_json_experiencia(public.experiencia_promocional,boolean),
+    public.ch_fn_detalle_experiencia(text,text,text,text,date),
+    public.ch_fn_listar_experiencias(text,text,text,integer,integer,text,text,boolean,boolean) FROM PUBLIC;
+REVOKE EXECUTE ON PROCEDURE public.ch_sp_guardar_experiencia(text,text,text,boolean,text,date,date,text,numeric,
+    numeric,integer,text,text,text,text,text,text,text,jsonb), public.ch_sp_eliminar_experiencia(text,text,text,text,date)
+    FROM PUBLIC;
+
+GRANT EXECUTE ON FUNCTION public.ch_fn_detalle_experiencia(text,text,text,text,date),
+    public.ch_fn_listar_experiencias(text,text,text,integer,integer,text,text,boolean,boolean) TO rvz_app;
+GRANT EXECUTE ON PROCEDURE public.ch_sp_guardar_experiencia(text,text,text,boolean,text,date,date,text,numeric,
+    numeric,integer,text,text,text,text,text,text,text,jsonb), public.ch_sp_eliminar_experiencia(text,text,text,text,date)
+    TO rvz_app;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/06_security/ch_31_cotizacion_promocional.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+GRANT SELECT ON public.acompana_ruta, public.ruta_fija TO rvz_promociones_owner;
+
+-- Permite otorgar solo EXECUTE al futuro rol técnico de reserva.
+ALTER FUNCTION public.ch_fn_bloquear_promociones() SECURITY DEFINER;
+REVOKE EXECUTE ON FUNCTION public.ch_fn_bloquear_promociones() FROM PUBLIC, rvz_app;
+
+ALTER FUNCTION public.ch_fn_normalizar_codigo_promocional(text) OWNER TO rvz_promociones_owner;
+ALTER FUNCTION public.ch_fn_cotizar_experiencia(text,date,integer,date,text) OWNER TO rvz_promociones_owner;
+ALTER FUNCTION public.ch_fn_opciones_experiencia(text,text,text,text,text,text,text,integer,integer,boolean)
+    OWNER TO rvz_promociones_owner;
+
+REVOKE EXECUTE ON FUNCTION public.ch_fn_normalizar_codigo_promocional(text),
+    public.ch_fn_cotizar_experiencia(text,date,integer,date,text),
+    public.ch_fn_opciones_experiencia(text,text,text,text,text,text,text,integer,integer,boolean) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.ch_fn_cotizar_experiencia(text,date,integer,date,text),
+    public.ch_fn_opciones_experiencia(text,text,text,text,text,text,text,integer,integer,boolean) TO rvz_app;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/06_security/ch_32_incidencias.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+DO $$
+BEGIN
+    PERFORM FROM pg_roles WHERE rolname = 'rvz_incidencias_owner';
+    IF NOT FOUND THEN
+        CREATE ROLE rvz_incidencias_owner NOLOGIN;
+    END IF;
+END $$;
+
+GRANT USAGE ON SCHEMA public TO rvz_incidencias_owner;
+GRANT SELECT, INSERT ON public.reporte_incidencia TO rvz_incidencias_owner;
+GRANT USAGE ON SEQUENCE public.reporte_incidencia_nro_reporte_seq TO rvz_incidencias_owner;
+GRANT SELECT (codigo_via, nombre_via) ON public.via TO rvz_incidencias_owner;
+GRANT SELECT (nombre_estado, nombre_municipio, nombre_parroquia, nombre_hito) ON public.hito TO rvz_incidencias_owner;
+GRANT EXECUTE ON FUNCTION public.ch_fn_sesion_web_activa(varchar,varchar,varchar) TO rvz_incidencias_owner;
+
+REVOKE ALL ON public.reporte_incidencia FROM PUBLIC, rvz_app, rol_visitante, rol_guia_turistico;
+REVOKE ALL ON SEQUENCE public.reporte_incidencia_nro_reporte_seq FROM PUBLIC, rvz_app, rol_visitante, rol_guia_turistico;
+
+ALTER FUNCTION public.ch_fn_actor_incidencia_activo(text,text,text) OWNER TO rvz_incidencias_owner;
+ALTER FUNCTION public.ch_fn_json_incidencia(public.reporte_incidencia) OWNER TO rvz_incidencias_owner;
+ALTER FUNCTION public.ch_fn_detalle_incidencia_propia(text,text,text,integer) OWNER TO rvz_incidencias_owner;
+ALTER FUNCTION public.ch_fn_listar_incidencias_propias(text,text,text,integer,integer,text,text,boolean)
+    OWNER TO rvz_incidencias_owner;
+ALTER FUNCTION public.ch_fn_ubicaciones_incidencia(text,text,text,text,integer,integer,text,boolean)
+    OWNER TO rvz_incidencias_owner;
+ALTER PROCEDURE public.ch_sp_registrar_incidencia(text,text,text,timestamptz,timestamptz,text,text,text,text,text,text,text)
+    OWNER TO rvz_incidencias_owner;
+
+REVOKE EXECUTE ON FUNCTION public.ch_fn_actor_incidencia_activo(text,text,text),
+    public.ch_fn_json_incidencia(public.reporte_incidencia), public.ch_fn_detalle_incidencia_propia(text,text,text,integer),
+    public.ch_fn_listar_incidencias_propias(text,text,text,integer,integer,text,text,boolean),
+    public.ch_fn_ubicaciones_incidencia(text,text,text,text,integer,integer,text,boolean) FROM PUBLIC;
+REVOKE EXECUTE ON PROCEDURE public.ch_sp_registrar_incidencia(text,text,text,timestamptz,timestamptz,text,text,text,text,text,text,text)
+    FROM PUBLIC;
+
+GRANT EXECUTE ON FUNCTION public.ch_fn_detalle_incidencia_propia(text,text,text,integer),
+    public.ch_fn_listar_incidencias_propias(text,text,text,integer,integer,text,text,boolean),
+    public.ch_fn_ubicaciones_incidencia(text,text,text,text,integer,integer,text,boolean) TO rvz_app;
+GRANT EXECUTE ON PROCEDURE public.ch_sp_registrar_incidencia(text,text,text,timestamptz,timestamptz,text,text,text,text,text,text,text)
+    TO rvz_app;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/06_security/ch_33_minimo_privilegio_hu15_hu28.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+-- HU-15 a HU-28. Las cuentas web actúan por las entradas del módulo.
+-- Las cuentas técnicas son propias del clúster y una elevación previa requiere revisión del instalador.
+DO $$
+DECLARE
+    rol_incompatible name;
+    objeto_propio integer;
+BEGIN
+    SELECT r.rolname INTO rol_incompatible
+    FROM pg_catalog.pg_roles r
+    LEFT JOIN pg_catalog.pg_auth_members m ON m.member = r.oid
+    WHERE rolname IN ('rvz_app','rvz_auth_owner','rvz_rutas_owner','rvz_ra_owner',
+        'rvz_promociones_owner','rvz_incidencias_owner')
+    AND (rolcanlogin IS DISTINCT FROM (rolname = 'rvz_app')
+        OR rolsuper OR rolcreatedb OR rolcreaterole OR rolreplication OR rolbypassrls
+        OR m.member IS NOT NULL)
+    ORDER BY rolname
+    LIMIT 1;
+    IF FOUND THEN
+        RAISE EXCEPTION 'El rol técnico % tiene atributos o membresías incompatibles', rol_incompatible;
+    END IF;
+    SELECT 1 INTO objeto_propio FROM pg_catalog.pg_class c JOIN pg_catalog.pg_roles r ON r.oid = c.relowner
+        WHERE r.rolname = 'rvz_app' AND c.relnamespace = 'public'::regnamespace
+        UNION ALL
+        SELECT 1 FROM pg_catalog.pg_proc p JOIN pg_catalog.pg_roles r ON r.oid = p.proowner
+        WHERE r.rolname = 'rvz_app' AND p.pronamespace = 'public'::regnamespace
+        UNION ALL
+        SELECT 1 FROM pg_catalog.pg_namespace n JOIN pg_catalog.pg_roles r ON r.oid = n.nspowner
+        WHERE r.rolname = 'rvz_app' AND n.nspname = 'public'
+        UNION ALL
+        SELECT 1 FROM pg_catalog.pg_database d JOIN pg_catalog.pg_roles r ON r.oid = d.datdba
+        WHERE r.rolname = 'rvz_app' AND d.datname = current_database();
+    IF FOUND THEN
+        RAISE EXCEPTION 'rvz_app no puede ser propietario de la base ni de los objetos de public';
+    END IF;
+END;
+$$;
+
+REVOKE CREATE ON SCHEMA public FROM rvz_app;
+
+-- Conservar las lecturas patrimoniales de hitos/anclajes, usadas también por HU-14.
+REVOKE INSERT, UPDATE, DELETE ON public.ruta_dinamica, public.paso_itinerario FROM rol_visitante;
+REVOKE INSERT, UPDATE, DELETE ON public.punto_anclaje_ra FROM rol_admin_patrimonial;
+
+-- La ficha promocional por rutina decide qué ofertas y códigos muestra al actor.
+REVOKE SELECT, INSERT, UPDATE, DELETE ON public.experiencia_promocional,
+    public.experiencia_incluye_hito FROM rol_visitante, rol_guia_turistico, rol_comercio_aliado;
+
+REVOKE ALL ON public.ruta_turistica, public.ruta_fija, public.ruta_dinamica,
+    public.paso_itinerario, public.via, public.modo_recorrido_via,
+    public.parada_transporte, public.parada_cercana_hito
+    FROM PUBLIC, rvz_app;
+REVOKE EXECUTE ON FUNCTION public.ch_fn_parada_disponible_transbordo(text) FROM rvz_app;
+
+-- Las rutinas sustituyen estas filas dependientes mediante DELETE e INSERT.
+REVOKE UPDATE ON public.parada_cercana_hito, public.modo_recorrido_via FROM rvz_rutas_owner;
+GRANT UPDATE (modos_recorrido) ON public.modo_recorrido_via TO rvz_rutas_owner; -- FOR SHARE
+REVOKE UPDATE ON public.experiencia_incluye_hito FROM rvz_promociones_owner;
+REVOKE UPDATE ON public.punto_anclaje_ra FROM rvz_ra_owner;
+GRANT UPDATE (codigo_recurso_3d,latitud_ra,longitud_ra,altitud_suelo,
+    azimut,inclinacion,rotacion,radio_activacion_m,escala_visual)
+ON public.punto_anclaje_ra TO rvz_ra_owner;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/06_security/02_integracion_privilegios_equipo.sql
+-- ----------------------------------------------------------------------------
+-- ============================================================================
+-- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
+-- Archivo:  database/06_security/02_integracion_privilegios_equipo.sql
+-- Propósito: Armonizar los privilegios de roles funcionales (rol_*) de HU-01..HU-14
+--            con los módulos HU-15..HU-28 (Christian) y HU-29..HU-42 (Caroline),
+--            para ejecución unificada mediante SET LOCAL ROLE desde db_user.
+-- ============================================================================
+
+-- 1. Restaurar gestión directa de punto_anclaje_ra y catálogo recurso_3d_ra para HitoArController (HU-14)
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.punto_anclaje_ra
+    TO rol_admin_patrimonial, rol_admin_sistema;
+GRANT SELECT, INSERT ON public.recurso_3d_ra
+    TO rol_admin_patrimonial, rol_admin_sistema;
+
+-- 1a. Restaurar SELECT sin codigo_promocional en experiencia_promocional para consultas de dominio (HU-05)
+GRANT SELECT (
+    titulo_experiencia, fecha_activacion, descripcion_detallada, precio_total,
+    cupo_max_grupo, porcentaje_descuento, fecha_vencimiento, rif_comercio,
+    nro_rtn_guia, cod_licencia_guia, nombre_estado_origen, nombre_municipio_origen, nombre_ruta
+) ON public.experiencia_promocional
+    TO rol_comercio_aliado, rol_visitante, rol_guia_turistico;
+
+-- 1b. Habilitar funciones puras de validación de claves textuales para constraints y triggers
+GRANT EXECUTE ON FUNCTION
+    public.ch_fn_recortar_clave(text),
+    public.ch_fn_clave_visible(text),
+    public.ch_fn_clave_de_ruta_http(text)
+TO PUBLIC;
+
+-- 1c. Permitir que el trigger trg_fn_gestionar_emision_incidencia valide RE-20
+--     cuando ch_sp_registrar_incidencia se ejecuta como rvz_incidencias_owner
+GRANT SELECT (rif) ON public.comercio_aliado TO rvz_incidencias_owner;
+
+-- 2. Permitir verificación de sesión web a todos los roles (incluyendo rol_anonimo)
+GRANT EXECUTE ON FUNCTION
+    public.ch_fn_iniciar_sesion_web(varchar, text, varchar),
+    public.ch_fn_sesion_web_activa(varchar, varchar, varchar)
+TO rol_anonimo, rol_visitante, rol_guia_turistico, rol_comercio_aliado,
+   rol_ente_publico, rol_admin_patrimonial, rol_admin_sistema;
+
+-- 3. Habilitar ejecución de funciones y procedimientos de HU-15 a HU-28 (ch_*)
+--    para los roles funcionales usados por PgRoleConfiguration (SET LOCAL ROLE)
+GRANT EXECUTE ON FUNCTION
+    public.ch_fn_detalle_via(text),
+    public.ch_fn_listar_vias(integer, integer, text, text, text, text, text, text),
+    public.ch_fn_estimar_trayecto_3d(jsonb, text),
+    public.ch_fn_listar_puntos_estimacion(integer, integer, text, boolean),
+    public.ch_fn_listar_rutas(text, text, integer, integer, text, text, text, text, text, text),
+    public.ch_fn_detalle_ruta(text, text, text, text, text),
+    public.ch_fn_historial_ruta(text, text, text, text, integer, integer, text, text, text),
+    public.ch_fn_listar_origenes_ruta(integer, integer, text, boolean),
+    public.ch_fn_detalle_parada(text),
+    public.ch_fn_listar_paradas(integer, integer, text, text, text, text, text, text, boolean),
+    public.ch_fn_ra_listar(text, integer, integer, text, text, text, text, text, text, text),
+    public.ch_fn_ra_detalle(text, text, text, text, text),
+    public.ch_fn_buscar_anclajes_cercanos_3d(numeric, numeric, numeric, numeric),
+    public.ch_fn_detalle_experiencia(text, text, text, text, date),
+    public.ch_fn_listar_experiencias(text, text, text, integer, integer, text, text, boolean, boolean),
+    public.ch_fn_cotizar_experiencia(text, date, integer, date, text),
+    public.ch_fn_opciones_experiencia(text, text, text, text, text, text, text, integer, integer, boolean),
+    public.ch_fn_detalle_incidencia_propia(text, text, text, integer),
+    public.ch_fn_listar_incidencias_propias(text, text, text, integer, integer, text, text, boolean),
+    public.ch_fn_ubicaciones_incidencia(text, text, text, text, integer, integer, text, boolean)
+TO rol_visitante, rol_guia_turistico, rol_comercio_aliado,
+   rol_ente_publico, rol_admin_patrimonial, rol_admin_sistema;
+
+GRANT EXECUTE ON PROCEDURE
+    public.ch_sp_guardar_via(text, text, text, text, numeric, text, jsonb, boolean),
+    public.ch_sp_eliminar_via(text),
+    public.ch_sp_guardar_ruta_fija(text, text, text, numeric, time, text, text, date, text, jsonb, boolean),
+    public.ch_sp_guardar_ruta_dinamica(text, text, text, numeric, time, text, text, text, text, jsonb, boolean),
+    public.ch_sp_eliminar_ruta(text, text, text, text, text),
+    public.ch_sp_guardar_parada(public.parada_transporte, jsonb, boolean),
+    public.ch_sp_eliminar_parada(text),
+    public.ch_sp_guardar_anclaje_ra(text, text, text, text, text, numeric, numeric, numeric, numeric, numeric, numeric, numeric, numeric, boolean, text),
+    public.ch_sp_eliminar_anclaje_ra(text, text, text, text, text),
+    public.ch_sp_guardar_experiencia(text, text, text, boolean, text, date, date, text, numeric, numeric, integer, text, text, text, text, text, text, text, jsonb),
+    public.ch_sp_eliminar_experiencia(text, text, text, text, date),
+    public.ch_sp_registrar_incidencia(text, text, text, timestamptz, timestamptz, text, text, text, text, text, text, text)
+TO rol_visitante, rol_guia_turistico, rol_comercio_aliado,
+   rol_ente_publico, rol_admin_patrimonial, rol_admin_sistema;
+
+-- 4. Habilitar ejecución de funciones y procedimientos de HU-29 a HU-42 (Caroline)
+GRANT EXECUTE ON PROCEDURE
+    public.sp_verificar_incidencia_ente(integer, varchar, varchar, boolean, timestamp),
+    public.sp_prorrogar_o_cerrar_incidencia(integer, varchar, varchar, timestamp, text)
+TO rol_ente_publico, rol_admin_patrimonial, rol_admin_sistema;
+
+GRANT EXECUTE ON PROCEDURE
+    public.sp_adquirir_credencial_acceso(varchar, timestamp, integer, numeric, varchar, date, varchar, varchar, numeric),
+    public.sp_registrar_evaluacion_verificada(varchar, varchar, date, integer, text)
+TO rol_visitante, rol_admin_sistema;
+
+GRANT EXECUTE ON PROCEDURE
+    public.sp_validar_y_canjear_credencial(varchar, timestamp)
+TO rol_guia_turistico, rol_comercio_aliado, rol_ente_publico, rol_admin_sistema;
+
+GRANT EXECUTE ON PROCEDURE
+    public.sp_moderar_evaluacion(varchar, varchar, date, varchar, text),
+    public.sp_marcar_credenciales_vencidas(timestamp, integer)
+TO rol_admin_patrimonial, rol_admin_sistema;
+
+GRANT EXECUTE ON FUNCTION
+    public.fn_promedio_evaluacion_experiencia(varchar, date)
+TO rol_visitante, rol_guia_turistico, rol_comercio_aliado,
+   rol_ente_publico, rol_admin_patrimonial, rol_admin_sistema;
+
+GRANT EXECUTE ON FUNCTION
+    public.fn_resumen_incidencias_por_estado(),
+    public.fn_resumen_credenciales_por_estado(),
+    public.fn_incidencias_activas_criticas(boolean),
+    public.fn_metricas_experiencias_credenciales()
+TO rol_ente_publico, rol_admin_patrimonial, rol_admin_sistema;
+
+-- 5. Garantizar acceso completo al usuario técnico de la aplicación (db_user)
+GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO db_user;
+GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO db_user;
+GRANT ALL PRIVILEGES ON ALL FUNCTIONS IN SCHEMA public TO db_user;
+GRANT ALL PRIVILEGES ON ALL PROCEDURES IN SCHEMA public TO db_user;
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/07_seeds/01_datos_prueba_venezuela.sql
+-- ----------------------------------------------------------------------------
 -- ============================================================================
 -- Proyecto: RutasVenezuela (Plataforma de Rutas Turísticas y Culturales)
 -- Archivo:  database/07_seeds/01_datos_prueba_venezuela.sql
@@ -3283,7 +6889,8 @@ INSERT INTO modo_recorrido_via (codigo_via, modos_recorrido) VALUES
 ('VIA-FAL-01', 'vehiculo adaptado'),
 ('VIA-MER-01', 'a pie'),
 ('VIA-MER-01', 'transporte publico'),
-('VIA-SUC-01', 'a pie');
+('VIA-SUC-01', 'a pie'),
+('VIA-CCS-04', 'a pie');
 
 -- 5. Paradas de Transporte y Cercanía a Hitos
 INSERT INTO parada_transporte (
@@ -3372,7 +6979,7 @@ INSERT INTO paso_itinerario (
 ('Miranda', 'Chacao', 'Ruta del Cacao y Neblina Ávila', 1, 60.00, 'VIA-MIR-01', 'TERM-MIR-AVILA', 'Miranda', 'Chacao', 'Chacao', 'Estación Warairarepano Pico Ávila'),
 ('Miranda', 'Chacao', 'Ruta del Cacao y Neblina Ávila', 2, 90.00, 'VIA-MIR-01', NULL, 'Miranda', 'Chacao', 'Chacao', 'Mirador Circular Hotel Humboldt'),
 ('Sucre', 'Sucre', 'Ruta del Cacao y Fortaleza Oriental', 1, 90.00, 'VIA-SUC-01', NULL, 'Sucre', 'Sucre', 'Santa Inés', 'Castillo San Antonio de la Eminencia'),
-('Distrito Capital', 'Libertador', 'Mi Paseo por Catedral', 1, 45.00, 'VIA-CCS-02', 'TERM-CCS-CAP', 'Distrito Capital', 'Libertador', 'Catedral', 'Plaza Bolívar de Caracas'),
+('Distrito Capital', 'Libertador', 'Mi Paseo por Catedral', 1, 45.00, 'VIA-CCS-03', 'TERM-CCS-CAP', 'Distrito Capital', 'Libertador', 'Catedral', 'Plaza Bolívar de Caracas'),
 ('Distrito Capital', 'Libertador', 'Mi Paseo por Catedral', 2, 60.00, 'VIA-CCS-01', NULL, 'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador');
 
 -- 8. Guías Turísticos (HU-03, HU-04, RM-13)
@@ -3521,3 +7128,69 @@ INSERT INTO administrador (
 ('ADM-PAT-01', 'PatrimonioVzla2026!', 'Coordinación de Patrimonio Nacional', 'ADMIN_PATRIMONIAL', 'patrimonio.admin@rutasvenezuela.ve', '+58-212-5001001', 'activa'),
 ('ADM-SYS-01', 'SistemaVzla2026!', 'Supervisión General de Plataforma', 'ADMIN_SISTEMA', 'sistema.admin@rutasvenezuela.ve', '+58-212-5002001', 'activa');
 
+-- ----------------------------------------------------------------------------
+-- Fuente: database/07_seeds/ch_10_rutas.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+-- Fixture de demostración. El tramo es ficticio y no aporta topología.
+CALL public.ch_sp_guardar_via('DEMO-CCS-SANAGUSTIN', 'Tramo demostrativo de San Agustín',
+    'camineria', 'Escalinata de concreto con pasamanos', 12.40, 'habilitada',
+    '["a pie"]'::jsonb, true, NULL);
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/07_seeds/ch_12_transporte.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+-- Terminal ficticia para ejercicios de accesibilidad y filtrado. La asociación
+-- con la vía de demostración no introduce conectividad entre los puntos.
+CALL public.ch_sp_guardar_parada(
+    ROW('DEMO-CCS-PARADA','Parada demostrativa Casco Histórico','autobus superficial',18.50,
+        'Rampa a nivel y zona de espera señalizada',10.505600,-66.916230,902.20,'06:00','19:30',
+        'activa',8,65,true,true,false,false,false,'VIA-CCS-03')::public.parada_transporte,
+    '[{"hito":{"estado":"Distrito Capital","municipio":"Libertador","parroquia":"Catedral",
+    "nombreHito":"Plaza Bolívar de Caracas"},"distanciaMetros":185}]',true,NULL);
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/07_seeds/ch_30_promocionesincidencias.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+INSERT INTO public.ruta_turistica VALUES
+    ('Distrito Capital', 'Libertador', 'Catedral y cacao en San Jacinto', 90, '09:30', 'bajo', 'Cultural');
+INSERT INTO public.ruta_fija VALUES
+    ('Distrito Capital', 'Libertador', 'Catedral y cacao en San Jacinto', '2026-10-15',
+     'Visita peatonal al centro histórico con una cata de cacao de Barlovento.');
+INSERT INTO public.paso_itinerario VALUES
+    ('Distrito Capital', 'Libertador', 'Catedral y cacao en San Jacinto', 1, 25, 'VIA-CCS-02', NULL,
+     'Distrito Capital', 'Libertador', 'Catedral', 'Plaza Bolívar de Caracas'),
+    ('Distrito Capital', 'Libertador', 'Catedral y cacao en San Jacinto', 2, 35, 'VIA-CCS-01', NULL,
+     'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador');
+INSERT INTO public.acompana_ruta (nro_rtn, cod_licencia, nombre_estado_origen, nombre_municipio_origen, nombre_ruta)
+VALUES ('RTN-CCS-1042', 'LIC-MINTUR-881', 'Distrito Capital', 'Libertador', 'Catedral y cacao en San Jacinto');
+INSERT INTO public.autorizacion_guia_promocion VALUES ('J-40123456-7', 'RTN-CCS-1042', 'LIC-MINTUR-881');
+
+CALL public.ch_sp_guardar_experiencia('COMERCIO_ALIADO', 'J-40123456-7', NULL, true,
+    'Cata de Barlovento en San Jacinto', (CURRENT_TIMESTAMP AT TIME ZONE 'America/Caracas')::date - 1,
+    (CURRENT_TIMESTAMP AT TIME ZONE 'America/Caracas')::date + 30,
+    'Paseo guiado por Catedral y degustación de cacao con el comercio aliado.', 640, 15, 8, ' cacao-san-jacinto ',
+    'J-40123456-7', 'RTN-CCS-1042', 'LIC-MINTUR-881', 'Distrito Capital', 'Libertador', 'Catedral y cacao en San Jacinto',
+    '[{"estado":"Distrito Capital","municipio":"Libertador","parroquia":"Catedral","nombreHito":"Plaza Bolívar de Caracas"},
+      {"estado":"Distrito Capital","municipio":"Libertador","parroquia":"Catedral","nombreHito":"Casa Natal del Libertador"}]');
+
+-- ----------------------------------------------------------------------------
+-- Fuente: database/07_seeds/ch_32_incidencias.sql
+-- ----------------------------------------------------------------------------
+-- Christian Villera · Infraestructura y módulos HU-15 a HU-28.
+CALL public.ch_sp_registrar_incidencia(
+    'VISITANTE', 'V-28451902', NULL,
+    statement_timestamp() - interval '3 hours', statement_timestamp() + interval '1 day',
+    'Adoquines levantados junto al cruce de San Jacinto, frente al bulevar.', 'medio',
+    'VIA-CCS-01', NULL, NULL, NULL, NULL, NULL
+);
+CALL public.ch_sp_registrar_incidencia(
+    'GUIA_TURISTICO', 'RTN-CCS-1042', 'LIC-MINTUR-881',
+    statement_timestamp() - interval '1 hour', statement_timestamp() + interval '2 days',
+    'Cinta de mantenimiento en el acceso lateral a la Casa Natal. El acceso principal sigue abierto.', 'bajo',
+    NULL, 'Distrito Capital', 'Libertador', 'Catedral', 'Casa Natal del Libertador', NULL
+);
+
+COMMIT;

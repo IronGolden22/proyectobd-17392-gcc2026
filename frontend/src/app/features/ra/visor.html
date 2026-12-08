@@ -1,0 +1,73 @@
+<!-- Christian Villera · HU-22 a HU-24. -->
+<main>
+  <header>
+
+    <h1>Visor patrimonial</h1>
+  </header>
+
+  <section class="panel" aria-labelledby="ubicacion">
+    <h2 id="ubicacion">Posición manual</h2>
+    <form [formGroup]="posicion" (ngSubmit)="buscar()">
+      <div class="campos">
+        <label>Latitud (°)<input type="number" step="any" formControlName="latitud"></label>
+        <label>Longitud (°)<input type="number" step="any" formControlName="longitud"></label>
+        <label>Altitud (m s. n. m.)<input type="number" step="any" formControlName="altitudMsnm"></label>
+        <label>Radio máximo (m)<input type="number" step="any" formControlName="radioMaxM"></label>
+      </div>
+      @if (posicion.invalid && posicion.touched) {
+        <p class="error">Completa los cuatro valores con coordenadas válidas y un radio positivo.</p>
+      }
+      <div class="acciones">
+        <button [disabled]="buscando() || posicion.invalid">Buscar anclajes cercanos</button>
+        <button type="button" class="secundario" [disabled]="buscando()" (click)="usarEjemplo()">Probar Casa Natal</button>
+      </div>
+    </form>
+  </section>
+
+  @if (buscando()) { <p role="status">Consultando distancias en PostgreSQL…</p> }
+  @if (error()) { <p role="alert" class="error">{{ error() }}</p> }
+  @if (consultado() && !resultados().length) {
+    <p role="status">No hay anclajes dentro de ambos radios para esa posición.</p>
+  }
+
+  <section class="panel" aria-labelledby="resultados">
+    <h2 id="resultados">Recursos cercanos</h2>
+    @if (resultados().length) {
+      <ul class="recursos">
+        @for (recurso of resultados(); track identidadAnclaje(recurso.clave)) {
+          <li>
+            <button type="button" class="secundario" [attr.aria-pressed]="elegido() === recurso"
+              (click)="elegido.set(recurso)">
+              {{ recurso.nombreRecurso }} · {{ recurso.distancia3dM }} m
+            </button>
+          </li>
+        }
+      </ul>
+    }
+    @if (elegido(); as recurso) {
+      <p class="hito">{{ recurso.clave.hito.nombreHito }} · {{ recurso.clave.hito.municipio }}, {{ recurso.clave.hito.estado }}</p>
+      <dl>
+        <div><dt>Elevación estimada</dt><dd>{{ recurso.altitudMsnm }} m s. n. m.</dd></div>
+        <div><dt>Altura sobre suelo</dt><dd>{{ recurso.altitudSueloM }} m</dd></div>
+        <div><dt>Radio de activación</dt><dd>{{ recurso.radioActivacionM }} m</dd></div>
+        <div><dt>Azimut / inclinación / rotación</dt><dd>{{ recurso.azimut }}° / {{ recurso.inclinacion }}° / {{ recurso.rotacion }}°</dd></div>
+        <div><dt>Escala</dt><dd>{{ recurso.escalaVisual }}×</dd></div>
+      </dl>
+    }
+    <div class="escena" [class.con-camara]="camara() === 'activa'">
+      <video #video [hidden]="camara() !== 'activa'" muted playsinline aria-label="Vista de la cámara"></video>
+      @if (elegido(); as recurso) {
+        <rvz-modelo-obj [url]="recurso.url" [nombre]="recurso.nombreRecurso" [transformacion]="recurso"
+          [superpuesto]="camara() === 'activa'" />
+      }
+    </div>
+    @if (camara() === 'apagada') {
+      <button type="button" class="secundario" (click)="iniciarCamara()">Activar cámara</button>
+    } @else {
+      <button type="button" class="secundario" (click)="detenerCamara()">Apagar cámara</button>
+    }
+    @if (camara() === 'iniciando') { <p role="status">Esperando permiso para la cámara…</p> }
+    @if (avisoCamara()) { <p role="status">{{ avisoCamara() }}</p> }
+    <p class="nota">La posición se introduce manualmente. La cámara muestra la maqueta en el centro de la imagen, sin alineación física con el hito.</p>
+  </section>
+</main>

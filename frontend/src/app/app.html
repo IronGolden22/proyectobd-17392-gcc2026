@@ -152,6 +152,99 @@
               <span>{{ session.puedeGestionarAr() ? 'Hitos 3D y AR' : 'Hitos 3D' }}</span>
             </a>
           </li>
+
+          <li>
+            <a
+              routerLink="/rutas-turisticas"
+              routerLinkActive="active"
+              [ariaCurrentWhenActive]="'page'"
+              (click)="cerrarMenuPopover()"
+            >
+              <span>Rutas</span>
+            </a>
+          </li>
+
+          <li>
+            <a
+              routerLink="/infraestructura-vial"
+              routerLinkActive="active"
+              [ariaCurrentWhenActive]="'page'"
+              (click)="cerrarMenuPopover()"
+            >
+              <span>Vías</span>
+            </a>
+          </li>
+
+          <li>
+            <a
+              routerLink="/estimacion-3d"
+              routerLinkActive="active"
+              [ariaCurrentWhenActive]="'page'"
+              (click)="cerrarMenuPopover()"
+            >
+              <span>Estimación 3D</span>
+            </a>
+          </li>
+
+          <li>
+            <a
+              routerLink="/paradas-transporte"
+              routerLinkActive="active"
+              [ariaCurrentWhenActive]="'page'"
+              (click)="cerrarMenuPopover()"
+            >
+              <span>Paradas</span>
+            </a>
+          </li>
+
+          <li>
+            <a
+              routerLink="/ra/visor"
+              routerLinkActive="active"
+              [ariaCurrentWhenActive]="'page'"
+              (click)="cerrarMenuPopover()"
+            >
+              <span>Visor RA</span>
+            </a>
+          </li>
+
+          @if (session.esAdminPatrimonial() || session.esAdminSistema() || session.esEntePublico()) {
+            <li>
+              <a
+                routerLink="/ra"
+                routerLinkActive="active"
+                [routerLinkActiveOptions]="{ exact: true }"
+                [ariaCurrentWhenActive]="'page'"
+                (click)="cerrarMenuPopover()"
+              >
+                <span>Anclajes RA</span>
+              </a>
+            </li>
+          }
+
+          <li>
+            <a
+              routerLink="/experiencias"
+              routerLinkActive="active"
+              [ariaCurrentWhenActive]="'page'"
+              (click)="cerrarMenuPopover()"
+            >
+              <span>Experiencias</span>
+            </a>
+          </li>
+
+          @if (session.esVisitante() || session.esGuia() || session.esAdminSistema()) {
+            <li>
+              <a
+                routerLink="/incidencias"
+                routerLinkActive="active"
+                [ariaCurrentWhenActive]="'page'"
+                (click)="cerrarMenuPopover()"
+              >
+                <span>Incidencias</span>
+              </a>
+            </li>
+          }
         </ul>
       </nav>
     }
@@ -299,6 +392,6 @@
 <footer class="site-footer">
   <div class="footer-inner">
     <span><strong>RutasVenezuela</strong> — Sistemas de Bases de Datos (UCAB)</span>
-    <span class="muted">PostgreSQL 19, Spring Boot 4 y Angular 22 (HU-01 a HU-14)</span>
+    <span class="muted">PostgreSQL 19, Spring Boot 4 y Angular 22 (HU-01 a HU-42)</span>
   </div>
 </footer>

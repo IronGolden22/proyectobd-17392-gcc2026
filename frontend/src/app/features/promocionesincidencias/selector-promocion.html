@@ -1,0 +1,33 @@
+<!-- Christian Villera · HU-25 a HU-27. -->
+<details>
+  <summary>{{ tipo() === 'ruta' ? 'Buscar ruta fija y guía adscrito' : 'Buscar hito del itinerario' }}</summary>
+  <div class="controles">
+    <label>Buscar <input type="search" [formControl]="q" maxlength="200"></label>
+    <label>Orden
+      <select [value]="orden()" (change)="orden.set($any($event.target).value); buscar()">
+        <option value="asc">A–Z</option><option value="desc">Z–A</option>
+      </select>
+    </label>
+    <button type="button" (click)="buscar()" [disabled]="cargando()">Consultar catálogo</button>
+  </div>
+  @if (error()) { <p role="alert">{{ error() }}</p> }
+  @if (cargando()) { <p role="status">Cargando opciones…</p> }
+  @if (pagina(); as datos) {
+    @if (datos.items.length) {
+      <div class="controles">
+        <label>Resultado
+          <select (change)="seleccionar($event)">
+            <option value="">Seleccionar…</option>
+            @for (opcion of datos.items; track $index) {
+              <option [value]="$index">{{ opcion.etiqueta }}</option>
+            }
+          </select>
+        </label>
+        <button type="button" (click)="buscar(datos.page - 1)" [disabled]="!datos.page || cargando()">Anterior</button>
+        <span>Página {{ datos.page + 1 }}</span>
+        <button type="button" (click)="buscar(datos.page + 1)"
+                [disabled]="(datos.page + 1) * datos.size >= datos.totalElements || cargando()">Siguiente</button>
+      </div>
+    } @else { <p>No hay coincidencias.</p> }
+  }
+</details>

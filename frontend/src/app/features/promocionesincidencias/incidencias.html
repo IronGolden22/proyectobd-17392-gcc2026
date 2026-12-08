@@ -1,0 +1,154 @@
+<!-- Christian Villera · HU-28. -->
+<main>
+  <header>
+    <div><h1>Reportar incidencia</h1></div>
+  </header>
+
+  <div>
+    <div class="contenido">
+      @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
+      @if (aviso()) { <p class="confirmacion" role="status">{{ aviso() }}</p> }
+      @if (!actor()) {
+        <p class="panel">Inicia sesión desde la cabecera para continuar.</p>
+      } @else if (!permitido()) {
+        <p class="panel">Los visitantes y guías pueden registrar y consultar sus propios reportes.</p>
+      } @else {
+        <div class="captura">
+          <form class="panel" [formGroup]="formulario" (ngSubmit)="reportar()" aria-label="Nuevo reporte">
+            <div class="campos">
+              <label>Fecha y hora de detección <input type="datetime-local" formControlName="deteccion" required></label>
+              <label>Resolución estimada <input type="datetime-local" formControlName="resolucionEstimada" required></label>
+            </div>
+            <p class="nota">Indica las fechas y horas según la zona horaria de este dispositivo.</p>
+            <div class="campos">
+              <label>Severidad declarada
+                <select formControlName="severidad">
+                  <option value="bajo">Baja</option><option value="medio">Media</option><option value="critico">Crítica</option>
+                </select>
+              </label>
+              <label>Tipo de ubicación
+                <select formControlName="tipo" (change)="cambiarTipo()">
+                  <option value="via">Tramo de vía</option><option value="hito">Hito</option><option value="ambos">Vía e hito</option>
+                </select>
+              </label>
+            </div>
+            <fieldset [formGroup]="busquedaUbicacion">
+              <legend>Ubicación</legend>
+              <div class="acciones">
+                @if (formulario.controls.tipo.value === 'ambos') {
+                  <label>Catálogo
+                    <select formControlName="tipo" (change)="limpiarUbicaciones()">
+                      <option value="via">Vías</option><option value="hito">Hitos</option>
+                    </select>
+                  </label>
+                }
+                <label>Buscar ubicación <input type="search" formControlName="q" maxlength="200"
+                  (keydown.enter)="$event.preventDefault(); buscarUbicaciones()"></label>
+                <label>Orden
+                  <select formControlName="orden" (change)="buscarUbicaciones()">
+                    <option value="asc">A–Z</option><option value="desc">Z–A</option>
+                  </select>
+                </label>
+                <button type="button" (click)="buscarUbicaciones()" [disabled]="cargandoUbicaciones()">Buscar ubicación</button>
+              </div>
+              @if (errorUbicacion()) { <p class="error" role="alert">{{ errorUbicacion() }}</p> }
+              @if (cargandoUbicaciones()) { <p role="status">Cargando ubicaciones…</p> }
+              @if (opciones(); as resultado) {
+                @if (resultado.items.length) {
+                  <label class="resultado">Resultados de ubicación
+                    <select (change)="seleccionar($event)">
+                      <option value="">Seleccionar…</option>
+                      @for (opcion of resultado.items; track opcion.etiqueta + $index) {
+                        <option [value]="$index">{{ opcion.etiqueta }}</option>
+                      }
+                    </select>
+                  </label>
+                  <nav class="acciones" aria-label="Páginas de ubicaciones">
+                    <button type="button" (click)="buscarUbicaciones(resultado.page - 1)"
+                      [disabled]="!resultado.page || cargandoUbicaciones()">Anterior</button>
+                    <span>Página {{ resultado.page + 1 }}</span>
+                    <button type="button" (click)="buscarUbicaciones(resultado.page + 1)"
+                      [disabled]="(resultado.page + 1) * resultado.size >= resultado.totalElements || cargandoUbicaciones()">Siguiente</button>
+                  </nav>
+                } @else { <p>No hay ubicaciones para esta búsqueda.</p> }
+              }
+              @if (seleccionVia(); as via) { <p>Vía seleccionada · {{ via.etiqueta }}</p> }
+              @if (seleccionHito(); as hito) { <p>Hito seleccionado · {{ hito.etiqueta }}</p> }
+            </fieldset>
+            <label>¿Qué ocurrió?
+              <textarea formControlName="descripcion" maxlength="4000" required></textarea>
+            </label>
+            <button class="principal enviar" [disabled]="enviando()">Enviar reporte</button>
+          </form>
+          <aside class="aviso">Tu reporte quedará por verificar tras el envío.</aside>
+        </div>
+
+        <section class="panel" id="mis-reportes">
+          <h2>Mis reportes</h2>
+          <form class="acciones" [formGroup]="filtros" (ngSubmit)="buscar()">
+            <label>Buscar por folio, descripción, ubicación o estado <input type="search" formControlName="q"></label>
+            <label>Filas por página
+              <select formControlName="size" (change)="buscar()">
+                <option [ngValue]="5">5</option><option [ngValue]="20">20</option><option [ngValue]="50">50</option>
+              </select>
+            </label>
+            <button>Buscar reportes</button>
+          </form>
+          @if (cargando()) { <p role="status">Cargando reportes…</p> }
+          @if (pagina(); as datos) {
+            @if (!datos.items.length && !cargando()) { <p>No hay reportes para esta búsqueda.</p> }
+            <div class="tabla">
+              <table>
+                <caption>Reportes encontrados ({{ datos.totalElements }})</caption>
+                <thead><tr>
+                  @for (columna of columnas; track columna.campo) {
+                    <th scope="col" [attr.aria-sort]="orden().campo === columna.campo
+                      ? (orden().sentido === 'asc' ? 'ascending' : 'descending') : 'none'">
+                      <button type="button" (click)="ordenar(columna.campo)">{{ columna.nombre }}
+                        @if (orden().campo === columna.campo) { <span aria-hidden="true">{{ orden().sentido === 'asc' ? '↑' : '↓' }}</span> }
+                      </button>
+                    </th>
+                  }
+                </tr></thead>
+                <tbody>
+                  @for (reporte of datos.items; track reporte.nroReporte) {
+                    <tr>
+                      <th scope="row"><button class="enlace" (click)="abrir(reporte.nroReporte)"
+                          [disabled]="enviando()">#{{ reporte.nroReporte }}</button></th>
+                      <td>{{ reporte.deteccion | date:'dd/MM/yyyy HH:mm' }}</td>
+                      <td>{{ reporte.resolucionEstimada | date:'dd/MM/yyyy HH:mm' }}</td>
+                      <td>{{ etiquetaUbicacion(reporte) }}</td><td class="narrativa">{{ reporte.descripcion }}</td>
+                      <td>{{ reporte.severidad === 'critico' ? 'crítico' : reporte.severidad }}</td>
+                      <td>{{ etiquetaEstado(reporte.estado) }}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+            <nav class="acciones" aria-label="Páginas de reportes">
+              <button (click)="buscar(datos.page - 1)" [disabled]="!datos.page || cargando()">Anterior</button>
+              <span>Página {{ datos.page + 1 }}</span>
+              <button (click)="buscar(datos.page + 1)"
+                [disabled]="(datos.page + 1) * datos.size >= datos.totalElements || cargando()">Siguiente</button>
+            </nav>
+          }
+        </section>
+
+        @if (detalle(); as reporte) {
+          <section class="panel" aria-label="Detalle del reporte">
+            <h2>Reporte #{{ reporte.nroReporte }}</h2>
+            <p>{{ reporte.descripcion }}</p>
+            <dl class="campos">
+              <div><dt>Estado</dt><dd>{{ etiquetaEstado(reporte.estado) }}</dd></div>
+              <div><dt>Severidad declarada</dt><dd>{{ reporte.severidad === 'critico' ? 'crítico' : reporte.severidad }}</dd></div>
+              <div><dt>Detección</dt><dd>{{ reporte.deteccion | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+              <div><dt>Resolución estimada</dt><dd>{{ reporte.resolucionEstimada | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+              <div><dt>Ubicación</dt><dd>{{ etiquetaUbicacion(reporte) }}</dd></div>
+            </dl>
+            <button (click)="detalle.set(null)">Cerrar detalle</button>
+          </section>
+        }
+      }
+    </div>
+  </div>
+</main>

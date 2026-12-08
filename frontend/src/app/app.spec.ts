@@ -48,7 +48,18 @@ describe('App', () => {
     const links = Array.from(compiled.querySelectorAll('nav a')).map((a) =>
       a.textContent?.trim(),
     );
-    expect(links).toEqual(['Inicio', 'Territorio', 'Hitos 3D y AR']);
+    expect(links).toEqual([
+      'Inicio',
+      'Territorio',
+      'Hitos 3D y AR',
+      'Rutas',
+      'Vías',
+      'Estimación 3D',
+      'Paradas',
+      'Visor RA',
+      'Anclajes RA',
+      'Experiencias',
+    ]);
   });
 
   it('should show full navigation for ADMIN_SISTEMA', async () => {
@@ -70,6 +81,19 @@ describe('App', () => {
     const links = Array.from(compiled.querySelectorAll('nav a')).map((a) =>
       a.textContent?.trim(),
     );
-    expect(links).toEqual(['Inicio', 'Actores y Moderación', 'Territorio', 'Hitos 3D y AR']);
+    expect(links).toEqual([
+      'Inicio',
+      'Actores y Moderación',
+      'Territorio',
+      'Hitos 3D y AR',
+      'Rutas',
+      'Vías',
+      'Estimación 3D',
+      'Paradas',
+      'Visor RA',
+      'Anclajes RA',
+      'Experiencias',
+      'Incidencias',
+    ]);
   });
 });

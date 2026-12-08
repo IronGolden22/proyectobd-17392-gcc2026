@@ -1,5 +1,9 @@
 import { Routes } from '@angular/router';
 import { authGuard, guestOnlyGuard, roleGuard } from './core/auth.guard';
+import { rutasViales } from './features/rutas/rutas.routes';
+import { raRoutes } from './features/ra/ra.routes';
+import { promocionesRoutes } from './features/promocionesincidencias/experiencias';
+import { incidenciasRoutes } from './features/promocionesincidencias/incidencias';
 
 export const routes: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'acceso' },
@@ -45,5 +49,12 @@ export const routes: Routes = [
     canActivate: [authGuard],
     loadComponent: () => import('./features/hitos/hitos.component').then((m) => m.HitosComponent),
   },
+  ...rutasViales.map((route) => ({ ...route, canActivate: [authGuard] })),
+  { path: 'ra', canActivate: [authGuard], children: raRoutes },
+  ...promocionesRoutes.map((route) => ({ ...route, canActivate: [authGuard] })),
+  ...incidenciasRoutes.map((route) => ({
+    ...route,
+    canActivate: [roleGuard(['VISITANTE', 'GUIA_TURISTICO', 'ADMIN_SISTEMA'])],
+  })),
   { path: '**', redirectTo: 'acceso' },
 ];

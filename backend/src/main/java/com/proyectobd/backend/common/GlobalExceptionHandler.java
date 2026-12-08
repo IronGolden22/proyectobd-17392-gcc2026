@@ -24,7 +24,13 @@ import java.util.regex.Pattern;
  * Manejador centralizado de errores HTTP y traduccion de excepciones SQL/PostgreSQL
  * (constraints CHECK/UNIQUE/FK y triggers diferibles RM-01, RM-02, RM-12, RM-13, HU-07..HU-14).
  */
-@RestControllerAdvice
+@RestControllerAdvice(basePackages = {
+    "com.proyectobd.backend.auth",
+    "com.proyectobd.backend.dashboard",
+    "com.proyectobd.backend.hitos",
+    "com.proyectobd.backend.territorio",
+    "com.proyectobd.backend.usuarios"
+})
 public class GlobalExceptionHandler {
 
     private static final Pattern RULE_PATTERN = Pattern.compile("\\b(RM-\\d{2}|HU-\\d{2}|RE-\\d{2})\\b");

@@ -1,0 +1,169 @@
+/* Armonizado con el sistema de diseño CSS3 de RutasVenezuela */
+:host {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+main {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+header, .acciones {
+  display: flex;
+  align-items: end;
+  gap: 0.8rem;
+  flex-wrap: wrap;
+}
+
+header {
+  justify-content: space-between;
+  margin-bottom: var(--space-5);
+  padding: var(--space-5);
+  background: var(--surface-elevated);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--neu-raised);
+}
+
+h1, h2 { margin: 0.1rem 0 0.75rem; }
+
+h1 {
+  font-size: var(--text-xl);
+  letter-spacing: var(--tracking-tight);
+}
+
+.marca {
+  color: var(--primary);
+  font-weight: var(--weight-bold);
+  margin: 0;
+}
+
+.panel {
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  margin: var(--space-4) 0;
+  background: var(--surface-elevated);
+  box-shadow: var(--neu-raised-sm);
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.8rem;
+  margin: 0.8rem 0;
+}
+
+label {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+}
+
+.casilla {
+  display: flex;
+  align-items: center;
+  min-height: 2.4rem;
+}
+
+input, select, textarea, button {
+  font: inherit;
+  color: var(--ink);
+  padding: 0.45rem 0.7rem;
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  min-width: 0;
+}
+
+textarea { min-height: 5rem; }
+
+button {
+  cursor: pointer;
+  font-weight: var(--weight-semibold);
+  box-shadow: var(--neu-raised-sm);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.principal {
+  background: var(--primary);
+  color: var(--primary-ink);
+  border-color: var(--primary);
+}
+
+.peligro, .error {
+  color: var(--danger);
+  font-weight: var(--weight-semibold);
+}
+
+.enlace {
+  text-decoration: underline;
+  text-align: left;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  padding: 0;
+  color: var(--primary);
+}
+
+fieldset {
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+  align-items: end;
+  padding: var(--space-3);
+}
+
+legend, dt { font-weight: var(--weight-bold); }
+dd { margin: 0.25rem 0; }
+
+.tabla {
+  overflow-x: auto;
+  margin: 1rem 0;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+caption {
+  text-align: left;
+  margin: 0 0 0.55rem;
+  color: var(--ink-muted);
+}
+
+thead {
+  background: var(--surface-alt);
+}
+
+thead button {
+  border: 0;
+  box-shadow: none;
+  background: none;
+  text-align: left;
+}
+
+th, td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+.acceso-incidencias {
+  width: 100%;
+  margin: 0 0 var(--space-3);
+  padding: 0;
+}
+
+.acceso-incidencias a {
+  color: var(--primary);
+  font-weight: var(--weight-bold);
+}

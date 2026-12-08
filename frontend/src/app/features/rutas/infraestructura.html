@@ -1,0 +1,207 @@
+<!-- Christian Villera · HU-15 a HU-21. -->
+<main>
+  <header>
+    <h1>{{ estimador ? 'Estimación tridimensional' : 'Infraestructura vial' }}</h1>
+  </header>
+
+  @if (!estimador) {
+  <section aria-labelledby="vias">
+    <h2 id="vias">Tramos de vía</h2>
+    <form [formGroup]="filtros" (ngSubmit)="cargarVias()">
+      <label>Buscar vías <input type="search" formControlName="q" maxlength="150"></label>
+      <label>Tipo
+        <select formControlName="tipo">
+          <option value="">Todos</option>
+          @for (tipo of tipos; track tipo) { <option>{{ tipo }}</option> }
+        </select>
+      </label>
+      <label>Estado
+        <select formControlName="estado">
+          <option value="">Todos</option>
+          @for (estado of estados; track estado) { <option>{{ estado }}</option> }
+        </select>
+      </label>
+      <label>Modo
+        <select formControlName="modo">
+          <option value="">Todos</option>
+          @for (modo of modos; track modo) { <option>{{ modo }}</option> }
+        </select>
+      </label>
+      <button [disabled]="cargandoVias">Buscar</button>
+      @if (operador) { <button type="button" (click)="abrirVia()">Nueva vía</button> }
+    </form>
+    @if (avisoVia) { <p role="status">{{ avisoVia }}</p> }
+    @if (formularioAbierto) {
+      <h3>{{ edicion ? 'Editar vía' : 'Nueva vía' }}</h3>
+      <form [formGroup]="formularioVia" (ngSubmit)="guardarVia()">
+        <label>Código <input formControlName="codigoVia" [readOnly]="edicion" maxlength="50"></label>
+        <label>Nombre <input formControlName="nombreVia" maxlength="150"></label>
+        <label>Tipo
+          <select formControlName="tipoVia">
+            @for (tipo of tipos; track tipo) { <option>{{ tipo }}</option> }
+          </select>
+        </label>
+        <label>Terreno <input formControlName="condicionTerreno" maxlength="100"></label>
+        <label>Desnivel o pendiente (unidad pendiente de acuerdo)
+          <input type="number" step="0.01" formControlName="desnivelPendiente3d">
+        </label>
+        <label>Estado
+          <select formControlName="estadoVia">
+            @for (estado of estados; track estado) { <option>{{ estado }}</option> }
+          </select>
+        </label>
+        <fieldset>
+          <legend>Modos permitidos</legend>
+          @for (modo of modos; track modo) {
+            <label><input type="checkbox" [checked]="formularioVia.controls.modos.value.includes(modo)"
+              (change)="marcarModo(modo, $any($event.target).checked)"> {{ modo }}</label>
+          }
+        </fieldset>
+        <button [disabled]="formularioVia.invalid || guardando">Guardar</button>
+        <button type="button" (click)="formularioAbierto = false">Cancelar</button>
+      </form>
+    }
+    @if (borrarCodigo; as codigo) {
+      <p>¿Eliminar {{ codigo }}?</p>
+      <button type="button" [disabled]="guardando" (click)="eliminarVia(codigo)">Confirmar eliminación</button>
+      <button type="button" (click)="borrarCodigo = undefined">Cancelar</button>
+    }
+    @if (errorFormulario) { <p role="alert">{{ errorFormulario }}</p> }
+    @if (errorVias) { <p role="alert">{{ errorVias }}</p> }
+    @if (cargandoVias) { <p role="status">Cargando vías…</p> }
+    @if (vias; as listado) {
+      @if (!listado.items.length && !cargandoVias) { <p>Sin vías para esta búsqueda.</p> }
+      @if (listado.items.length) {
+        <div class="tabla">
+          <table>
+            <thead><tr>
+              @for (columna of columnasVia; track columna.campo) {
+                <th scope="col" [attr.aria-sort]="campoVia === columna.campo ? (sentidoVia === 'asc' ? 'ascending' : 'descending') : null">
+                  <button type="button" [disabled]="cargandoVias" (click)="ordenarVia(columna.campo)">{{ columna.titulo }}</button>
+                </th>
+              }
+              @if (operador) { <th scope="col">Acciones</th> }
+            </tr></thead>
+            <tbody>
+              @for (via of listado.items; track via.codigoVia) {
+                <tr>
+                  @for (columna of columnasVia; track columna.campo) {
+                    <td>{{ mostrarValor(via[columna.campo]) }}</td>
+                  }
+                  @if (operador) {
+                    <td><button type="button" (click)="abrirVia(via)">Editar</button>
+                      <button type="button" (click)="borrarCodigo = via.codigoVia; errorFormulario = ''">Eliminar</button></td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+      <nav aria-label="Paginación de vías">
+        <button type="button" [disabled]="cargandoVias || listado.page === 0" (click)="cargarVias(listado.page - 1)">Anterior</button>
+        <span>Página {{ listado.page + 1 }} · {{ listado.totalElements }} vías</span>
+        <button type="button" [disabled]="cargandoVias || (listado.page + 1) * listado.size >= listado.totalElements"
+          (click)="cargarVias(listado.page + 1)">Siguiente</button>
+      </nav>
+    }
+  </section>
+
+  } @else {
+  <section aria-labelledby="estimacion">
+    <h2 id="estimacion">Estimación tridimensional</h2>
+    <p>Distancias entre coordenadas. La conexión vial de cada segmento queda sin verificar.</p>
+    <form class="trayecto" [formGroup]="trayecto" (ngSubmit)="estimar()">
+      <label>Modo de desplazamiento
+        <select formControlName="modo">
+          @for (modo of modos; track modo) { <option>{{ modo }}</option> }
+        </select>
+      </label>
+      <div formArrayName="pasos">
+        @for (paso of pasos.controls; track paso; let i = $index) {
+          <fieldset [formGroupName]="i">
+            <legend>Paso {{ i + 1 }}</legend>
+            <label>Código de vía <input formControlName="codigoVia" maxlength="50" list="codigos-vias"></label>
+            <button type="button" [disabled]="cargandoPuntos" (click)="abrirPuntos(paso)">
+              {{ paso.controls.punto.value?.nombre ?? 'Elegir hito o parada' }}
+            </button>
+            <label>Estancia (min) <input type="number" min="0" max="9999.99" step="0.01" formControlName="tiempoEstanciaMin"></label>
+            @if (pasos.length > 2) { <button type="button" (click)="quitarPaso(i)">Quitar paso</button> }
+          </fieldset>
+        }
+      </div>
+      <datalist id="codigos-vias">
+        @for (via of vias?.items ?? []; track via.codigoVia) {
+          <option [value]="via.codigoVia">{{ via.nombreVia }}</option>
+        }
+      </datalist>
+      <div>
+        <button type="button" [disabled]="pasos.length >= 100" (click)="agregarPaso()">Añadir paso</button>
+        <button [disabled]="trayecto.invalid || calculando">Estimar</button>
+      </div>
+    </form>
+    @if (seleccion) {
+      <aside aria-label="Selector de hito o parada">
+        <form (submit)="$event.preventDefault(); cargarPuntos()">
+          <label>Buscar punto <input type="search" maxlength="150" [formControl]="buscarPunto"></label>
+          <button [disabled]="cargandoPuntos">Buscar</button>
+          <button type="button" (click)="seleccion = undefined">Cerrar selector</button>
+        </form>
+        @if (cargandoPuntos) { <p role="status">Cargando puntos…</p> }
+        @if (errorPuntos) { <p role="alert">{{ errorPuntos }}</p> }
+        @if (puntos; as listado) {
+          @if (!listado.items.length && !cargandoPuntos) { <p>Sin puntos para esta búsqueda.</p> }
+          <ul>
+            @for (punto of listado.items; track punto.clave) {
+              <li><button type="button" (click)="elegirPunto(punto)">{{ punto.nombre }}</button> {{ punto.clave }}</li>
+            }
+          </ul>
+          <nav aria-label="Paginación de puntos">
+            <button type="button" [disabled]="cargandoPuntos || listado.page === 0" (click)="cargarPuntos(listado.page - 1)">Anterior</button>
+            <span>Página {{ listado.page + 1 }} · {{ listado.totalElements }} puntos</span>
+            <button type="button" [disabled]="cargandoPuntos || (listado.page + 1) * listado.size >= listado.totalElements"
+              (click)="cargarPuntos(listado.page + 1)">Siguiente</button>
+          </nav>
+        }
+      </aside>
+    }
+    @if (calculando) { <p role="status">Calculando estimación…</p> }
+    @if (errorEstimacion) { <p role="alert">{{ errorEstimacion }}</p> }
+    @if (estimacion; as resultado) {
+      <dl>
+        <div><dt>Marcha aproximada</dt><dd>{{ resultado.minutosMarcha ?? 'No calculable' }}</dd></div>
+        <div><dt>Estancia</dt><dd>{{ resultado.minutosEstancia }} min</dd></div>
+        <div><dt>Total aproximado</dt><dd>{{ resultado.minutosTotal ?? 'No calculable' }}</dd></div>
+      </dl>
+      <label>Buscar en segmentos <input type="search" [formControl]="buscarSegmento" (input)="paginaSegmentos = 0"></label>
+      <div class="tabla">
+        <table>
+          <thead><tr>
+            @for (columna of columnasSegmento; track columna[0]) {
+              <th scope="col" [attr.aria-sort]="campoSegmento === columna[0] ? (sentidoSegmento === 1 ? 'ascending' : 'descending') : null">
+                <button type="button" (click)="ordenarSegmentos(columna[0])">{{ columna[1] }}</button>
+              </th>
+            }
+          </tr></thead>
+          <tbody>
+            @for (segmento of segmentosPagina; track segmento.desdeOrden) {
+              <tr>
+                @for (columna of columnasSegmento; track columna[0]) {
+                  <td>{{ segmento[columna[0]] ?? '—' }}</td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      @if (!segmentosFiltrados.length) { <p>Sin segmentos para esta búsqueda.</p> }
+      <nav aria-label="Paginación de segmentos">
+        <button type="button" [disabled]="paginaSegmentos === 0" (click)="paginaSegmentos = paginaSegmentos - 1">Anterior</button>
+        <span>Página {{ paginaSegmentos + 1 }} · {{ segmentosFiltrados.length }} segmentos</span>
+        <button type="button" [disabled]="(paginaSegmentos + 1) * tamanoSegmentos >= segmentosFiltrados.length"
+          (click)="paginaSegmentos = paginaSegmentos + 1">Siguiente</button>
+      </nav>
+    }
+  </section>
+  }
+</main>

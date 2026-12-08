@@ -14,6 +14,7 @@ import java.sql.PreparedStatement;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 /**
@@ -459,6 +460,17 @@ public class HitoService {
 
     @Transactional
     public AnclajeRaAdminDto crearAnclajeRa(AnclajeRaRequest req) {
+        String codigo = req.codigoRecurso3d().trim().toUpperCase(Locale.ROOT);
+        String slug = codigo.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("^-|-$", "");
+        String defaultUrl = "/ra/" + (slug.isEmpty() ? "recurso-ra" : slug) + ".obj";
+        jdbcTemplate.update(
+                """
+                INSERT INTO recurso_3d_ra (codigo_recurso_3d, nombre, tipo_medio, url)
+                VALUES (?, ?, 'model/obj', ?)
+                ON CONFLICT (codigo_recurso_3d) DO NOTHING
+                """,
+                codigo, codigo, defaultUrl
+        );
         jdbcTemplate.update(
                 """
                 INSERT INTO punto_anclaje_ra (
@@ -468,7 +480,7 @@ public class HitoService {
                 ) VALUES (BTRIM(?), BTRIM(?), BTRIM(?), BTRIM(?), UPPER(BTRIM(?)), ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 req.nombreEstado(), req.nombreMunicipio(), req.nombreParroquia(), req.nombreHito(),
-                req.codigoRecurso3d(), req.latitudRa(), req.longitudRa(), req.altitudSuelo(),
+                codigo, req.latitudRa(), req.longitudRa(), req.altitudSuelo(),
                 req.azimut(), req.inclinacion(), req.rotacion(), req.radioActivacionM(), req.escalaVisual()
         );
         jdbcTemplate.execute("SET CONSTRAINTS ALL IMMEDIATE");

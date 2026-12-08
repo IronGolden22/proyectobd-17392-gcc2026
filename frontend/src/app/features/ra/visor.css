@@ -1,0 +1,146 @@
+/* Armonizado con el sistema de diseño CSS3 de RutasVenezuela */
+:host {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-sans);
+}
+
+main {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+header {
+  background: var(--surface-elevated);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--neu-raised);
+  padding: var(--space-5);
+  margin-bottom: var(--space-5);
+}
+
+header p {
+  color: var(--primary);
+  font-weight: var(--weight-bold);
+  margin-bottom: 0.25rem;
+}
+
+h1 {
+  margin: 0 0 0.75rem;
+  font-size: var(--text-xl);
+  letter-spacing: var(--tracking-tight);
+}
+
+h2 {
+  margin: 0 0 0.75rem;
+  font-size: var(--text-lg);
+}
+
+.panel {
+  margin-block: var(--space-4);
+  padding: var(--space-5);
+  background: var(--surface-elevated);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--neu-raised-sm);
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr));
+  gap: 0.75rem;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+}
+
+input, button {
+  min-width: 0;
+  padding: 0.55rem 0.75rem;
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  background: var(--surface);
+  color: var(--ink);
+}
+
+button {
+  color: var(--primary-ink);
+  background: var(--primary);
+  border-color: var(--primary);
+  box-shadow: var(--neu-raised-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+.secundario {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--border-strong);
+}
+
+button[aria-pressed=true] {
+  color: var(--primary-ink);
+  background: var(--primary);
+  border-color: var(--primary);
+}
+
+button:disabled {
+  cursor: default;
+  opacity: 0.48;
+}
+
+.acciones, .recursos, dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-block: 0.75rem;
+}
+
+.recursos {
+  padding: 0;
+  list-style: none;
+}
+
+dt, .hito { font-weight: var(--weight-semibold); }
+dd { margin: 0; }
+
+.escena {
+  position: relative;
+  margin-block: 1rem;
+  isolation: isolate;
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  border: var(--border-width) solid var(--border);
+}
+
+.escena video {
+  display: block;
+  width: 100%;
+  max-height: 62vh;
+  background: #102d3b;
+  object-fit: contain;
+}
+
+.escena video[hidden] { display: none; }
+
+.con-camara rvz-modelo-obj {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  overflow: hidden;
+}
+
+.error {
+  color: var(--danger);
+  font-weight: var(--weight-semibold);
+}
+
+.nota { color: var(--ink-muted); }

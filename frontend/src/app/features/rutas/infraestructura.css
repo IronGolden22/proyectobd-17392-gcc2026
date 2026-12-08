@@ -1,0 +1,157 @@
+/* Armonizado con el sistema de diseño CSS3 de RutasVenezuela */
+:host {
+  display: block;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  line-height: var(--leading-normal);
+}
+
+main {
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+header {
+  background: var(--surface-elevated);
+  color: var(--ink);
+  padding: var(--space-5);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--neu-raised);
+}
+
+.marca {
+  margin: 0;
+  font-weight: var(--weight-bold);
+  color: var(--primary);
+}
+
+h1 {
+  margin: 0.25rem 0 0.75rem;
+  font-size: var(--text-xl);
+  letter-spacing: var(--tracking-tight);
+}
+
+section {
+  margin-top: var(--space-5);
+  padding: var(--space-5);
+  background: var(--surface-elevated);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--neu-raised-sm);
+}
+
+h2 { margin-top: 0; }
+
+form, nav, fieldset, dl {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: end;
+}
+
+form, nav { margin-block: 0.85rem; }
+
+fieldset {
+  margin-block: 0.5rem;
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+}
+
+label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+  font-weight: var(--weight-semibold);
+  font-size: var(--text-sm);
+}
+
+input, button, select {
+  font: inherit;
+  color: var(--ink);
+  border: var(--border-width) solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  padding: 0.45rem 0.75rem;
+  background: var(--surface);
+}
+
+button {
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: var(--neu-raised-sm);
+  font-weight: var(--weight-semibold);
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+button + button { margin-inline-start: 0.3rem; }
+
+button:focus-visible, input:focus-visible, select:focus-visible {
+  outline: var(--focus-ring-width) solid var(--focus-ring);
+  outline-offset: var(--focus-ring-offset);
+}
+
+.tabla { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+th, td {
+  padding: 0.55rem 0.75rem;
+  border-bottom: var(--border-width) solid var(--border);
+}
+
+th {
+  background: var(--surface-alt);
+  color: var(--ink-muted);
+  font-size: var(--text-xs);
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-wide);
+}
+
+th[aria-sort="ascending"] button::after { content: " ↑"; }
+th[aria-sort="descending"] button::after { content: " ↓"; }
+
+.trayecto {
+  display: grid;
+  justify-items: start;
+}
+
+aside {
+  padding: var(--space-4);
+  background: var(--surface-alt);
+  border: var(--border-width) solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+li { margin-block: 0.35rem; }
+
+dl > div {
+  background: var(--primary-soft);
+  color: var(--ink);
+  padding: 0.6rem 1rem;
+  border-radius: var(--radius-sm);
+  border: var(--border-width) solid var(--border);
+}
+
+dd {
+  margin: 0;
+  font-weight: var(--weight-bold);
+}
+
+[role="alert"] {
+  color: var(--danger);
+  font-weight: var(--weight-semibold);
+}
+
+header [role="alert"] { color: var(--danger); }
